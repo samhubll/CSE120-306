@@ -1,8 +1,8 @@
 <div align="center">
 
-# Project Title
+# USCS TRAILER DAMAGE IDENTIFICATION Program
 
-/Project Description/
+Project Description:
 
 The project aims to successfully develop a program that will automatically detect damage to any ingoing/outgoing trailers from the USCS Turlock location. Propectively, we would like to implement features that categorize the trailer based on length, license plate, and trailer ID number, as well as displaying the location of supposed damage. 
 
