@@ -1,0 +1,24 @@
+# Python bits
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+.env
+
+# Roboflow / Inference specific
+Detection_Results/
+Annotated_Images/
+*.json
+.roboflow/
+
+# Operating System files
+.DS_Store
+Thumbs.db
+
+# Project Data Directories
+Image Set/
+USCS Camera Footage/
+
+# AI Results
+Detection_Results/
+Annotated_Images/
