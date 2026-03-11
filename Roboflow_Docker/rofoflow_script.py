@@ -5,7 +5,7 @@ import shutil
 import supervision as sv
 
 # --- 1. CONFIGURATION ---
-image_dir = r"C:\Users\kevin\Desktop\School\CSE 120\Image Set\Test Image Set"
+image_dir = r"C:\Users\kevin\Desktop\School\CSE 120\Image Set\Test Image Set" # Change this to your image directory
 result_dir = os.path.join(image_dir, "Detection_Results")
 output_dir = os.path.join(image_dir, "Annotated_Images")
 
