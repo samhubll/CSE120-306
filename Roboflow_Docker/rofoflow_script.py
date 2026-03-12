@@ -3,6 +3,10 @@ os.environ["CORE_MODEL_SAM_ENABLED"] = "False" # Disable SAM to speed up inferen
 os.environ["CORE_MODEL_GAZE_ENABLED"] = "False" # Disable Gaze to speed up inference and reduce memory usage
 os.environ["CORE_MODEL_YOLO_WORLD_ENABLED"] = "False" # Disable YOLO World to speed up inference and reduce memory usage
 
+import warnings
+warnings.filterwarnings("ignore") # This hides the "FutureWarnings"
+os.environ["LOG_LEVEL"] = "ERROR" # This hides most of the "Dependency" chatter
+
 import cv2
 import json
 import shutil
