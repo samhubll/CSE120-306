@@ -1,16 +1,97 @@
-# React + Vite
+# CSE 120 - React Frontend (Vite)
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+  
 
-Currently, two official plugins are available:
+This is the frontend application for the CSE 120 project, designed to handle UI components and interface with the project backend.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+  
 
-## React Compiler
+---
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+  
 
-## Expanding the ESLint configuration
+## 🚀 Getting Started
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+  
+
+Follow these steps to get your local development environment running.
+
+  
+
+### Prerequisites
+
+- **Node.js**: Ensure you have Node.js (LTS) installed.
+
+- **Terminal Location**: All commands must be run from within the `my-react-app` directory.
+
+  
+
+### Installation
+
+  
+
+1. Navigate to the project folder:
+
+   cd my-react-app
+
+  
+
+2. Install dependencies (this will sync with the existing package-lock.json):
+
+   npm install
+
+  
+
+### Development
+
+To start the local development server with Hot Module Replacement (HMR):
+
+  
+
+   npm run dev
+
+  
+
+Once started, the app will be available at [http://localhost:5173.](http://localhost:5173. "http://localhost:5173.")
+
+  
+
+---
+
+  
+
+## 🛠️ Project Tech Stack
+
+* **Vite**: Build tool providing a significantly faster development experience than CRA.
+
+* **React 18**: The core UI library.
+
+* **React Router DOM**: Handles client-side routing and navigation (Login, Dashboard, etc.).
+
+* **ESLint (Flat Config)**: Enforces code quality and React best practices.
+
+  
+
+---
+
+  
+
+## 📝 Configuration & Rules
+
+* **ESLint**: Configured to ignore the dist folder and enforce rules on .js and .jsx files.
+
+* **Fast Refresh**: Uses @vitejs/plugin-react (Babel-based) for instant UI updates.
+
+* **Imports**: If you see a "Failed to resolve import" error, the library is likely missing from package.json. Use npm install <package-name> to add it.
+
+  
+
+---
+
+  
+
+## ⚠️ Troubleshooting
+
+* **ENOENT (File Not Found)**: This usually happens if you try to run npm commands in the root CSE 120 folder instead of my-react-app.
+
+* **Ghost Modules**: If you accidentally ran npm install in the root directory, manually delete the node_modules folder and package-lock.json from the root to keep the workspace clean.
