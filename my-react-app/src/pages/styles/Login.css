@@ -1,0 +1,120 @@
+.login-page {
+  position: fixed;
+  inset: 0;
+  background-color: #044FA3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  box-sizing: border-box;
+  font-family: 'Segoe UI', sans-serif;
+}
+
+/* ── White card ── */
+.login-card {
+  background: #ffffff;
+  border-radius: 20px;
+  padding: 40px 48px;
+  width: 100%;
+  max-width: 420px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  box-shadow: 0 8px 40px rgba(0, 0, 0, 0.25);
+}
+
+/* ── Logo ── */
+.login-card__logo {
+  width: 220px;
+  object-fit: contain;
+  margin-bottom: 20px;
+}
+
+/* ── Title ── */
+.login-card__title {
+  font-size: 36px;
+  font-weight: 400;
+  color: #111;
+  margin: 0 0 28px 0;
+  letter-spacing: -0.5px;
+}
+
+/* ── Inputs ── */
+.login-card__input {
+  width: 100%;
+  padding: 14px 20px;
+  border: 1.5px solid #d0d5dd;
+  border-radius: 50px;
+  font-size: 15px;
+  color: #333;
+  background: #fff;
+  box-sizing: border-box;
+  outline: none;
+  margin-bottom: 14px;
+  transition: border-color 0.2s ease;
+}
+
+.login-card__input::placeholder {
+  color: #aab0bc;
+}
+
+.login-card__input:focus {
+  border-color: #044FA3;
+}
+
+/* ── Login button ── */
+.login-card__btn-login {
+  width: 100%;
+  padding: 15px;
+  background: #044FA3;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 500;
+  border: none;
+  border-radius: 50px;
+  cursor: pointer;
+  margin-top: 6px;
+  margin-bottom: 16px;
+  transition: background 0.2s ease;
+}
+
+.login-card__btn-login:hover {
+  background: #033d80;
+}
+
+/* ── Create account link ── */
+.login-card__create-link {
+  font-size: 14px;
+  color: #044FA3;
+  background: none;
+  border: none;
+  cursor: pointer;
+  text-decoration: none;
+  padding: 0;
+}
+
+.login-card__create-link:hover {
+  text-decoration: underline;
+}
+
+/* ── Continue without account button ── */
+.login-page__guest-btn {
+  margin-top: 24px;
+  padding: 16px 40px;
+  background: #D94256;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 700;
+  border: none;
+  border-radius: 50px;
+  cursor: pointer;
+  width: 100%;
+  max-width: 420px;
+  letter-spacing: 0.01em;
+  transition: background 0.2s ease;
+}
+
+.login-page__guest-btn:hover {
+  background: #c0334a;
+}
