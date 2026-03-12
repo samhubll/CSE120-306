@@ -11,6 +11,9 @@ Annotated_Images/
 *.json
 .roboflow/
 
+# Roboflow GPU Checker
+Roboflow_Docker/check_gpu.py
+
 # Operating System files
 .DS_Store
 Thumbs.db
