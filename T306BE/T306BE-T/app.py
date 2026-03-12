@@ -315,7 +315,7 @@ def hello():
                 border-radius: 5px;
                 text-align: left;
                 overflow-x: auto;
-            }zzzz
+            }
         </style>
     </head>
     <body>
