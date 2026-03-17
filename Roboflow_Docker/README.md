@@ -9,6 +9,7 @@ This module provides an automated pipeline for detecting structural damage on tr
 -   **Python 3.12+:** Ensure you have disabled "App Execution Aliases" in Windows settings if `python` opens the Microsoft Store. 
 -   **Libraries:** Install the heavy-duty dependencies directly to your Python path:   
         `pip install inference supervision opencv-python`
+        `pip install inference supervision opencv-python-headless` (FOR CODESPACE)
 
 ---
 
@@ -80,3 +81,6 @@ The script now follows an **Image-First** workflow to make adding new data seaml
 -   **ModuleNotFoundError:** Ensure you are running the script with the same Python path used during the `pip install` step. 
 -   **Port 9001 Conflict:** If the inference server fails to start, ensure no other service is using port 9001. 
 -   **WSL 2 Memory:** If Docker feels sluggish, you can limit its RAM usage in your `.wslconfig` file to prevent it from competing with other apps.
+-   cv2 ImportError (libGL.so.1): You are using standard OpenCV in a cloud environment. Run pip uninstall opencv-python followed by pip install opencv-python-headless.
+-  yError: 'class': If you get an error reading older JSON cache files, simply delete the Detection_Results folder to force the script to generate fresh, correctly formatted data.
+-  No Module Named 'supervision': Ensure you installed the dependencies in the same terminal/virtual environment you are using to run the script.
