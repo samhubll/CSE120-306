@@ -8,7 +8,8 @@ venv/
 # Roboflow / Inference specific
 Detection_Results/
 Annotated_Images/
-*.json
+# *.json
+
 .roboflow/
 
 # Operating System files
