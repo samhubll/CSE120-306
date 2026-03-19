@@ -358,16 +358,16 @@ def secretdata():
 def camera_panel():
     return'''
         <html>
-        <head><style>{sidebar}</style></head>
+        <head><style>{style}</style></head>
         <body>
             {sidebar}
-            <div_class = "main-content">
+            <div class = "main-content">
             <div class="page-title">CCTV Footage</div>
             <div class="page-subtitle">Select Security Camera Feed.</div>
             <div class="card">
                 <pre>{json_data}</pre>
-            <div>
-        <div>
+            </div>
+        </div>
     </body>
     </html>
     '''.format(style=SIDEBAR_STYLE, sidebar=sidebar_html('cameras'),json_data=jsonify({'in hoc signo vinces': 'In this sign, you will conquer!'}).get_data(as_text=True))
