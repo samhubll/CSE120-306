@@ -1,6 +1,10 @@
-from flask import Flask, jsonify, request
+from flask import Flask, jsonify, request, Response, send_from_directory
 from flask_login import LoginManager, UserMixin, login_user, login_required, current_user, logout_user
 import functools
+import cv2
+import sys, time, os
+
+
 
 app = Flask(__name__)
 app.secret_key = 'your-secret-key-here'
@@ -19,6 +23,10 @@ users = {
     '1': User('1', 'admin', 'admin123', is_admin=True),
     '2': User('2', 'user', 'user123', is_admin=False),
     '3': User('3', 'SH', 'change-me', is_admin=True),
+    '4': User('4', 'CL', 'CL26', is_admin=True),
+    '5': User('5', 'AX', 'AX26', is_admin=True),
+    '6': User('6', 'JL', 'JL26', is_admin=True),
+    '7': User('7', 'KH', 'KH26', is_admin=True),
 }
 
 @login_manager.user_loader
@@ -122,31 +130,54 @@ def get_current_user():
         "user": None
     }), 200
 
-@app.route('/api/hello', methods=['GET'])
-@login_required
-def hello():
-    return jsonify({
-        "message": "Hello, World!"
-    }), 200
 
-@app.route('/api/secretdata', methods=['GET'])
-@login_required
-def secretdata():
-    return jsonify({
-        "in hoc signo vinces": "In this sign, you will conquer!"
-    }), 200
+_cameras = {}
 
-@app.route('/api/admin', methods=['GET'])
+VIDEO_SOURCES = {
+    0: "videos/guard_shack2-Channel1.mp4",
+    1: "videos/guard_shack2-Channel2.mp4",
+}
+
+
+def _get_camera(camera_id):
+    #assignes camera ID Values to each video source, needs to be slighly altered in the source=VIDEO_SOURCES array to accept actual cameras. 
+    if camera_id not in _cameras:
+        source = VIDEO_SOURCES.get(camera_id)
+        if source is None:
+            return None
+        cap = cv2.VideoCapture(source)
+        if not cap.isOpened():
+            return None
+        _cameras[camera_id] = cap
+    return _cameras[camera_id]
+
+def _generate_feed(camera_id): ##Generates Feed. 
+    cap = _get_camera(camera_id)
+    if cap is None:
+        return
+    while True:
+        ret, frame = cap.read()
+        if not ret:
+            break
+        _, jpeg = cv2.imencode('.jpg', frame)
+        yield (b'--frame\r\n'
+               b'Content-Type: image/jpeg\r\n\r\n' + jpeg.tobytes() + b'\r\n')
+
+@app.route('/api/camera/<int:camera_id>/video') 
+##streams the video file from the videos/[name] directory. can be swapped to use cameras by altering streaming path, using CV2 to use camera sources.
+##does not stream cameras in GIThub because cloud service.
+ 
 @login_required
-@admin_required
-def admin_panel():
-    return jsonify({
-        "success": True,
-        "message": "Welcome, admin! This is restricted content."
-    }), 200
+def camera_video(camera_id):
+    source = VIDEO_SOURCES.get(camera_id)
+    if source is None:
+        return "Not found", 404
+    directory = os.path.dirname(os.path.abspath(source))
+    filename = os.path.basename(source)
+    return send_from_directory(directory, filename)
 
 if __name__ == '__main__':
-    app.run(debug=True)
+    app.run(debug=True, threaded = True)
 
 
     
