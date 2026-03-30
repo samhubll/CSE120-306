@@ -12,7 +12,7 @@ pip install opencv-python-headless --break-system-packages
 
 ## run ##
 
-python3 app.py
+python3 combineApp.py
 
 ## kill port ##
 
