@@ -11,6 +11,10 @@ This module provides an automated pipeline for detecting structural damage on tr
         `pip install inference supervision opencv-python`
         `pip install inference supervision opencv-python-headless` (FOR CODESPACE)
 
+        `sudo apt-get update
+        sudo apt-get install -y libgl1
+        sudo apt-get install -y libglib2.0-0` (if you are having trouble with CV2)
+
 ---
 
 ### 🔑 Setup: Roboflow API Key
