@@ -10,6 +10,59 @@
   box-sizing: border-box;
   padding: 0 0 24px 0;
   z-index: 100;
+  transition: background 0.2s, border-color 0.2s;
+}
+
+/* ── Dark Mode ── */
+.dark .sidebar {
+  background: #161b22;
+  border-right: 1px solid #30363d;
+}
+
+.dark .sidebar__divider {
+  background: #30363d;
+}
+
+.dark .nav-btn {
+  color: #c9d1d9;
+}
+
+.dark .nav-btn:hover {
+  background: #21262d;
+  color: #e6edf3;
+}
+
+.dark .nav-btn.active {
+  background: #044FA3;
+  color: #ffffff;
+}
+
+.dark .nav-btn__icon {
+  color: #58a6ff;
+}
+
+.dark .nav-btn.active .nav-btn__icon {
+  color: #ffffff;
+}
+
+.dark .sidebar__user {
+  color: #c9d1d9;
+}
+
+.dark .sidebar__user svg {
+  color: #58a6ff;
+}
+
+.dark .logout-btn {
+  color: #f85149;
+}
+
+.dark .logout-btn svg {
+  color: #f85149;
+}
+
+.dark .logout-btn:hover {
+  background: rgba(248, 81, 73, 0.1);
 }
 
 /* ── Logo ── */
@@ -37,6 +90,7 @@
   height: 1px;
   background: #b0b0b0;
   margin: 0 0 8px 0;
+  transition: background 0.2s;
 }
 
 /* ── Nav ── */
@@ -114,6 +168,7 @@
   color: #1a1a1a;
   font-size: 15px;
   font-family: 'Segoe UI', sans-serif;
+  transition: color 0.2s;
 }
 
 .sidebar__user svg {
@@ -136,7 +191,7 @@
   font-weight: 500;
   cursor: pointer;
   text-align: left;
-  transition: background 0.15s ease;
+  transition: background 0.15s ease, color 0.15s ease;
   font-family: 'Segoe UI', sans-serif;
   box-sizing: border-box;
 }

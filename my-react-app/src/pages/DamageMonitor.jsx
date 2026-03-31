@@ -1,7 +1,7 @@
 export default function DamageMonitor() {
   return (
-    <div>
-      <h1>Damage Monitor</h1>
+    <div className="page">
+      <h1 className="page__title">Damage Monitor</h1>
     </div>
   );
 }
