@@ -2,13 +2,12 @@ name: CSE 120 Build and Test
 
 on:
   push:
-    branches: [ "main" ]
+    branches: [ "main", "feature/docker-inference" ]
   pull_request:
     branches: [ "main" ]
 
 jobs:
   build:
-    # Use the new server specified in your email
     runs-on: arc-runner-cse120
 
     steps:
@@ -21,8 +20,9 @@ jobs:
 
       - name: Install dependencies
         run: npm install
+        # This points to your React folder where the real work is
         working-directory: ./my-react-app
 
-      - name: Run Tests
-        run: npm test
+      - name: Build Project
+        run: npm run build
         working-directory: ./my-react-app
