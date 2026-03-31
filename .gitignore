@@ -11,6 +11,7 @@ Annotated_Images/
 # *.json
 
 .roboflow/
+node_modules/
 
 # Operating System files
 .DS_Store
