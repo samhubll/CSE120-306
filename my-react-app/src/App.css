@@ -2,6 +2,18 @@
   display: flex;
   height: 100vh;
   background: #ffffff;
+  --card-bg: #f8f9fa;
+  --border: #e0e0e0;
+  --text: #1a1a1a;
+  --subtext: #888;
+}
+
+.app-shell.dark {
+  background: #0d1117;
+  --card-bg: #161b22;
+  --border: #30363d;
+  --text: #e6edf3;
+  --subtext: #8b949e;
 }
 
 /* Push content to the right of the fixed sidebar */
@@ -9,5 +21,14 @@
   margin-left: 260px;
   flex: 1;
   overflow-y: auto;
+  min-height: 100vh;
+}
+
+.dark .page__title {
+  color: #e6edf3;
+}
+
+.dark .page {
+  background: #0d1117;
   min-height: 100vh;
 }
