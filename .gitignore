@@ -16,10 +16,5 @@ Annotated_Images/
 Thumbs.db
 
 # Project Data Directories
-Image Set/Damage Image Set
-Image Set/Null Image Set
+Image Set/
 USCS Camera Footage/
-
-# AI Results
-Detection_Results/
-Annotated_Images/
