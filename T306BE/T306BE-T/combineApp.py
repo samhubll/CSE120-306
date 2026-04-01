@@ -202,6 +202,30 @@ def get_users():
     users = User.query.all()
     return jsonify({"users": [{"id": u.id, "username": u.username, "is_admin": u.is_admin} for u in users]}), 200
 
+@app.route('/api/register', methods=['POST'])
+def register():
+    data = request.get_json()
+    if not data:
+        return jsonify({"success": False, "message": "Missing JSON body"}), 400
+    
+    username = data.get('username')
+    password = data.get('password')
+    
+    if not username or not password:
+        return jsonify({"success": False, "message": "Username and password are required"}), 400
+    
+    if User.query.filter_by(username=username).first():
+        return jsonify({"success": False, "message": "Username already exists"}), 409
+    
+    new_user = User(
+        username=username,
+        password=generate_password_hash(password),
+        is_admin=False
+    )
+    db.session.add(new_user)
+    db.session.commit()
+    
+    return jsonify({"success": True, "message": "Account created!"}), 201
 
 if __name__ == '__main__':
     app.run(debug=True)
