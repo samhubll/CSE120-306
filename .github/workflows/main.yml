@@ -8,21 +8,30 @@ on:
 
 jobs:
   build:
+    # Using your specific school runner
     runs-on: arc-runner-cse120
 
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout Repository
+        uses: actions/checkout@v4
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '20'
+          # This caches dependencies to make future runs faster
+          cache: 'npm'
+          cache-dependency-path: './my-react-app/package-lock.json'
 
-      - name: Install dependencies
+      - name: Install Dependencies
         run: npm install
-        # This points to your React folder where the real work is
         working-directory: ./my-react-app
 
-      - name: Build Project
+      - name: Build React Project
         run: npm run build
+        working-directory: ./my-react-app
+
+      # OPTIONAL: Verification step to confirm the build folder exists
+      - name: Verify Build
+        run: ls -la dist/
         working-directory: ./my-react-app
