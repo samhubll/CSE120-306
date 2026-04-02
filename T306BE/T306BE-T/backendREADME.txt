@@ -9,6 +9,11 @@ Backend README instructions
 
 pip install flask flask_login opencv-python opencv-python-headless --break-system-packages flask_sqlalchemy flask_cors dotenv
 
+#update bash files
+
+sudo apt update
+sudo apt install -y libgl1
+
 ##install .env
 
 echo "SECRET_KEY=your-secret-key-here" > .env
