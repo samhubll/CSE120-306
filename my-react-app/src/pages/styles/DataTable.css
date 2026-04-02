@@ -1,0 +1,135 @@
+.datatable {
+  background: #f8f9fa;
+  border: 1px solid #e0e0e0;
+  border-radius: 10px;
+  padding: 24px;
+  max-width: 800px;
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.dark .datatable {
+  background: #161b22;
+  border-color: #30363d;
+}
+
+.datatable__title {
+  font-size: 17px;
+  font-weight: 700;
+  color: #1a1a1a;
+  margin-bottom: 20px;
+  transition: color 0.2s;
+}
+
+.dark .datatable__title {
+  color: #e6edf3;
+}
+
+.datatable__state {
+  font-size: 14px;
+  color: #888;
+}
+
+.datatable__state--error {
+  color: #D94256;
+}
+
+.datatable__wrapper {
+  overflow-x: auto;
+}
+
+.datatable__table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.datatable__th {
+  text-align: left;
+  padding: 10px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #888;
+  border-bottom: 1px solid #e0e0e0;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  transition: color 0.2s, border-color 0.2s;
+}
+
+.dark .datatable__th {
+  color: #8b949e;
+  border-bottom-color: #30363d;
+}
+
+.datatable__row {
+  transition: background 0.15s;
+}
+
+.datatable__row:hover {
+  background: #f0f0f0;
+}
+
+.dark .datatable__row:hover {
+  background: #21262d;
+}
+
+.datatable__td {
+  padding: 12px 14px;
+  font-size: 14px;
+  color: #1a1a1a;
+  border-bottom: 1px solid #e0e0e0;
+  transition: color 0.2s, border-color 0.2s;
+}
+
+.dark .datatable__td {
+  color: #c9d1d9;
+  border-bottom-color: #30363d;
+}
+
+.datatable__empty {
+  padding: 20px;
+  text-align: center;
+  color: #888;
+  font-size: 14px;
+}
+
+.dark .datatable__empty {
+  color: #8b949e;
+}
+
+/* ── Role Toggle Buttons ── */
+.datatable__role-btn {
+  padding: 5px 14px;
+  border: none;
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.datatable__role-btn--promote {
+  background: #e8f0fe;
+  color: #044FA3;
+}
+
+.datatable__role-btn--promote:hover {
+  background: #d0e2ff;
+}
+
+.datatable__role-btn--demote {
+  background: #fde8ea;
+  color: #D94256;
+}
+
+.datatable__role-btn--demote:hover {
+  background: #fbc4ca;
+}
+
+.dark .datatable__role-btn--promote {
+  background: rgba(4, 79, 163, 0.2);
+  color: #58a6ff;
+}
+
+.dark .datatable__role-btn--demote {
+  background: rgba(217, 66, 86, 0.2);
+  color: #f85149;
+}

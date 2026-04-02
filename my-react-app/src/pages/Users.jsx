@@ -22,7 +22,7 @@ const COLUMNS = [
   },
 ];
 
-export default function Users() {
+export default function Users({ user }) {
   const [data, setData]       = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError]     = useState("");
@@ -38,6 +38,25 @@ export default function Users() {
       .finally(() => setLoading(false));
   }, []);
 
+  const handleToggleRole = async (row) => {
+    try {
+      const response = await fetch(`/api/users/${row.id}/toggle-admin`, {
+        method: "POST",
+        credentials: "include",
+      });
+      const d = await response.json();
+      if (d.success) {
+        setData((prev) =>
+          prev.map((u) => u.id === row.id ? { ...u, is_admin: !u.is_admin } : u)
+        );
+      } else {
+        setError(d.message || "Failed to update role");
+      }
+    } catch {
+      setError("Could not connect to server");
+    }
+  };
+
   return (
     <div className="page">
       <h1 className="page__title">Users</h1>
@@ -47,6 +66,8 @@ export default function Users() {
         data={data}
         loading={loading}
         error={error}
+        currentUser={user}
+        onToggleRole={handleToggleRole}
       />
     </div>
   );

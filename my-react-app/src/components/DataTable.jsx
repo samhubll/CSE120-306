@@ -1,6 +1,6 @@
 import "./styles/DataTable.css";
 
-export default function DataTable({ title, columns, data, loading, error }) {
+export default function DataTable({ title, columns, data, loading, error, currentUser, onToggleRole }) {
   return (
     <div className="datatable">
       {title && <h2 className="datatable__title">{title}</h2>}
@@ -18,12 +18,15 @@ export default function DataTable({ title, columns, data, loading, error }) {
                     {col.label}
                   </th>
                 ))}
+                {currentUser?.is_admin && (
+                  <th className="datatable__th">Actions</th>
+                )}
               </tr>
             </thead>
             <tbody>
               {data.length === 0 ? (
                 <tr>
-                  <td colSpan={columns.length} className="datatable__empty">
+                  <td colSpan={columns.length + (currentUser?.is_admin ? 1 : 0)} className="datatable__empty">
                     No data found.
                   </td>
                 </tr>
@@ -35,6 +38,16 @@ export default function DataTable({ title, columns, data, loading, error }) {
                         {col.render ? col.render(row[col.key], row) : row[col.key]}
                       </td>
                     ))}
+                    {currentUser?.is_admin && (
+                      <td className="datatable__td">
+                        <button
+                          className={`datatable__role-btn ${row.is_admin ? "datatable__role-btn--demote" : "datatable__role-btn--promote"}`}
+                          onClick={() => onToggleRole && onToggleRole(row)}
+                        >
+                          {row.is_admin ? "Remove Admin" : "Make Admin"}
+                        </button>
+                      </td>
+                    )}
                   </tr>
                 ))
               )}
