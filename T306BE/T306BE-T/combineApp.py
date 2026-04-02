@@ -1,37 +1,55 @@
 from flask import Flask, jsonify, request, Response, send_from_directory
 from flask_login import LoginManager, UserMixin, login_user, login_required, current_user, logout_user
-import functools
+from flask_cors import CORS #jas: changes
+from flask_sqlalchemy import SQLAlchemy
+from dotenv import load_dotenv
+import functools, os
+from werkzeug.utils import secure_filename
+from werkzeug.security import generate_password_hash, check_password_hash
+
 import cv2
-import sys, time, os
+import sys, time
 
-
+load_dotenv()
 
 app = Flask(__name__)
-app.secret_key = 'your-secret-key-here'
+
+app.secret_key = os.getenv('SECRET_KEY', 'fallback-secret')
+app.config['SQLALCHEMY_DATABASE_URI'] = os.getenv('DATABASE_URL')
+app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
+CORS(app)
+
+db = SQLAlchemy(app)
+
+#jas
+UPLOAD_FOLDER = 'uploads'
+os.makedirs(UPLOAD_FOLDER, exist_ok=True)
+app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
 
 login_manager = LoginManager()
 login_manager.init_app(app)
 
-class User(UserMixin):
-    def __init__(self, id, username, password, is_admin=False):
-        self.id = id
-        self.username = username
-        self.password = password
-        self.is_admin = is_admin
+class User(UserMixin, db.Model):
+#     def __init__(self, id, username, password, is_admin=False):
+#         self.id = id
+#         self.username = username
+#         self.password = password
+#         self.is_admin = is_admin
 
-users = {
-    '1': User('1', 'admin', 'admin123', is_admin=True),
-    '2': User('2', 'user', 'user123', is_admin=False),
-    '3': User('3', 'SH', 'change-me', is_admin=True),
-    '4': User('4', 'CL', 'CL26', is_admin=True),
-    '5': User('5', 'AX', 'AX26', is_admin=True),
-    '6': User('6', 'JL', 'JL26', is_admin=True),
-    '7': User('7', 'KH', 'KH26', is_admin=True),
-}
+# users = {
+#     '1': User('1', 'admin', 'admin123', is_admin=True),
+#     '2': User('2', 'user', 'user123', is_admin=False),
+#     '3': User('3', 'SH', 'change-me', is_admin=True),
+# }
+    __tablename__ = 'users'
+    id       = db.Column(db.Integer, primary_key=True)
+    username = db.Column(db.String(80), unique=True, nullable=False)
+    password = db.Column(db.String(200), nullable=False)
+    is_admin = db.Column(db.Boolean, default=False)
 
 @login_manager.user_loader
 def load_user(user_id):
-    return users.get(user_id)
+    return User.query.get(int(user_id))
 
 @login_manager.unauthorized_handler
 def unauthorized():
@@ -58,6 +76,7 @@ def admin_required(func):
         return func(*args, **kwargs)
     return decorated_view
 
+#Routes
 @app.route('/')
 def index():
     return jsonify({
@@ -74,18 +93,20 @@ def login():
             "message": "Missing JSON body"
         }), 400
 
-    username = data.get('username')
-    password = data.get('password')
+   
+    # password = data.get('password')
 
-    if not username or not password:
-        return jsonify({
-            "success": False,
-            "message": "Username and password are required"
-        }), 400
+    # if not username or not password:
+    #     return jsonify({
+    #         "success": False,
+    #         "message": "Username and password are required"
+    #     }), 400
 
-    user = next((u for u in users.values() if u.username == username), None)
+    # user = next((u for u in users.values() if u.username == username), None)
+    
+    user = User.query.filter_by(username=data.get('username')).first()
 
-    if user and user.password == password:
+    if user and check_password_hash(user.password, data.get('password')):
         login_user(user)
         return jsonify({
             "success": True,
@@ -175,6 +196,62 @@ def camera_video(camera_id):
     directory = os.path.dirname(os.path.abspath(source))
     filename = os.path.basename(source)
     return send_from_directory(directory, filename)
+
+@app.route('/api/detect', methods=['POST'])
+@login_required
+def detect():
+    if 'image' not in request.files:
+        return jsonify({"success": False, "message": "No image uploaded"}), 400
+    file = request.files['image']
+    filename = secure_filename(file.filename)
+    filepath = os.path.join(app.config['UPLOAD_FOLDER'], filename)
+    file.save(filepath)
+    return jsonify({"success": True, "message": "Image received", "file": filename}), 200
+
+@app.route('/api/seed', methods=['POST'])
+def seed():
+    if User.query.count() > 0:
+        return jsonify({"message": "Already seeded"}), 400
+    users = [
+        User(username='admin', password=generate_password_hash('admin123'), is_admin=True),
+        User(username='user',  password=generate_password_hash('user123'),  is_admin=False),
+        User(username='SH',    password=generate_password_hash(os.getenv('ADMIN_PASSWORD', 'change-me')),     is_admin=True),
+    ]
+    db.session.add_all(users)
+    db.session.commit()
+    return jsonify({"message": "Users seeded!"}), 201
+
+@app.route('/api/users', methods=['GET'])
+@login_required
+@admin_required
+def get_users():
+    users = User.query.all()
+    return jsonify({"users": [{"id": u.id, "username": u.username, "is_admin": u.is_admin} for u in users]}), 200
+
+@app.route('/api/register', methods=['POST'])
+def register():
+    data = request.get_json()
+    if not data:
+        return jsonify({"success": False, "message": "Missing JSON body"}), 400
+    
+    username = data.get('username')
+    password = data.get('password')
+    
+    if not username or not password:
+        return jsonify({"success": False, "message": "Username and password are required"}), 400
+    
+    if User.query.filter_by(username=username).first():
+        return jsonify({"success": False, "message": "Username already exists"}), 409
+    
+    new_user = User(
+        username=username,
+        password=generate_password_hash(password),
+        is_admin=False
+    )
+    db.session.add(new_user)
+    db.session.commit()
+    
+    return jsonify({"success": True, "message": "Account created!"}), 201
 
 if __name__ == '__main__':
     app.run(debug=True, threaded = True)
