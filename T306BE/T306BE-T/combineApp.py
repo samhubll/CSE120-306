@@ -210,8 +210,7 @@ _cameras = {}
 VIDEO_SOURCES = {
     0: "videos/guard_shack2-Channel1.mp4",
     1: "videos/guard_shack2-Channel2.mp4",
-    2: "videos/video_3.mp4",
-    3: "videos/video4.mp4",
+    2: "videos/guard_shack2-Channel3.mp4",
     4: "videos/video5.mp4",
     5: "videos/video6.mp4",
 }
