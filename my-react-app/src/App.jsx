@@ -47,7 +47,7 @@ export default function App() {
             <Route path="/analytics"      element={protect(<Analytics user={user} />)} />
             <Route path="/live-footage"   element={protect(<LiveFootage />)} />
             <Route path="/settings"       element={protect(<Settings darkMode={darkMode} setDarkMode={setDarkMode} />)} />
-            <Route path="/users"          element={protect(<Users />)} />
+            <Route path="/users"          element={protect(<Users user={user} />)} />
             <Route path="/register" element={<Register />} />
 
             {/* Catch-all */}
