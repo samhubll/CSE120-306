@@ -2,6 +2,8 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import "./styles/Login.css";
 
+
+
 export default function Login({ onLogin }) {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -38,6 +40,7 @@ export default function Login({ onLogin }) {
     }
   };
 
+
   const handleGuest = () => {
     navigate("/damage-monitor");
   };
@@ -51,7 +54,7 @@ export default function Login({ onLogin }) {
           className="login-card__logo"
         />
 
-        <h1 className="login-card__title">Login</h1>
+        <h1 className="login-card__title">User Login</h1>
 
         <input
           className="login-card__input"

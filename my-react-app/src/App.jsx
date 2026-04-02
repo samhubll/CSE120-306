@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import Sidebar from "./components/Sidebar";
 import Login from "./pages/Login";
@@ -12,19 +12,29 @@ import "./App.css";
 import Register from "./pages/Register";  
 
 export default function App() {
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [user, setUser] = useState(null);
+  const isLoggedIn = user !== null;
 
-  const handleLogin = () => setIsLoggedIn(true);
-  const handleLogout = () => setIsLoggedIn(false);
+  const [darkMode, setDarkMode] = useState(() => {
+    return localStorage.getItem("darkMode") === "true";
+  });
+
+  useEffect(() => {
+    localStorage.setItem("darkMode", darkMode);
+    document.body.classList.toggle("dark", darkMode);
+  }, [darkMode]);
+
+  const handleLogin = (userData) => setUser(userData);
+  const handleLogout = () => setUser(null);
 
   const protect = (element) =>
     isLoggedIn ? element : <Navigate to="/login" replace />;
 
   return (
     <BrowserRouter>
-      <div className="app-shell">
+      <div className={`app-shell${darkMode ? " dark" : ""}`}>
 
-        {isLoggedIn && <Sidebar onLogout={handleLogout} />}
+        {isLoggedIn && <Sidebar onLogout={handleLogout} darkMode={darkMode} username={user?.username} />}
 
         <div className="page-content">
           <Routes>
@@ -33,10 +43,10 @@ export default function App() {
               element={isLoggedIn ? <Navigate to="/damage-monitor" replace /> : <Login onLogin={handleLogin} />}
             />
             <Route path="/damage-monitor" element={protect(<DamageMonitor />)} />
-            <Route path="/damage-logs"    element={protect(<DamageLogs />)} />
-            <Route path="/analytics"      element={protect(<Analytics />)} />
+            <Route path="/damage-logs"    element={protect(<DamageLogs user={user} />)} />
+            <Route path="/analytics"      element={protect(<Analytics user={user} />)} />
             <Route path="/live-footage"   element={protect(<LiveFootage />)} />
-            <Route path="/settings"       element={protect(<Settings />)} />
+            <Route path="/settings"       element={protect(<Settings darkMode={darkMode} setDarkMode={setDarkMode} />)} />
             <Route path="/users"          element={protect(<Users />)} />
             <Route path="/register" element={<Register />} />
 

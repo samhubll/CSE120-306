@@ -11,6 +11,7 @@ Annotated_Images/
 # *.json
 
 .roboflow/
+node_modules/
 
 # Operating System files
 .DS_Store
@@ -19,7 +20,3 @@ Thumbs.db
 # Project Data Directories
 Image Set/
 USCS Camera Footage/
-
-# AI Results
-Detection_Results/
-Annotated_Images/
