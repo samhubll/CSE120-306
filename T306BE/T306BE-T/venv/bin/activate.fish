@@ -33,7 +33,7 @@ end
 # Unset irrelevant variables.
 deactivate nondestructive
 
-set -gx VIRTUAL_ENV "/workspaces/S26-CSE-306/T306BE/T406BE-T/venv"
+set -gx VIRTUAL_ENV "/workspaces/S26-CSE-306/T306BE/T306BE-T/venv"
 
 set -gx _OLD_VIRTUAL_PATH $PATH
 set -gx PATH "$VIRTUAL_ENV/bin" $PATH
