@@ -1,0 +1,67 @@
+.datatable {
+  background: #ffffff;
+  border-radius: 16px;
+  padding: 28px;
+  box-shadow: 0 2px 16px rgba(0,0,0,0.08);
+  font-family: 'Segoe UI', sans-serif;
+}
+
+.datatable__title {
+  font-size: 20px;
+  font-weight: 600;
+  color: #111;
+  margin: 0 0 20px 0;
+}
+
+.datatable__wrapper {
+  overflow-x: auto;
+}
+
+.datatable__table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.datatable__th {
+  text-align: left;
+  padding: 12px 16px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #044FA3;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  border-bottom: 2px solid #e8edf5;
+}
+
+.datatable__td {
+  padding: 14px 16px;
+  font-size: 15px;
+  color: #333;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.datatable__row:hover {
+  background: #f5f8ff;
+}
+
+.datatable__row:last-child .datatable__td {
+  border-bottom: none;
+}
+
+.datatable__state {
+  text-align: center;
+  padding: 32px;
+  color: #888;
+  font-size: 15px;
+}
+
+.datatable__state--error {
+  color: #D94256;
+}
+
+.datatable__empty {
+  text-align: center;
+  padding: 32px;
+  color: #aaa;
+  font-size: 15px;
+}

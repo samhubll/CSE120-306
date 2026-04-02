@@ -82,7 +82,9 @@ export default function Login({ onLogin }) {
 
         {error && <p style={{ color: "red" }}>{error}</p>}
 
-        <a className="login-card__create-link" href="#">
+        <a className="login-card__create-link" 
+          onClick={() => navigate("/register")}
+          style={{ cursor: "pointer" }}>
           Create New Account
         </a>
       </div>

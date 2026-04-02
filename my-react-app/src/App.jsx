@@ -9,6 +9,7 @@ import LiveFootage from "./pages/LiveFootage";
 import Settings from "./pages/Settings";
 import Users from "./pages/Users";
 import "./App.css";
+import Register from "./pages/Register";  
 
 export default function App() {
   const [user, setUser] = useState(null);
@@ -47,6 +48,7 @@ export default function App() {
             <Route path="/live-footage"   element={protect(<LiveFootage />)} />
             <Route path="/settings"       element={protect(<Settings darkMode={darkMode} setDarkMode={setDarkMode} />)} />
             <Route path="/users"          element={protect(<Users />)} />
+            <Route path="/register" element={<Register />} />
 
             {/* Catch-all */}
             <Route path="*" element={<Navigate to={isLoggedIn ? "/damage-monitor" : "/login"} replace />} />
