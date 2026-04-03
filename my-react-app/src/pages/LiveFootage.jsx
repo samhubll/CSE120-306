@@ -2,12 +2,12 @@ import "./styles/LiveFootage.css";
 
 // Add or remove camera objects here to change the number of feed, edit the camera id in the /api/camera/[ID]/video
 const CAMERAS = [                           
-  { id: 1, label: "Camera 1", stream: "/api/camera/0/video" },
-  { id: 2, label: "Camera 2", stream: "/api/camera/1/video" },
-  { id: 3, label: "Camera 3", stream: "/api/camera/2/video" },
-  { id: 4, label: "Camera 4", stream: "/api/camera/3/video" },
-  { id: 5, label: "Camera 5", stream: "/api/camera/4/video" },
-  { id: 6, label: "Camera 6", stream: "/api/camera/5/video" },
+  { id: 0, label: "Camera 1", stream: "/api/camera/0/video" },
+  { id: 1, label: "Camera 2", stream: "/api/camera/1/video" },
+  { id: 2, label: "Camera 3", stream: "/api/camera/2/video" },
+  { id: 3, label: "Camera 4", stream: "/api/camera/3/video" },
+  { id: 4, label: "Camera 5", stream: "/api/camera/4/video" },
+  { id: 5, label: "Camera 6", stream: "/api/camera/5/video" },
 
 ];
 
