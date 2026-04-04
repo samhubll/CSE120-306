@@ -1,8 +1,6 @@
+This file is a launch file and launches the file as a whole. It runs our frontend to our logic all the way to our backend.
 
---------------------------------------------|
-                                            |
-to start both front and backend at once     |
-- open programStart.sh in integrated term   |
-- run "bash programStart.sh"                |
-                                            |
---------------------------------------------|
+To easily run the program, in the terminal:
+
+`cd /workspaces/S26-CSE-306/`
+`bash programStart.sh`
