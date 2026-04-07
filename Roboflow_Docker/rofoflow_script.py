@@ -2,6 +2,7 @@ import os
 import cv2
 import json
 import warnings
+import shutil
 import logging
 import numpy as np
 import supervision as sv
@@ -31,7 +32,7 @@ JSON_CACHE = os.path.join(BASE_OUT, "Detection_Results_Cache")
 
 DAMAGE_MODEL_ID = "trailer-damage-cf1wf/4"
 LICENSE_MODEL_ID = "trailer-l9vad-7qr6p/2"
-ROBOFLOW_API_KEY = "REDACTED_ROBOFLOW_KEY"
+ROBOFLOW_API_KEY = "YOUR_API_KEY"
 
 CONFIDENCE_THRESHOLD = 0.40
 
@@ -240,12 +241,15 @@ def update_truck_registry(truck_id, trailer_numbers, license_plates, has_damage,
 
 
 def process_frame_logic(frame, img_name="frame"):
+    # --- Inference ---
     dmg_res = safe_infer(damage_model, frame)
     lic_res = safe_infer(license_model, frame)
 
+    # --- Clean Predictions ---
     dmg_res["predictions"] = sanitize_predictions(dmg_res.get("predictions", []), "damage")
     lic_res["predictions"] = sanitize_predictions(lic_res.get("predictions", []), "license")
 
+    # --- Convert to Supervision Detections ---
     dmg_dets = sv.Detections.from_inference(dmg_res)
     dmg_dets = dmg_dets[dmg_dets.confidence > CONFIDENCE_THRESHOLD]
 
@@ -266,7 +270,7 @@ def process_frame_logic(frame, img_name="frame"):
         annotated_frame = box_annotator.annotate(scene=annotated_frame, detections=dmg_dets)
         annotated_frame = label_annotator.annotate(scene=annotated_frame, detections=dmg_dets)
 
-    # LICENSE + OCR
+    # --- LICENSE + OCR ---
     if len(lic_dets) > 0:
         if lic_dets.class_id is None or lic_dets.class_id.dtype == object:
             lic_dets.class_id = np.zeros(len(lic_dets), dtype=int)
@@ -296,7 +300,8 @@ def process_frame_logic(frame, img_name="frame"):
                     continue
 
                 class_name = lic_dets.data['class_name'][i]
-
+                
+                # OCR safely
                 try:
                     ocr_text = reader.readtext(roi, detail=0)
                     text_found = " ".join(ocr_text).strip()
