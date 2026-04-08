@@ -1,0 +1,141 @@
+.page__subtitle {
+  font-size: 13px;
+  color: #888;
+  letter-spacing: 1px;
+  margin-bottom: 28px;
+  margin-top: 4px;
+}
+
+.dark .page__subtitle {
+  color: #8b949e;
+}
+
+.dark .page__title {
+  color: #e6edf3;
+}
+
+.dark .page {
+  background: #0d1117;
+  min-height: 100vh;
+}
+
+/* ── Card ── */
+.dm-card {
+  background: #f8f9fa;
+  border: 1px solid #e0e0e0;
+  border-radius: 10px;
+  padding: 28px;
+  margin-bottom: 24px;
+  max-width: 700px;
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.dark .dm-card {
+  background: #161b22;
+  border-color: #30363d;
+}
+
+/* ── File Input ── */
+.dm-file-input {
+  display: block;
+  margin-bottom: 20px;
+  font-size: 14px;
+  color: #1a1a1a;
+}
+
+.dark .dm-file-input {
+  color: #c9d1d9;
+}
+
+/* ── Button ── */
+.dm-btn {
+  padding: 10px 24px;
+  background: #044FA3;
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.dm-btn:hover {
+  background: #0363c4;
+}
+
+.dm-btn:disabled {
+  background: #888;
+  cursor: not-allowed;
+}
+
+/* ── Error ── */
+.dm-error {
+  color: #D94256;
+  margin-top: 12px;
+  font-size: 14px;
+}
+
+/* ── Results ── */
+.dm-section-title {
+  font-size: 18px;
+  font-weight: 700;
+  color: #1a1a1a;
+  margin-bottom: 12px;
+  transition: color 0.2s;
+}
+
+.dark .dm-section-title {
+  color: #e6edf3;
+}
+
+.dm-section-subtitle {
+  font-size: 15px;
+  font-weight: 600;
+  color: #444;
+  margin: 16px 0 8px;
+  transition: color 0.2s;
+}
+
+.dark .dm-section-subtitle {
+  color: #8b949e;
+}
+
+.dm-result-status {
+  font-size: 15px;
+  color: #1a1a1a;
+  margin-bottom: 16px;
+  transition: color 0.2s;
+}
+
+.dark .dm-result-status {
+  color: #c9d1d9;
+}
+
+.dm-status--yes {
+  color: #D94256;
+  font-weight: 700;
+}
+
+.dm-status--no {
+  color: #238636;
+  font-weight: 700;
+}
+
+/* ── Pre ── */
+.dm-pre {
+  background: #0d1117;
+  border: 1px solid #e0e0e0;
+  border-radius: 6px;
+  padding: 16px;
+  font-size: 13px;
+  color: #444;
+  overflow-x: auto;
+  transition: background 0.2s, border-color 0.2s, color 0.2s;
+}
+
+.dark .dm-pre {
+  background: #0d1117;
+  border-color: #30363d;
+  color: #79c0ff;
+}

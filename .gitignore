@@ -26,3 +26,8 @@ __pycache__/
 *.pyc
 .env
 uploads/
+datasetv1/
+USCS Camera Footage/
+Inbound_Evidence_Package/
+
+Aaron.py

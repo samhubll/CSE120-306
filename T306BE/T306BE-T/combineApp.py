@@ -197,7 +197,6 @@ def get_current_user():
 
 @app.route("/api/admin", methods=["GET"])
 @login_required
-@admin_required
 def admin_panel():
     return jsonify({
         "success": True,
@@ -205,12 +204,15 @@ def admin_panel():
     }), 200
 
 
-# -------- Optional video routes from current backend --------
+# -------- Optional video routes from current backend 
 _cameras = {}
 
 VIDEO_SOURCES = {
     0: "videos/guard_shack2-Channel1.mp4",
     1: "videos/guard_shack2-Channel2.mp4",
+    2: "videos/guard_shack2-Channel3.mp4",
+    4: "videos/video5.mp4",
+    5: "videos/video6.mp4",
 }
 
 
@@ -238,7 +240,7 @@ def camera_video(camera_id):
     return send_from_directory(directory, filename)
 
 
-# -------- AI helper --------
+
 def filter_predictions(predictions, threshold=0.40):
     filtered = []
     for pred in predictions:
@@ -424,6 +426,25 @@ def register():
         "success": True,
         "message": "Account created!"
     }), 201
+
+
+@app.route('/api/users/<int:user_id>/toggle-admin', methods=['POST'])
+@login_required
+@admin_required
+def toggle_admin(user_id):
+    user = User.query.get(user_id)
+    if not user:
+        return jsonify({"success": False, "message": "User not found"}), 404
+    user.is_admin = not user.is_admin
+    db.session.commit()
+    return jsonify({
+        "success": True,
+        "user": {
+            "id": user.id,
+            "username": user.username,
+            "is_admin": user.is_admin
+        }
+    }), 200
 
 
 if __name__ == "__main__":

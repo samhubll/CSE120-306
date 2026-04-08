@@ -21,9 +21,10 @@ sudo apt-get install -y libgl1 --quiet 2>/dev/null
 
 # Install Python packages directly (no venv)
 echo "  Installing Python packages..."
-python3 -m pip install flask flask-login --break-system-packages --quiet
-python3 -m pip install opencv-python-headless --break-system-packages --force-reinstall --quiet
-
+python3 -m pip install \
+  flask flask-login flask-cors flask-sqlalchemy python-dotenv \
+  inference supervision opencv-python-headless \
+  --break-system-packages --quiet
 # Run Flask in the background
 echo "  Launching Flask on http://localhost:5000"
 python3 "$FLASK_APP" &
