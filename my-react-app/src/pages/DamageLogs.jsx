@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { 
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell 
 } from 'recharts';
@@ -32,9 +32,10 @@ const dailySummary = [
 
 export default function DamageLogPage({ darkMode }) {
   const [expandedId, setExpandedId] = useState(null);
+  const [severityFilter, setSeverityFilter] = useState('All'); // State for the filter
 
   // Dynamic Theme Palette
-  const colors = {
+  const colors = useMemo(() => ({
     text: darkMode ? '#f8fafc' : '#1e293b',
     subText: darkMode ? '#94a3b8' : '#64748b',
     cardBg: darkMode ? '#1e293b' : '#ffffff',
@@ -43,7 +44,13 @@ export default function DamageLogPage({ darkMode }) {
     bg: darkMode ? '#0f172a' : '#f8fafc',
     grid: darkMode ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.05)',
     chartTooltip: darkMode ? '#1e293b' : '#ffffff'
-  };
+  }), [darkMode]);
+
+  // Logic to filter logs based on dropdown selection
+  const filteredLogs = initialLogs.filter(log => {
+    if (severityFilter === 'Critical') return log.type === 'Critical';
+    return true; // Return all for "All severities"
+  });
 
   const toggleExpand = (id) => setExpandedId(expandedId === id ? null : id);
 
@@ -76,15 +83,25 @@ export default function DamageLogPage({ darkMode }) {
 
         <div style={{ ...glassCard, backgroundColor: colors.cardBg, flexGrow: 2, border: `1px solid ${colors.border}` }}>
           <span style={{ color: colors.subText, fontSize: '0.75rem', fontWeight: 'bold', letterSpacing: '0.5px' }}>INCIDENTS PER DAY</span>
-          <div style={{ height: '80px', marginTop: '10px' }}>
+          <div style={{ height: '120px', marginTop: '10px' }}>
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={dailySummary}>
+              <BarChart data={dailySummary} margin={{ top: 5, right: 5, left: -25, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={colors.grid} />
+                <YAxis stroke={colors.subText} fontSize={0} tickLine={false} axisLine={false} />
+                <XAxis dataKey="day" stroke={colors.subText} fontSize={13} tickLine={false} axisLine={false} />
                 <Tooltip 
-                   cursor={{fill: colors.grid}}
-                   contentStyle={{ backgroundColor: colors.chartTooltip, border: `1px solid ${colors.border}`, borderRadius: '8px', color: colors.text }}
+                  cursor={{ fill: colors.grid }}
+                  labelFormatter={(value) => `Day: ${value}`}
+                  contentStyle={{ 
+                    backgroundColor: colors.cardBg, 
+                    border: `1px solid ${colors.border}`, 
+                    borderRadius: '8px', 
+                    color: colors.text,
+                    fontSize: '12px'
+                  }}
+                  itemStyle={{ color: colors.accent }}
                 />
-                <Bar dataKey="count" radius={2}>
+                <Bar dataKey="count" radius={2} barSize={70}>
                   {dailySummary.map((entry, index) => (
                     <Cell key={index} fill={entry.count > 5 ? '#ef4444' : colors.accent} />
                   ))}
@@ -99,17 +116,24 @@ export default function DamageLogPage({ darkMode }) {
       <div style={{ maxWidth: '900px', margin: '0 auto' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '20px', alignItems: 'center' }}>
           <h3 style={{ color: colors.text }}>Chronological Feed</h3>
-          <select style={{ 
-            padding: '8px 12px', borderRadius: '8px', 
-            background: colors.cardBg, color: colors.text, 
-            border: `1px solid ${colors.border}`, outline: 'none' 
-          }}>
-            <option>All severities</option>
-            <option>Critical Only</option>
+          
+          <select 
+            value={severityFilter}
+            onChange={(e) => setSeverityFilter(e.target.value)}
+            style={{ 
+              padding: '8px 12px', borderRadius: '8px', 
+              background: colors.cardBg, color: colors.text, 
+              border: `1px solid ${colors.border}`, outline: 'none',
+              cursor: 'pointer'
+            }}
+          >
+            <option value="All">All severities</option>
+            <option value="Critical">Critical Only</option>
           </select>
         </div>
 
-        {initialLogs.map((log) => (
+        {/* MAPPING FILTERED LOGS */}
+        {filteredLogs.map((log) => (
           <div 
             key={log.id} 
             onClick={() => toggleExpand(log.id)}
@@ -120,7 +144,6 @@ export default function DamageLogPage({ darkMode }) {
               cursor: 'pointer'
             }}
           >
-            {/* Collapsed View */}
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <div style={{ display: 'flex', gap: '20px', alignItems: 'center' }}>
                 <div style={{ 
@@ -138,7 +161,7 @@ export default function DamageLogPage({ darkMode }) {
 
               <div style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
                 <span style={{ 
-                  color: log.type === 'Critical' ? '#ef4444' : '#f59e0b', 
+                  color: log.type === 'Critical' ? '#ef4444' : log.type === 'Moderate' ? '#f59e0b' : '#10b981', 
                   fontSize: '0.75rem', fontWeight: 'bold', letterSpacing: '1px' 
                 }}>
                   {log.type.toUpperCase()}
@@ -151,12 +174,10 @@ export default function DamageLogPage({ darkMode }) {
               </div>
             </div>
 
-            {/* Expanded View */}
             {expandedId === log.id && (
               <div style={{ 
                 marginTop: '25px', display: 'flex', gap: '25px', 
-                borderTop: `1px solid ${colors.border}`, paddingTop: '20px',
-                animation: 'fadeIn 0.3s ease'
+                borderTop: `1px solid ${colors.border}`, paddingTop: '20px'
               }}>
                 <img 
                   src={log.img} 
@@ -183,6 +204,13 @@ export default function DamageLogPage({ darkMode }) {
             )}
           </div>
         ))}
+
+        {/* Empty State */}
+        {filteredLogs.length === 0 && (
+          <div style={{ textAlign: 'center', padding: '40px', color: colors.subText }}>
+            No incidents match the selected filter.
+          </div>
+        )}
       </div>
     </div>
   );
