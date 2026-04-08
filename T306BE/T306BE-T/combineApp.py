@@ -455,8 +455,71 @@ def delete_user(user_id):
     return jsonify({"success": True, "message": "User deleted"}), 200
 
 
+# if __name__ == "__main__":
+#     with app.app_context():
+#         db.create_all()
+#     app.run(debug=True, threaded=True)
 
 if __name__ == "__main__":
     with app.app_context():
+        # 1. Create the database tables if they don't exist
         db.create_all()
+        
+        # 2. Check if our hardcoded admin already exists
+        admin_user = User.query.filter_by(username="admin").first()
+        
+        if not admin_user:
+            print("Creating hardcoded admin account...")
+            hardcoded_admin = User(
+                username="admin",
+                password=generate_password_hash("admin123"),
+                is_admin=True
+            )
+            db.session.add(hardcoded_admin)
+            db.session.commit()
+            print("Admin account 'admin' is ready.")
+        else:
+            print("Admin account already exists in database.")
+
+    # 3. Start the Flask server
     app.run(debug=True, threaded=True)
+    
+    class Detection(db.Model):
+        # This class defines the 'detections' table in our database.
+        # It records every time a truck is analyzed by the AI.
+        __tablename__ = "detections"
+
+        # Unique ID for each record (Primary Key)
+        id = db.Column(db.Integer, primary_key=True)
+
+        # Automatically records the date and time when the entry is created
+        # This is what allows us to filter by Day/Week/Month for the client
+        timestamp = db.Column(db.DateTime, default=db.func.now())
+
+        # Stores the path or name of the image file for future reference/audit
+        filename = db.Column(db.String(200))
+
+        # A simple True/False flag based on the AI's damage detection result
+        damage_found = db.Column(db.Boolean, default=False)
+
+        # Stores the AI's confidence score (e.g., 0.85 for 85%)
+        confidence = db.Column(db.Float)
+
+        # Stores the text extracted by the license plate OCR model
+        license_plate = db.Column(db.String(20))
+        
+    class Detection(db.Model):
+        __tablename__ = "detections"
+        id = db.Column(db.Integer, primary_key=True)
+        timestamp = db.Column(db.DateTime, default=db.func.now())
+        filename = db.Column(db.String(200))
+        damage_found = db.Column(db.Boolean, default=False)
+        
+        # NEW: Categorize damage (None, Minor, Moderate, Critical)
+        severity = db.Column(db.String(20), default="None") 
+        
+        # NEW: Speed metric (How many seconds the AI took)
+        processing_time = db.Column(db.Float) 
+        
+        confidence = db.Column(db.Float)
+        license_plate = db.Column(db.String(20))

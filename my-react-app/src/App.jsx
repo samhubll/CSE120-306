@@ -62,7 +62,7 @@ export default function App() {
             />
             <Route path="/damage-monitor" element={protect(<DamageMonitor />)} />
             <Route path="/damage-logs"    element={protect(<DamageLogs user={user} />)} />
-            <Route path="/analytics"      element={protect(<Analytics user={user} />)} />
+            <Route path="/analytics" element={protect(<Analytics user={user} darkMode={darkMode} />)} />
             <Route path="/live-footage"   element={protect(<LiveFootage />)} />
             <Route path="/settings"       element={protect(<Settings darkMode={darkMode} setDarkMode={setDarkMode} />)} />
             <Route path="/users"          element={protect(<Users user={user} />)} />
