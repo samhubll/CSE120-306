@@ -57,6 +57,26 @@ export default function Users({ user }) {
     }
   };
 
+
+  const handleDeleteUser = async (row) => {
+  if (!window.confirm(`Delete user "${row.username}"?`)) return;
+  try {
+    const response = await fetch(`/api/users/${row.id}`, {
+      method: "DELETE",
+      credentials: "include",
+    });
+    const d = await response.json();
+    if (d.success) {
+      setData((prev) => prev.filter((u) => u.id !== row.id));
+    } else {
+      setError(d.message || "Failed to delete user");
+    }
+  } catch {
+    setError("Could not connect to server");
+  }
+};
+
+
   return (
     <div className="page">
       <h1 className="page__title">Users</h1>
@@ -68,6 +88,7 @@ export default function Users({ user }) {
         error={error}
         currentUser={user}
         onToggleRole={handleToggleRole}
+        onDeleteUser={handleDeleteUser}
       />
     </div>
   );

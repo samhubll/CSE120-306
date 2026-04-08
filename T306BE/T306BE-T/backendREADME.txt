@@ -23,7 +23,6 @@ echo "DATABASE_URL=sqlite:///users.db" >> .env
 
 Type- 
 
-
 ""
 
 

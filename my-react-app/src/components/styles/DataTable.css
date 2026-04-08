@@ -65,3 +65,25 @@
   color: #aaa;
   font-size: 15px;
 }
+
+.datatable__th:last-child,
+.datatable__td:last-child {
+  width: 220px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.datatable__role-btn--delete {
+  background: #fde8ea;
+  color: #D94256;
+  margin-left: 25px;
+}
+
+.datatable__role-btn--delete:hover {
+  background: #fbc4ca;
+}
+
+.dark .datatable__role-btn--delete {
+  background: rgba(217, 66, 86, 0.2);
+  color: #f85149;
+}

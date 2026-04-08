@@ -360,11 +360,6 @@ def seed():
             password=generate_password_hash("user123"),
             is_admin=False
         ),
-        User(
-            username="SH",
-            password=generate_password_hash(os.getenv("ADMIN_PASSWORD", "change-me")),
-            is_admin=True
-        ),
     ]
 
     db.session.add_all(users)
@@ -374,7 +369,6 @@ def seed():
 
 @app.route("/api/users", methods=["GET"])
 @login_required
-@admin_required
 def get_users():
     users = User.query.all()
     return jsonify({
@@ -445,6 +439,21 @@ def toggle_admin(user_id):
             "is_admin": user.is_admin
         }
     }), 200
+
+
+@app.route('/api/users/<int:user_id>', methods=['DELETE'])
+@login_required
+@admin_required
+def delete_user(user_id):
+    if user_id == current_user.id:
+        return jsonify({"success": False, "message": "Cannot delete your own account"}), 400
+    user = User.query.get(user_id)
+    if not user:
+        return jsonify({"success": False, "message": "User not found"}), 404
+    db.session.delete(user)
+    db.session.commit()
+    return jsonify({"success": True, "message": "User deleted"}), 200
+
 
 
 if __name__ == "__main__":
