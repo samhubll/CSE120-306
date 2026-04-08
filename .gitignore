@@ -19,6 +19,13 @@ Thumbs.db
 
 # Project Data Directories
 Image Set/
+USCS Camera Footage/
+
+venv/
+__pycache__/
+*.pyc
+.env
+uploads/
 datasetv1/
 USCS Camera Footage/
 Inbound_Evidence_Package/
