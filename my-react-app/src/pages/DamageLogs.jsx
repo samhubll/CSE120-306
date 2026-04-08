@@ -49,7 +49,8 @@ export default function DamageLogPage({ darkMode }) {
 
   return (
     <div style={{ 
-      padding: '30px', 
+      boxSizing: 'border-box',
+      padding: '20px', 
       backgroundColor: colors.bg, 
       minHeight: '100vh', 
       transition: '0.3s background-color ease',

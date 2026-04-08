@@ -81,6 +81,7 @@ export default function DamageAnalytics({ user, darkMode }) {
 
   return (
     <div className="analytics-page" style={{ 
+      boxSizing: 'border-box',
       padding: '20px', 
       transition: '0.3s', 
       backgroundColor: darkMode ? '#0f172a' : '#f8fafc', 
