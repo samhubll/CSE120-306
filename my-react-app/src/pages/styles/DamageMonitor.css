@@ -19,6 +19,52 @@
   min-height: 100vh;
 }
 
+/* ── Status Banner ── */
+.dm-banner {
+  position: fixed;
+  top: 0;
+  left: 260px; /* matches sidebar width */
+  right: 0;
+  height: 80px; /* ← change this to adjust banner height */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  z-index: 999;
+}
+
+.dm-banner--damage {
+  background: #D94256;
+  animation: flash-red 1s infinite;
+}
+
+.dm-banner--clear {
+  background: #238636;
+  animation: flash-green 1s infinite;
+}
+
+@keyframes flash-red {
+  0%, 100% { background: #D94256; }
+  50%       { background: #a02a3a; }
+}
+
+@keyframes flash-green {
+  0%, 100% { background: #238636; }
+  50%       { background: #176128; }
+}
+
+.dm-banner__icon {
+  font-size: 28px;
+  color: #fff;
+}
+
+.dm-banner__text {
+  font-size: 22px;
+  font-weight: 700;
+  color: #fff;
+  letter-spacing: 2px;
+}
+
 /* ── Card ── */
 .dm-card {
   background: #f8f9fa;

@@ -41,8 +41,21 @@ export default function DamageMonitor() {
     }
   };
 
+  const damaged = result?.result?.damage_detected;
+
   return (
-    <div className="page">
+    <div className="page" style={{ paddingTop: result ? "90px" : "0" }}>
+
+      {/* Flashing banner */}
+      {result && (
+        <div className={`dm-banner ${damaged ? "dm-banner--damage" : "dm-banner--clear"}`}>
+          <span className="dm-banner__icon">{damaged ? "⚠" : "✓"}</span>
+          <span className="dm-banner__text">
+            {damaged ? "DAMAGE DETECTED" : "NO DAMAGE DETECTED"}
+          </span>
+        </div>
+      )}
+
       <h1 className="page__title">Damage Monitor</h1>
       <p className="page__subtitle">UPLOAD AN IMAGE TO ANALYZE FOR DAMAGE</p>
 
@@ -70,8 +83,8 @@ export default function DamageMonitor() {
           <h2 className="dm-section-title">Results</h2>
           <p className="dm-result-status">
             Damage detected:{" "}
-            <span className={result.result.damage_detected ? "dm-status--yes" : "dm-status--no"}>
-              {result.result.damage_detected ? "Yes" : "No"}
+            <span className={damaged ? "dm-status--yes" : "dm-status--no"}>
+              {damaged ? "Yes" : "No"}
             </span>
           </p>
 

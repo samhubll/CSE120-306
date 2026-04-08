@@ -1,6 +1,6 @@
 import "./styles/DataTable.css";
 
-export default function DataTable({ title, columns, data, loading, error, currentUser, onToggleRole }) {
+export default function DataTable({ title, columns, data, loading, error, currentUser, onToggleRole, onDeleteUser }) {
   return (
     <div className="datatable">
       {title && <h2 className="datatable__title">{title}</h2>}
@@ -45,6 +45,12 @@ export default function DataTable({ title, columns, data, loading, error, curren
                           onClick={() => onToggleRole && onToggleRole(row)}
                         >
                           {row.is_admin ? "Remove Admin" : "Make Admin"}
+                        </button>
+                        <button
+                          className="datatable__role-btn datatable__role-btn--delete"
+                          onClick={() => onDeleteUser && onDeleteUser(row)}
+                        >
+                          Delete
                         </button>
                       </td>
                     )}
