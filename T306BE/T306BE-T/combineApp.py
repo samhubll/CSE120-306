@@ -440,6 +440,45 @@ def toggle_admin(user_id):
         }
     }), 200
 
+class Detection(db.Model):
+    # This class defines the 'detections' table in our database.
+    # It records every time a truck is analyzed by the AI.
+    __tablename__ = "detections"
+
+    # Unique ID for each record (Primary Key)
+    id = db.Column(db.Integer, primary_key=True)
+
+    # Automatically records the date and time when the entry is created
+    # This is what allows us to filter by Day/Week/Month for the client
+    timestamp = db.Column(db.DateTime, default=db.func.now())
+
+    # Stores the path or name of the image file for future reference/audit
+    filename = db.Column(db.String(200))
+
+    # A simple True/False flag based on the AI's damage detection result
+    damage_found = db.Column(db.Boolean, default=False)
+
+    # Stores the AI's confidence score (e.g., 0.85 for 85%)
+    confidence = db.Column(db.Float)
+
+    # Stores the text extracted by the license plate OCR model
+    license_plate = db.Column(db.String(20))
+        
+class Detection(db.Model):
+    __tablename__ = "detections"
+    id = db.Column(db.Integer, primary_key=True)
+    timestamp = db.Column(db.DateTime, default=db.func.now())
+    filename = db.Column(db.String(200))
+    damage_found = db.Column(db.Boolean, default=False)
+    
+    # NEW: Categorize damage (None, Minor, Moderate, Critical)
+    severity = db.Column(db.String(20), default="None") 
+    
+    # NEW: Speed metric (How many seconds the AI took)
+    processing_time = db.Column(db.Float) 
+    
+    confidence = db.Column(db.Float)
+    license_plate = db.Column(db.String(20))
 
 @app.route('/api/users/<int:user_id>', methods=['DELETE'])
 @login_required
@@ -483,43 +522,3 @@ if __name__ == "__main__":
 
     # 3. Start the Flask server
     app.run(debug=True, threaded=True)
-    
-    class Detection(db.Model):
-        # This class defines the 'detections' table in our database.
-        # It records every time a truck is analyzed by the AI.
-        __tablename__ = "detections"
-
-        # Unique ID for each record (Primary Key)
-        id = db.Column(db.Integer, primary_key=True)
-
-        # Automatically records the date and time when the entry is created
-        # This is what allows us to filter by Day/Week/Month for the client
-        timestamp = db.Column(db.DateTime, default=db.func.now())
-
-        # Stores the path or name of the image file for future reference/audit
-        filename = db.Column(db.String(200))
-
-        # A simple True/False flag based on the AI's damage detection result
-        damage_found = db.Column(db.Boolean, default=False)
-
-        # Stores the AI's confidence score (e.g., 0.85 for 85%)
-        confidence = db.Column(db.Float)
-
-        # Stores the text extracted by the license plate OCR model
-        license_plate = db.Column(db.String(20))
-        
-    class Detection(db.Model):
-        __tablename__ = "detections"
-        id = db.Column(db.Integer, primary_key=True)
-        timestamp = db.Column(db.DateTime, default=db.func.now())
-        filename = db.Column(db.String(200))
-        damage_found = db.Column(db.Boolean, default=False)
-        
-        # NEW: Categorize damage (None, Minor, Moderate, Critical)
-        severity = db.Column(db.String(20), default="None") 
-        
-        # NEW: Speed metric (How many seconds the AI took)
-        processing_time = db.Column(db.Float) 
-        
-        confidence = db.Column(db.Float)
-        license_plate = db.Column(db.String(20))
