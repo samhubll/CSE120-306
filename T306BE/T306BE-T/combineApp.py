@@ -72,7 +72,7 @@ def get_license_model():
     return license_model
 
 
-# -------- Auth / DB --------
+# -------- Auth / DB Models --------
 login_manager = LoginManager()
 login_manager.init_app(app)
 
@@ -84,6 +84,28 @@ class User(UserMixin, db.Model):
     username = db.Column(db.String(80), unique=True, nullable=False)
     password = db.Column(db.String(200), nullable=False)
     is_admin = db.Column(db.Boolean, default=False)
+
+
+class Detection(db.Model):
+    """
+    Records every time a truck is analyzed by the AI.
+    Contains timing, severity, and license data.
+    """
+    __tablename__ = "detections"
+
+    id = db.Column(db.Integer, primary_key=True)
+    timestamp = db.Column(db.DateTime, default=db.func.now())
+    filename = db.Column(db.String(200))
+    damage_found = db.Column(db.Boolean, default=False)
+    
+    # Severity categorization (None, Minor, Moderate, Critical)
+    severity = db.Column(db.String(20), default="None") 
+    
+    # Speed metric (How many seconds the AI took)
+    processing_time = db.Column(db.Float) 
+    
+    confidence = db.Column(db.Float)
+    license_plate = db.Column(db.String(20))
 
 
 @login_manager.user_loader
@@ -204,9 +226,7 @@ def admin_panel():
     }), 200
 
 
-# -------- Optional video routes from current backend 
-_cameras = {}
-
+# -------- Video Sources --------
 VIDEO_SOURCES = {
     0: "videos/guard_shack2-Channel1.mp4",
     1: "videos/guard_shack2-Channel2.mp4",
@@ -214,18 +234,6 @@ VIDEO_SOURCES = {
     4: "videos/video5.mp4",
     5: "videos/video6.mp4",
 }
-
-
-def _get_camera(camera_id):
-    if camera_id not in _cameras:
-        source = VIDEO_SOURCES.get(camera_id)
-        if source is None:
-            return None
-        cap = cv2.VideoCapture(source)
-        if not cap.isOpened():
-            return None
-        _cameras[camera_id] = cap
-    return _cameras[camera_id]
 
 
 @app.route("/api/camera/<int:camera_id>/video")
@@ -240,7 +248,7 @@ def camera_video(camera_id):
     return send_from_directory(directory, filename)
 
 
-
+# -------- AI Analysis Helpers --------
 def filter_predictions(predictions, threshold=0.40):
     filtered = []
     for pred in predictions:
@@ -251,8 +259,11 @@ def filter_predictions(predictions, threshold=0.40):
 
 
 def analyze_uploaded_image(image_path):
-    damage_results = get_damage_model().infer(image_path)[0]
-    license_results = get_license_model().infer(image_path)[0]
+    import time
+    start_time = time.time()
+
+    damage_results = get_damage_model().infer(image_path)
+    license_results = get_license_model().infer(image_path)
 
     damage_data = damage_results.dict()
     license_data = license_results.dict()
@@ -267,31 +278,25 @@ def analyze_uploaded_image(image_path):
     )
 
     damage_detected = len(damage_predictions) > 0
-
+    end_time = time.time()
+    
     return {
         "damage_detected": damage_detected,
         "damage_predictions": damage_predictions,
-        "license_predictions": license_predictions
+        "license_predictions": license_predictions,
+        "processing_time": round(end_time - start_time, 2)
     }
 
 
-# -------- Damage monitor route --------
 @app.route("/api/analyze-image", methods=["POST"])
 @login_required
 def analyze_image_route():
     if "image" not in request.files:
-        return jsonify({
-            "success": False,
-            "message": "No image uploaded"
-        }), 400
+        return jsonify({"success": False, "message": "No image uploaded"}), 400
 
     file = request.files["image"]
-
     if file.filename == "":
-        return jsonify({
-            "success": False,
-            "message": "No file selected"
-        }), 400
+        return jsonify({"success": False, "message": "No file selected"}), 400
 
     filename = secure_filename(file.filename)
     unique_filename = f"{uuid.uuid4()}_{filename}"
@@ -300,6 +305,16 @@ def analyze_image_route():
 
     try:
         result = analyze_uploaded_image(filepath)
+        
+        # Save to database
+        new_detection = Detection(
+            filename=unique_filename,
+            damage_found=result["damage_detected"],
+            processing_time=result["processing_time"],
+            license_plate=result["license_predictions"]["class"] if result["license_predictions"] else "Unknown"
+        )
+        db.session.add(new_detection)
+        db.session.commit()
 
         return jsonify({
             "success": True,
@@ -308,10 +323,7 @@ def analyze_image_route():
         }), 200
 
     except Exception as e:
-        return jsonify({
-            "success": False,
-            "message": str(e)
-        }), 500
+        return jsonify({"success": False, "message": str(e)}), 500
 
     finally:
         if os.path.exists(filepath):
@@ -321,45 +333,15 @@ def analyze_image_route():
                 pass
 
 
-# -------- Existing upload placeholder route --------
-@app.route("/api/detect", methods=["POST"])
-@login_required
-def detect():
-    if "image" not in request.files:
-        return jsonify({
-            "success": False,
-            "message": "No image uploaded"
-        }), 400
-
-    file = request.files["image"]
-    filename = secure_filename(file.filename)
-    filepath = os.path.join(app.config["UPLOAD_FOLDER"], filename)
-    file.save(filepath)
-
-    return jsonify({
-        "success": True,
-        "message": "Image received",
-        "file": filename
-    }), 200
-
-
-# -------- User setup routes --------
+# -------- User Management --------
 @app.route("/api/seed", methods=["POST"])
 def seed():
     if User.query.count() > 0:
         return jsonify({"message": "Already seeded"}), 400
 
     users = [
-        User(
-            username="admin",
-            password=generate_password_hash("admin123"),
-            is_admin=True
-        ),
-        User(
-            username="user",
-            password=generate_password_hash("user123"),
-            is_admin=False
-        ),
+        User(username="admin", password=generate_password_hash("admin123"), is_admin=True),
+        User(username="user", password=generate_password_hash("user123"), is_admin=False),
     ]
 
     db.session.add_all(users)
@@ -372,54 +354,26 @@ def seed():
 def get_users():
     users = User.query.all()
     return jsonify({
-        "users": [
-            {
-                "id": u.id,
-                "username": u.username,
-                "is_admin": u.is_admin
-            }
-            for u in users
-        ]
+        "users": [{"id": u.id, "username": u.username, "is_admin": u.is_admin} for u in users]
     }), 200
 
 
 @app.route("/api/register", methods=["POST"])
 def register():
     data = request.get_json()
-
-    if not data:
-        return jsonify({
-            "success": False,
-            "message": "Missing JSON body"
-        }), 400
-
     username = data.get("username")
     password = data.get("password")
 
     if not username or not password:
-        return jsonify({
-            "success": False,
-            "message": "Username and password are required"
-        }), 400
+        return jsonify({"success": False, "message": "Username and password required"}), 400
 
     if User.query.filter_by(username=username).first():
-        return jsonify({
-            "success": False,
-            "message": "Username already exists"
-        }), 409
+        return jsonify({"success": False, "message": "Username exists"}), 409
 
-    new_user = User(
-        username=username,
-        password=generate_password_hash(password),
-        is_admin=False
-    )
+    new_user = User(username=username, password=generate_password_hash(password), is_admin=False)
     db.session.add(new_user)
     db.session.commit()
-
-    return jsonify({
-        "success": True,
-        "message": "Account created!"
-    }), 201
+    return jsonify({"success": True, "message": "Account created!"}), 201
 
 
 @app.route('/api/users/<int:user_id>/toggle-admin', methods=['POST'])
@@ -431,61 +385,15 @@ def toggle_admin(user_id):
         return jsonify({"success": False, "message": "User not found"}), 404
     user.is_admin = not user.is_admin
     db.session.commit()
-    return jsonify({
-        "success": True,
-        "user": {
-            "id": user.id,
-            "username": user.username,
-            "is_admin": user.is_admin
-        }
-    }), 200
+    return jsonify({"success": True, "user": {"id": user.id, "is_admin": user.is_admin}}), 200
 
-class Detection(db.Model):
-    # This class defines the 'detections' table in our database.
-    # It records every time a truck is analyzed by the AI.
-    __tablename__ = "detections"
-
-    # Unique ID for each record (Primary Key)
-    id = db.Column(db.Integer, primary_key=True)
-
-    # Automatically records the date and time when the entry is created
-    # This is what allows us to filter by Day/Week/Month for the client
-    timestamp = db.Column(db.DateTime, default=db.func.now())
-
-    # Stores the path or name of the image file for future reference/audit
-    filename = db.Column(db.String(200))
-
-    # A simple True/False flag based on the AI's damage detection result
-    damage_found = db.Column(db.Boolean, default=False)
-
-    # Stores the AI's confidence score (e.g., 0.85 for 85%)
-    confidence = db.Column(db.Float)
-
-    # Stores the text extracted by the license plate OCR model
-    license_plate = db.Column(db.String(20))
-        
-class Detection(db.Model):
-    __tablename__ = "detections"
-    id = db.Column(db.Integer, primary_key=True)
-    timestamp = db.Column(db.DateTime, default=db.func.now())
-    filename = db.Column(db.String(200))
-    damage_found = db.Column(db.Boolean, default=False)
-    
-    # NEW: Categorize damage (None, Minor, Moderate, Critical)
-    severity = db.Column(db.String(20), default="None") 
-    
-    # NEW: Speed metric (How many seconds the AI took)
-    processing_time = db.Column(db.Float) 
-    
-    confidence = db.Column(db.Float)
-    license_plate = db.Column(db.String(20))
 
 @app.route('/api/users/<int:user_id>', methods=['DELETE'])
 @login_required
 @admin_required
 def delete_user(user_id):
     if user_id == current_user.id:
-        return jsonify({"success": False, "message": "Cannot delete your own account"}), 400
+        return jsonify({"success": False, "message": "Cannot delete yourself"}), 400
     user = User.query.get(user_id)
     if not user:
         return jsonify({"success": False, "message": "User not found"}), 404
@@ -493,11 +401,6 @@ def delete_user(user_id):
     db.session.commit()
     return jsonify({"success": True, "message": "User deleted"}), 200
 
-
-# if __name__ == "__main__":
-#     with app.app_context():
-#         db.create_all()
-#     app.run(debug=True, threaded=True)
 
 if __name__ == "__main__":
     with app.app_context():
