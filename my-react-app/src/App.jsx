@@ -60,12 +60,12 @@ export default function App() {
               path="/login"
               element={isLoggedIn ? <Navigate to="/damage-monitor" replace /> : <Login onLogin={handleLogin} />}
             />
-            <Route path="/damage-monitor" element={protect(<DamageMonitor />)} />
+            <Route path="/damage-monitor" element={protect(<DamageMonitor darkMode={darkMode} />)} />
             <Route path="/damage-logs"    element={protect(<DamageLogs user={user} darkMode={darkMode} />)} />
             <Route path="/analytics" element={protect(<Analytics user={user} darkMode={darkMode} />)} />
-            <Route path="/live-footage"   element={protect(<LiveFootage />)} />
+            <Route path="/live-footage"   element={protect(<LiveFootage darkMode={darkMode} />)} />
             <Route path="/settings"       element={protect(<Settings darkMode={darkMode} setDarkMode={setDarkMode} />)} />
-            <Route path="/users"          element={protect(<Users user={user} />)} />
+            <Route path="/users"          element={protect(<Users user={user} darkMode={darkMode} />)} />
             <Route path="/register"       element={<Register />} />
 
             {/* Catch-all */}
