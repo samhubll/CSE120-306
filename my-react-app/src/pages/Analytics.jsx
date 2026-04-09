@@ -8,12 +8,22 @@ import {
 // --- 1. DATA OBJECTS (Moved outside to prevent re-renders on every save) ---
 const dataByRange = {
   Day: {
-    volume: [{ day: '08:00', trucks: 5 }, { day: '10:00', trucks: 12 }, { day: '12:00', trucks: 8 }, { day: '14:00', trucks: 15 }],
+    volume: [
+      { day: '08:00', trucks: 5 }, { day: '10:00', trucks: 12 }, 
+      { day: '12:00', trucks: 8 }, { day: '14:00', trucks: 15 },
+      { day: '16:00', trucks: 10 }, { day: '18:00', trucks: 14 }, 
+      { day: '20:00', trucks: 6 }
+    ],
     vitals: { peak: '02:00 PM', avgDamage: '1.1s', rate: '94.2%' },
     alerts: [{ id: 1, plate: 'CA-7729', type: 'Critical', time: '10:42 AM' }]
   },
   Week: {
-    volume: [{ day: 'Mon', trucks: 45 }, { day: 'Tue', trucks: 52 }, { day: 'Wed', trucks: 48 }, { day: 'Thu', trucks: 61 }, { day: 'Fri', trucks: 55 }],
+    volume: [
+      { day: 'Mon', trucks: 45 }, { day: 'Tue', trucks: 52 }, 
+      { day: 'Wed', trucks: 48 }, { day: 'Thu', trucks: 61 }, 
+      { day: 'Fri', trucks: 55 }, { day: 'Sat', trucks: 30 }, 
+      { day: 'Sun', trucks: 25 }
+    ],
     vitals: { peak: 'Thursday', avgDamage: '1.2s', rate: '92.4%' },
     alerts: [{ id: 1, plate: 'CA-7729', type: 'Critical', time: 'Mon' }, { id: 2, plate: 'TX-9910', type: 'Moderate', time: 'Wed' }]
   },
