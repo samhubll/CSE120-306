@@ -265,21 +265,22 @@ def analyze_uploaded_image(image_path):
     damage_results = get_damage_model().infer(image_path)
     license_results = get_license_model().infer(image_path)
 
-    damage_data = damage_results.dict()
-    license_data = license_results.dict()
+    def extract_predictions(results):
+        predictions = []
+        if isinstance(results, list):
+            for r in results:
+                if hasattr(r, 'predictions'):
+                    predictions.extend([p.dict() for p in r.predictions])
+        elif hasattr(results, 'dict'):
+            predictions = results.dict().get("predictions", [])
+        return predictions
 
-    damage_predictions = filter_predictions(
-        damage_data.get("predictions", []),
-        CONFIDENCE_THRESHOLD
-    )
-    license_predictions = filter_predictions(
-        license_data.get("predictions", []),
-        CONFIDENCE_THRESHOLD
-    )
+    damage_predictions = filter_predictions(extract_predictions(damage_results), CONFIDENCE_THRESHOLD)
+    license_predictions = filter_predictions(extract_predictions(license_results), CONFIDENCE_THRESHOLD)
 
     damage_detected = len(damage_predictions) > 0
     end_time = time.time()
-    
+
     return {
         "damage_detected": damage_detected,
         "damage_predictions": damage_predictions,
