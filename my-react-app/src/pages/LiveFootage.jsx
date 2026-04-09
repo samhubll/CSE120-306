@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 
+// Configuration: Edit camera details here
 const CAMERAS = [                 
   { id: 0, label: "Camera 1", stream: "/api/camera/0/video" },
   { id: 1, label: "Camera 2", stream: "/api/camera/1/video" },
@@ -11,36 +12,58 @@ const CAMERAS = [
 
 function CameraFeed({ label, stream, colors, onStatusChange }) {
   const [isOffline, setIsOffline] = useState(false);
+  const containerRef = useRef(null);
 
   const handleError = (e) => {
-    e.target.style.display = "none";
-    setIsOffline(true);
-    onStatusChange(label, false); // Notify parent this feed is down
+    if (!isOffline) {
+      e.target.style.display = "none";
+      setIsOffline(true);
+      onStatusChange(label, false);
+    }
+  };
+
+  const handleToggleFullScreen = () => {
+    if (!containerRef.current) return;
+
+    if (!document.fullscreenElement) {
+      containerRef.current.requestFullscreen().catch((err) => {
+        console.error(`Error attempting to enable full-screen mode: ${err.message}`);
+      });
+    } else {
+      document.exitFullscreen();
+    }
   };
 
   return (
-    <div className="camera-feed" style={{
-      backgroundColor: colors.cardBg,
-      borderRadius: '16px',
-      overflow: 'hidden',
-      border: `1px solid ${colors.grid}`,
-      transition: '0.3s'
-    }}>
+    <div 
+      ref={containerRef}
+      className="camera-feed" 
+      onClick={handleToggleFullScreen}
+      style={{
+        backgroundColor: colors.cardBg,
+        borderRadius: '16px',
+        overflow: 'hidden',
+        border: `1px solid ${colors.grid}`,
+        transition: '0.3s',
+        cursor: 'zoom-in',
+        display: 'flex',
+        flexDirection: 'column'
+      }}
+    >
       <div className="camera-feed__header" style={{
         padding: '12px 16px',
         display: 'flex',
         alignItems: 'center',
         gap: '10px',
-        borderBottom: `1px solid ${colors.grid}`
+        borderBottom: `1px solid ${colors.grid}`,
+        backgroundColor: colors.cardBg
       }}>
-        {/* Dot is Green if active, Red if offline */}
-        <span style={{
+        <span className="status-dot" style={{
           width: '8px',
           height: '8px',
           backgroundColor: isOffline ? '#ef4444' : '#10b981',
           borderRadius: '50%',
           boxShadow: isOffline ? '0 0 8px #ef4444' : '0 0 8px #10b981',
-          animation: 'pulse 2s infinite ease-in-out'
         }} />
         <span style={{
           color: colors.text,
@@ -53,6 +76,7 @@ function CameraFeed({ label, stream, colors, onStatusChange }) {
       </div>
 
       <div style={{
+        flex: 1,
         aspectRatio: '16/9',
         backgroundColor: '#000',
         position: 'relative',
@@ -62,7 +86,7 @@ function CameraFeed({ label, stream, colors, onStatusChange }) {
       }}>
         <video
           src={stream}
-          style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+          style={{ width: '100%', height: '100%', objectFit: 'contain' }}
           autoPlay
           loop
           muted
@@ -73,7 +97,8 @@ function CameraFeed({ label, stream, colors, onStatusChange }) {
             color: '#ef4444',
             fontSize: '0.75rem',
             fontWeight: '900',
-            letterSpacing: '1px'
+            letterSpacing: '1px',
+            textAlign: 'center'
           }}>
             FEED UNAVAILABLE
           </div>
@@ -84,7 +109,7 @@ function CameraFeed({ label, stream, colors, onStatusChange }) {
 }
 
 export default function LiveFootage({ darkMode }) {
-  // Track which cameras are actually active
+  // Track status of all feeds
   const [activeFeeds, setActiveFeeds] = useState(
     CAMERAS.reduce((acc, cam) => ({ ...acc, [cam.label]: true }), {})
   );
@@ -109,6 +134,7 @@ export default function LiveFootage({ darkMode }) {
       padding: "20px", 
       minHeight: "100vh", 
       backgroundColor: colors.pageBg,
+      transition: "background-color 0.3s ease",
       boxSizing: 'border-box'
     }}>
       <style>{`
@@ -120,12 +146,32 @@ export default function LiveFootage({ darkMode }) {
 
         @keyframes pulse {
           0% { opacity: 1; }
-          50% { opacity: 0.5; }
+          50% { opacity: 0.4; }
           100% { opacity: 1; }
+        }
+
+        .status-dot {
+          animation: pulse 2s infinite ease-in-out;
         }
 
         .camera-feed:hover {
           border-color: ${colors.accent} !important;
+          box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1);
+        }
+
+        /* Ensure header stays visible and styled correctly in native fullscreen */
+        .camera-feed:fullscreen {
+          padding: 0;
+          background-color: #000 !important;
+        }
+        
+        .camera-feed:fullscreen .camera-feed__header {
+          position: absolute;
+          top: 0;
+          width: 100%;
+          z-index: 10;
+          background: rgba(30, 41, 59, 0.8) !important;
+          backdrop-filter: blur(4px);
         }
       `}</style>
 
@@ -138,9 +184,15 @@ export default function LiveFootage({ darkMode }) {
         margin: '0 0 30px 0', 
         fontSize: '0.8rem', 
         fontWeight: 800, 
-        letterSpacing: '1.5px' 
+        letterSpacing: '1.5px',
+        display: 'flex',
+        alignItems: 'center',
+        gap: '8px'
       }}>
-        <span style={{ color: activeCount > 0 ? '#10b981' : '#ef4444' }}>●</span> 
+        <span style={{ 
+          color: activeCount > 0 ? '#10b981' : '#ef4444',
+          fontSize: '12px'
+        }}>●</span> 
         CCTV MONITORING — {activeCount} FEEDS ACTIVE
       </p>
       
