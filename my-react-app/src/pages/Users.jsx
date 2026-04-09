@@ -86,6 +86,7 @@ export default function Users({ user, darkMode }) {
 
   return (
     <div className="page" style={{ 
+      boxSizing: 'border-box',
       padding: "20px", 
       minHeight: "100vh", 
       backgroundColor: colors.pageBg,
