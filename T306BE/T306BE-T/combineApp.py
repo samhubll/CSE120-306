@@ -501,24 +501,5 @@ def delete_user(user_id):
 
 if __name__ == "__main__":
     with app.app_context():
-        # 1. Create the database tables if they don't exist
         db.create_all()
-        
-        # 2. Check if our hardcoded admin already exists
-        admin_user = User.query.filter_by(username="admin").first()
-        
-        if not admin_user:
-            print("Creating hardcoded admin account...")
-            hardcoded_admin = User(
-                username="admin",
-                password=generate_password_hash("admin123"),
-                is_admin=True
-            )
-            db.session.add(hardcoded_admin)
-            db.session.commit()
-            print("Admin account 'admin' is ready.")
-        else:
-            print("Admin account already exists in database.")
-
-    # 3. Start the Flask server
     app.run(debug=True, threaded=True)
