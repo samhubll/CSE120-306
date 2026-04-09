@@ -37,3 +37,27 @@ desktop.ini
 # --- Project Specific (Vite/React/Docker) ---
 .eslintcache
 .vite-inspect
+
+
+# --- Python Backend (Flask) ---
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+ENV/
+instance/      # This prevents your local app.db from being uploaded
+
+# --- Databases ---
+*.db
+*.sqlite3
+
+# --- Testing / Coverage ---
+htmlcov/
+.tox/
+.coverage
+.cache
+nosetests.xml
+coverage.xml
+*.cover
+.hypothesis/
