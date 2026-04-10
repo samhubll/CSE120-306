@@ -1,33 +1,42 @@
-# Python bits
+# Python
 __pycache__/
 *.py[cod]
 *$py.class
-venv/
+*.pyc
 .env
+venv/
+.venv/
 
-# Roboflow / Inference specific
-Detection_Results/
-Annotated_Images/
-# *.json
 
-.roboflow/
+# Frontend
 node_modules/
+dist/
+build/
 
-# Operating System files
+# macOS
 .DS_Store
 Thumbs.db
 
-# Project Data Directories
-Image Set/
-USCS Camera Footage/
-
-venv/
-__pycache__/
-*.pyc
-.env
+# App-generated data
 uploads/
-datasetv1/
-USCS Camera Footage/
+uploaded_videos/
+damage_logs/
+temp_processing/
+Detection_Results/
+Annotated_Images/
+Annotated_Videos/
+Detection_Results_Cache/
 Inbound_Evidence_Package/
 
-Aaron.py
+# Project-specific nested generated folders
+T306BE/T306BE-T/.venv/
+T306BE/T306BE-T/uploads/
+T306BE/T306BE-T/uploaded_videos/
+T306BE/T306BE-T/damage_logs/
+T306BE/T306BE-T/temp_processing/
+T306BE/T306BE-T/instance/app.db
+
+# Data folders
+datasetv1/
+Image Set/
+USCS Camera Footage/
