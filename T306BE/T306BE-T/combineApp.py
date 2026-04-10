@@ -59,7 +59,7 @@ jobs_lock = threading.Lock()
 # -------- Roboflow / AI config --------
 DAMAGE_MODEL_ID = "trailer-damage-cf1wf/4"
 LICENSE_MODEL_ID = "trailer-l9vad-7qr6p/2"
-ROBOFLOW_API_KEY = "your_api_key" #change this to your api key
+ROBOFLOW_API_KEY = os.getenv("ROBOFLOW_API_KEY", "ROBOFLOW_API_KEY")
 CONFIDENCE_THRESHOLD = 0.40
 
 damage_model = None

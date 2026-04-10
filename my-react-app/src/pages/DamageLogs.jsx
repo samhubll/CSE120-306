@@ -22,18 +22,6 @@ const initialLogs = [
     location: 'Roof', severity: 'Low', isArchived: false,
     img: 'https://images.unsplash.com/photo-1621905252507-b35242f8df02?auto=format&fit=crop&q=80&w=400',
     description: 'Minor scratching detected on roof surface, likely tree branch contact.'
-  },
-  { 
-    id: 4, plate: 'NY-4401', date: '2026-04-07', time: '04:30 PM', type: 'Minor', 
-    location: 'Roof', severity: 'Low', isArchived: false,
-    img: 'https://images.unsplash.com/photo-1621905252507-b35242f8df02?auto=format&fit=crop&q=80&w=400',
-    description: 'Minor scratching detected on roof surface, likely tree branch contact.'
-  },
-  { 
-    id: 5, plate: 'NY-4401', date: '2026-04-07', time: '04:30 PM', type: 'Minor', 
-    location: 'Roof', severity: 'Low', isArchived: false,
-    img: 'https://images.unsplash.com/photo-1621905252507-b35242f8df02?auto=format&fit=crop&q=80&w=400',
-    description: 'Minor scratching detected on roof surface, likely tree branch contact.'
   }
 ];
 
@@ -48,6 +36,7 @@ export default function DamageLogPage({ darkMode }) {
   const [severityFilter, setSeverityFilter] = useState('All');
   const [reportModalLog, setReportModalLog] = useState(null);
 
+  // Dynamic Styles based on Dark Mode
   const colors = useMemo(() => ({
     text: darkMode ? '#f8fafc' : '#1e293b',
     subText: darkMode ? '#94a3b8' : '#64748b',
@@ -56,15 +45,21 @@ export default function DamageLogPage({ darkMode }) {
     accent: '#6366f1',
     bg: darkMode ? '#0f172a' : '#f8fafc',
     grid: darkMode ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.05)',
+    input: darkMode ? '#0f172a' : '#f8fafc'
   }), [darkMode]);
 
+  // Priority Sorting Logic
   const filteredLogs = useMemo(() => {
-    return logs.filter(log => {
-      if (severityFilter === 'Archived') return log.isArchived;
-      if (log.isArchived) return false; 
-      if (severityFilter === 'All') return true;
-      return log.type === severityFilter;
-    });
+    const priority = { 'Critical': 1, 'Moderate': 2, 'Minor': 3 };
+
+    return logs
+      .filter(log => {
+        if (severityFilter === 'Archived') return log.isArchived;
+        if (log.isArchived) return false; 
+        if (severityFilter === 'All') return true;
+        return log.type === severityFilter;
+      })
+      .sort((a, b) => priority[a.type] - priority[b.type]);
   }, [logs, severityFilter]);
 
   const toggleExpand = (id) => setExpandedId(expandedId === id ? null : id);
@@ -81,16 +76,11 @@ export default function DamageLogPage({ darkMode }) {
 
   return (
     <div style={{ 
-      boxSizing: 'border-box', 
-      backgroundColor: colors.bg, 
-      height: '100vh', 
-      display: 'flex', 
-      flexDirection: 'column',
-      transition: '0.3s background-color ease',
-      overflow: 'hidden' // Prevents body from scrolling
+      boxSizing: 'border-box', backgroundColor: colors.bg, height: '100vh', 
+      display: 'flex', flexDirection: 'column', transition: '0.3s background-color ease', overflow: 'hidden' 
     }}>
       
-      {/* FIXED HEADER AREA */}
+      {/* HEADER AREA */}
       <div style={{ padding: '20px 40px 0 40px', flexShrink: 0 }}>
         <div style={{ marginBottom: '30px' }}>
           <h1 style={{ color: colors.text, fontSize: '2rem', fontWeight: '800', margin: 0 }}>Damage Evidence Log</h1>
@@ -114,16 +104,11 @@ export default function DamageLogPage({ darkMode }) {
                   <YAxis stroke={colors.subText} fontSize={10} tickLine={false} axisLine={false} />
                   <XAxis dataKey="day" stroke={colors.subText} fontSize={12} tickLine={false} axisLine={false} />
                   <Tooltip 
-                  cursor={{ fill: colors.grid }}
-                  contentStyle={{ 
-                    backgroundColor: colors.cardBg, 
-                    border: `1px solid ${colors.border}`, 
-                    borderRadius: '8px', 
-                  }}
-                  // Add this to turn the label (Mon) and data (count: 4) white
-                  labelStyle={{ color: darkMode ? '#fff' : '#000' }} 
-                  itemStyle={{ color: darkMode ? '#fff' : '#000' }}
-                />
+                    cursor={{ fill: colors.grid }}
+                    contentStyle={{ backgroundColor: colors.cardBg, border: `1px solid ${colors.border}`, borderRadius: '8px' }}
+                    labelStyle={{ color: colors.text }} 
+                    itemStyle={{ color: colors.text }}
+                  />
                   <Bar dataKey="count" radius={2} barSize={40}>
                     {dailySummary.map((entry, index) => (
                       <Cell key={index} fill={entry.count > 5 ? '#ef4444' : colors.accent} />
@@ -138,7 +123,7 @@ export default function DamageLogPage({ darkMode }) {
         {/* FILTER BAR */}
         <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '15px', alignItems: 'center' }}>
           <h3 style={{ color: colors.text, margin: 0 }}>
-            {severityFilter === 'Archived' ? 'Archived Records' : 'Chronological Feed'}
+            {severityFilter === 'Archived' ? 'Archived Records' : 'Priority Feed'}
           </h3>
           <select 
             value={severityFilter}
@@ -154,13 +139,8 @@ export default function DamageLogPage({ darkMode }) {
         </div>
       </div>
 
-      {/* --- SCROLLABLE FEED SECTION --- */}
-      <div style={{ 
-        flex: 1, 
-        overflowY: 'auto', 
-        padding: '0 40px 40px 40px',
-        scrollbarWidth: 'thin' // For Firefox
-      }}>
+      {/* FEED SECTION */}
+      <div style={{ flex: 1, overflowY: 'auto', padding: '0 40px 40px 40px' }}>
         <div style={{ width: '100%' }}>
           {filteredLogs.map((log) => (
             <div 
@@ -169,8 +149,7 @@ export default function DamageLogPage({ darkMode }) {
               style={{ 
                 ...logCard, backgroundColor: colors.cardBg, 
                 border: `1px solid ${expandedId === log.id ? colors.accent : colors.border}`,
-                cursor: 'pointer',
-                opacity: log.isArchived ? 0.75 : 1
+                cursor: 'pointer', opacity: log.isArchived ? 0.75 : 1
               }}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -187,8 +166,7 @@ export default function DamageLogPage({ darkMode }) {
                 <div style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
                   <span style={{ 
                     color: log.isArchived ? '#94a3b8' : (log.type === 'Critical' ? '#ef4444' : log.type === 'Moderate' ? '#f59e0b' : '#10b981'), 
-                    fontSize: '0.75rem', 
-                    fontWeight: 'bold' 
+                    fontSize: '0.75rem', fontWeight: 'bold' 
                   }}>
                     {log.isArchived ? 'ARCHIVED' : log.type.toUpperCase()}
                   </span>
@@ -207,8 +185,7 @@ export default function DamageLogPage({ darkMode }) {
                       <button 
                         onClick={(e) => handleArchive(e, log.id)} 
                         style={{ 
-                          ...actionBtn, 
-                          backgroundColor: 'transparent', 
+                          ...actionBtn, backgroundColor: 'transparent', 
                           border: `1px solid ${log.isArchived ? '#10b981' : '#f59e0b'}`, 
                           color: log.isArchived ? '#10b981' : '#f59e0b'
                         }}
@@ -221,21 +198,58 @@ export default function DamageLogPage({ darkMode }) {
               )}
             </div>
           ))}
-          {filteredLogs.length === 0 && (
-            <div style={{ color: colors.subText, textAlign: 'center', padding: '40px' }}>No records found.</div>
-          )}
         </div>
       </div>
 
-      {/* REPORT MODAL */}
+      {/* FULL FORM REPORT MODAL */}
       {reportModalLog && (
-        <div style={modalOverlayStyle}>
-          <div style={{ ...glassCard, backgroundColor: colors.cardBg, width: '100%', maxWidth: '500px', border: `1px solid ${colors.border}` }}>
-            <h2 style={{ color: colors.text, marginTop: 0 }}>Incident Report</h2>
-            <p style={{ color: colors.subText }}>Drafting for {reportModalLog.plate}</p>
-            <div style={{ display: 'flex', gap: '10px', marginTop: '20px' }}>
-              <button onClick={closeReport} style={{ ...actionBtn, flex: 1 }}>Submit</button>
-              <button onClick={closeReport} style={{ ...actionBtn, backgroundColor: 'transparent', border: `1px solid ${colors.border}`, color: colors.text, flex: 1 }}>Cancel</button>
+        <div style={modalOverlayStyle} onClick={closeReport}>
+          <div 
+            onClick={(e) => e.stopPropagation()} 
+            style={{ 
+              ...glassCard, backgroundColor: colors.cardBg, width: '90%', maxWidth: '600px', 
+              maxHeight: '90vh', overflowY: 'auto', border: `1px solid ${colors.border}`,
+              boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.3)'
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', borderBottom: `1px solid ${colors.border}`, paddingBottom: '10px' }}>
+              <h2 style={{ color: colors.text, margin: 0 }}>Incident Report Form</h2>
+              <button onClick={closeReport} style={{ background: 'none', border: 'none', color: colors.subText, cursor: 'pointer', fontSize: '1.5rem' }}>×</button>
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '15px', marginBottom: '15px' }}>
+              <div>
+                <label style={labelStyle}>Plate ID</label>
+                <input readOnly value={reportModalLog.plate} style={{ ...inputStyle, backgroundColor: colors.input, color: colors.text, border: `1px solid ${colors.border}` }} />
+              </div>
+              <div>
+                <label style={labelStyle}>Log Timestamp</label>
+                <input readOnly value={`${reportModalLog.date} ${reportModalLog.time}`} style={{ ...inputStyle, backgroundColor: colors.input, color: colors.text, border: `1px solid ${colors.border}` }} />
+              </div>
+            </div>
+
+            <div style={{ marginBottom: '15px' }}>
+              <label style={labelStyle}>Detection Location</label>
+              <input defaultValue={reportModalLog.location} style={{ ...inputStyle, backgroundColor: colors.input, color: colors.text, border: `1px solid ${colors.border}` }} />
+            </div>
+
+            <div style={{ marginBottom: '15px' }}>
+              <label style={labelStyle}>Evidence Thumbnail</label>
+              <img src={reportModalLog.img} alt="Preview" style={{ width: '100%', height: '150px', objectFit: 'cover', borderRadius: '8px', border: `1px solid ${colors.border}` }} />
+            </div>
+
+            <div style={{ marginBottom: '20px' }}>
+              <label style={labelStyle}>Analysis Summary</label>
+              <textarea 
+                rows="4" 
+                defaultValue={reportModalLog.description}
+                style={{ ...inputStyle, backgroundColor: colors.input, color: colors.text, border: `1px solid ${colors.border}`, resize: 'none' }}
+              />
+            </div>
+
+            <div style={{ display: 'flex', gap: '10px' }}>
+              <button onClick={closeReport} style={{ ...actionBtn, flex: 2 }}>Submit Final Report</button>
+              <button onClick={() => window.print()} style={{ ...actionBtn, backgroundColor: 'transparent', border: `1px solid ${colors.border}`, color: colors.text, flex: 1 }}>Print/PDF</button>
             </div>
           </div>
         </div>
@@ -251,6 +265,8 @@ const Badge = ({ label, color }) => (
   </span>
 );
 
+const labelStyle = { display: 'block', fontSize: '0.7rem', fontWeight: 'bold', color: '#6366f1', marginBottom: '5px', textTransform: 'uppercase' };
+const inputStyle = { width: '100%', padding: '10px', borderRadius: '8px', outline: 'none', boxSizing: 'border-box' };
 const glassCard = { padding: '20px', borderRadius: '20px', display: 'flex', flexDirection: 'column', transition: '0.3s' };
 const logCard = { padding: '24px', borderRadius: '16px', marginBottom: '16px', transition: '0.3s' };
 const actionBtn = { padding: '10px 20px', borderRadius: '10px', border: 'none', backgroundColor: '#6366f1', color: 'white', cursor: 'pointer', fontWeight: 'bold', fontSize: '0.85rem' };
