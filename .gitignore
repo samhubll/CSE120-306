@@ -55,3 +55,23 @@ source/
 # Other cleanup based on your sidebar
 videoset/
 **/*.mp4
+
+# --- App-Generated Evidence & Logs ---
+**/uploads/
+**/uploaded_videos/
+**/damage_logs/
+**/temp_processing/
+**/Detection_Results/
+**/Annotated_Images/
+**/Annotated_Videos/
+**/Detection_Results_Cache/
+**/Inbound_Evidence_Package/
+
+# --- Project Specific Environment (The one we just deleted) ---
+**/source/
+pyvenv.cfg
+
+# --- Personal Scripts & Large Media ---
+Aaron.py
+**/videoset/
+**/*.mp4
