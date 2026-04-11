@@ -1,3 +1,81 @@
+<<<<<<< HEAD
+import { useEffect, useState } from "react";
+import DataTable from "../components/DataTable";
+
+const COLUMNS = [
+  { key: "id", label: "ID" },
+  { 
+    key: "timestamp", 
+    label: "Date & Time",
+    render: (val) => new Date(val).toLocaleString() // Formats ISO string to readable date
+  },
+  { key: "trailer_number", label: "Trailer #" },
+  {
+    key: "damaged",
+    label: "Status",
+    render: (val) => (
+      <span style={{
+        background: val ? "#ffebee" : "#e8f5e9",
+        color:      val ? "#c62828" : "#2e7d32",
+        padding: "3px 10px",
+        borderRadius: "20px",
+        fontSize: "13px",
+        fontWeight: 600,
+      }}>
+        {val ? "⚠️ Damaged" : "✅ Clear"}
+      </span>
+    ),
+  },
+  { key: "damage_type", label: "Type" },
+  { 
+    key: "confidence", 
+    label: "Confidence",
+    render: (val) => val ? `${(val * 100).toFixed(1)}%` : "N/A"
+  },
+  {
+    key: "image_filename",
+    label: "Evidence",
+    render: (val) => (
+      <a 
+        href={`http://localhost:5000/uploads/${val}`} 
+        target="_blank" 
+        rel="noreferrer"
+        style={{ color: "#044FA3", textDecoration: "underline", fontSize: "12px" }}
+      >
+        View Image
+      </a>
+    ),
+  },
+];
+
+export default function DamageLogs() {
+  const [data, setData]       = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError]     = useState("");
+
+  useEffect(() => {
+    // Fetches from your Flask /api/damage-logs route
+    fetch("/api/damage-logs", { credentials: "include" })
+      .then((r) => r.json())
+      .then((d) => {
+        if (d.logs) setData(d.logs);
+        else setError(d.message || "Failed to load logs");
+      })
+      .catch(() => setError("Could not connect to server"))
+      .finally(() => setLoading(false));
+  }, []);
+
+  return (
+    <div className="page">
+      <h1 className="page__title">Damage Logs</h1>
+      <DataTable
+        title="Recent Trailer Scans"
+        columns={COLUMNS}
+        data={data}
+        loading={loading}
+        error={error}
+      />
+=======
 import React, { useState, useMemo } from 'react';
 import { 
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell 
@@ -240,6 +318,7 @@ export default function DamageLogPage({ darkMode }) {
           </div>
         </div>
       )}
+>>>>>>> bbd43a297cfcc42a2d16992fec7bb78b560e8a5d
     </div>
   );
 }
