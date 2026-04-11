@@ -1,6 +1,9 @@
 import os
 import uuid
 import functools
+import threading
+import time
+from datetime import datetime
 
 from dotenv import load_dotenv
 from flask import Flask, jsonify, request, send_from_directory
@@ -21,10 +24,12 @@ from werkzeug.security import generate_password_hash, check_password_hash
 os.environ["CORE_MODEL_SAM_ENABLED"] = "False"
 os.environ["CORE_MODEL_SAM3_ENABLED"] = "False"
 os.environ["CORE_MODEL_GAZE_ENABLED"] = "False"
-os.environ["CORE_MODEL_YOLO_WORLD_ENABLED"] = "False"
+os.environ["CORE_MODEL_YOLO_WORLD_ENABLED"] = "False" #
+
 
 import cv2  # noqa: E402
 from inference import get_model  # noqa: E402
+from roboflow_services import run_video_analysis_for_file  # noqa: E402
 
 load_dotenv()
 
@@ -42,10 +47,19 @@ UPLOAD_FOLDER = "uploads"
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 app.config["UPLOAD_FOLDER"] = UPLOAD_FOLDER
 
+VIDEO_UPLOAD_FOLDER = "uploaded_videos"
+DAMAGE_LOGS_FOLDER = "damage_logs"
+
+os.makedirs(VIDEO_UPLOAD_FOLDER, exist_ok=True)
+os.makedirs(DAMAGE_LOGS_FOLDER, exist_ok=True)
+
+jobs = {}
+jobs_lock = threading.Lock()
+
 # -------- Roboflow / AI config --------
 DAMAGE_MODEL_ID = "trailer-damage-cf1wf/4"
 LICENSE_MODEL_ID = "trailer-l9vad-7qr6p/2"
-ROBOFLOW_API_KEY = "REDACTED_ROBOFLOW_KEY"
+ROBOFLOW_API_KEY = "your_api_key" #change this to your api key
 CONFIDENCE_THRESHOLD = 0.40
 
 damage_model = None
@@ -139,6 +153,36 @@ def admin_required(func):
         return func(*args, **kwargs)
     return decorated_view
 
+def process_video_job(job_id, video_path, run_folder):
+    try:
+        summary = run_video_analysis_for_file(
+            video_path=video_path,
+            output_root=run_folder,
+            job_id=job_id,
+            jobs=jobs,
+            jobs_lock=jobs_lock
+        )
+
+        with jobs_lock:
+            if job_id in jobs:
+                jobs[job_id]["summary"] = summary
+                jobs[job_id]["processing_done"] = True
+
+    except Exception as e:
+        import traceback
+        traceback.print_exc()
+        with jobs_lock:
+            if job_id in jobs:
+                jobs[job_id]["error"] = str(e)
+                jobs[job_id]["processing_done"] = True
+
+    finally:
+        if os.path.exists(video_path):
+            try:
+                os.remove(video_path)
+            except OSError:
+                pass
+
 
 # -------- Basic routes --------
 @app.route("/")
@@ -224,6 +268,111 @@ def admin_panel():
         "success": True,
         "message": "Welcome, admin! This is restricted content."
     }), 200
+
+@app.route("/api/analyze-video", methods=["POST"])
+@login_required
+def analyze_video_route():
+    if "video" not in request.files:
+        return jsonify({"success": False, "message": "No video uploaded"}), 400
+
+    file = request.files["video"]
+    if file.filename == "":
+        return jsonify({"success": False, "message": "No file selected"}), 400
+
+    filename = secure_filename(file.filename)
+    unique_video_name = f"{uuid.uuid4()}_{filename}"
+    uploaded_video_path = os.path.join(VIDEO_UPLOAD_FOLDER, unique_video_name)
+    file.save(uploaded_video_path)
+
+    job_id = uuid.uuid4().hex
+    run_id = datetime.now().strftime("%Y-%m-%d_%H-%M-%S") + "_" + uuid.uuid4().hex[:6]
+    run_folder = os.path.join(DAMAGE_LOGS_FOLDER, run_id)
+    os.makedirs(run_folder, exist_ok=True)
+
+    with jobs_lock:
+        jobs[job_id] = {
+            "latest_frame": None,
+            "processing_done": False,
+            "error": None,
+            "summary": None,
+            "run_id": run_id,
+            "run_folder": run_folder,
+        }
+
+    thread = threading.Thread(
+        target=process_video_job,
+        args=(job_id, uploaded_video_path, run_folder),
+        daemon=True
+    )
+    thread.start()
+
+    return jsonify({
+        "success": True,
+        "job_id": job_id,
+        "run_id": run_id,
+        "live_url": f"/api/jobs/{job_id}/live",
+        "status_url": f"/api/jobs/{job_id}/status"
+    }), 202
+
+@app.route("/api/jobs/<job_id>/live")
+@login_required
+def stream_job_live(job_id):
+    def generate():
+        while True:
+            with jobs_lock:
+                job = jobs.get(job_id)
+                if not job:
+                    break
+                frame = None if job["latest_frame"] is None else job["latest_frame"].copy()
+                done = job["processing_done"]
+
+            if frame is None:
+                if done:
+                    break
+                time.sleep(0.05)
+                continue
+
+            ok, buffer = cv2.imencode(".jpg", frame)
+            if not ok:
+                time.sleep(0.01)
+                continue
+
+            yield (
+                b"--frame\r\n"
+                b"Content-Type: image/jpeg\r\n\r\n" +
+                buffer.tobytes() +
+                b"\r\n"
+            )
+
+            if done:
+                time.sleep(0.5)
+
+    return send_from_directory(".", ".") if False else app.response_class(
+        generate(),
+        mimetype="multipart/x-mixed-replace; boundary=frame"
+    )
+
+
+@app.route("/api/jobs/<job_id>/status")
+@login_required
+def job_status(job_id):
+    with jobs_lock:
+        job = jobs.get(job_id)
+
+        if not job:
+            return jsonify({
+                "success": False,
+                "message": "Job not found"
+            }), 404
+
+        return jsonify({
+            "success": True,
+            "processing_done": job["processing_done"],
+            "error": job["error"],
+            "summary": job["summary"],
+            "run_id": job["run_id"]
+        }), 200
+    
 
 
 # -------- Video Sources --------
@@ -312,7 +461,10 @@ def analyze_image_route():
             filename=unique_filename,
             damage_found=result["damage_detected"],
             processing_time=result["processing_time"],
-            license_plate=result["license_predictions"]["class"] if result["license_predictions"] else "Unknown"
+            license_plate=(
+                result["license_predictions"][0].get("class", "Unknown")
+                if result["license_predictions"] else "Unknown"
+        )
         )
         db.session.add(new_detection)
         db.session.commit()

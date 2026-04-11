@@ -11,6 +11,8 @@ from inference import get_model
 from flask import Flask, Response
 import threading
 import time
+from dotenv import load_dotenv
+
 
 
 # --- 1. SYSTEM SETUP ---
@@ -22,6 +24,8 @@ warnings.filterwarnings("ignore")
 logging.getLogger("inference").setLevel(logging.ERROR)
 
 # --- 2. CONFIGURATION ---
+load_dotenv()
+
 ROOT_DIR = "/workspaces/S26-CSE-306/datasetv1"
 
 VIDEO_INPUT = "/workspaces/S26-CSE-306/videoset/trailertrim.mp4"
@@ -32,7 +36,7 @@ JSON_CACHE = os.path.join(BASE_OUT, "Detection_Results_Cache")
 
 DAMAGE_MODEL_ID = "trailer-damage-cf1wf/4"
 LICENSE_MODEL_ID = "trailer-l9vad-7qr6p/2"
-ROBOFLOW_API_KEY = "YOUR_API_KEY"
+ROBOFLOW_API_KEY = os.getenv("ROBOFLOW_API_KEY") # put your Roboflow API key in a .env file or set it as an environment variable
 
 CONFIDENCE_THRESHOLD = 0.40
 

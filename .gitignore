@@ -1,33 +1,77 @@
-# Python bits
+# --- Python & Environment ---
 __pycache__/
 *.py[cod]
 *$py.class
-venv/
-.env
-
-# Roboflow / Inference specific
-Detection_Results/
-Annotated_Images/
-# *.json
-
-.roboflow/
-node_modules/
-
-# Operating System files
-.DS_Store
-Thumbs.db
-
-# Project Data Directories
-Image Set/
-USCS Camera Footage/
-
-venv/
-__pycache__/
 *.pyc
 .env
-uploads/
-datasetv1/
-USCS Camera Footage/
-Inbound_Evidence_Package/
+.venv/
+venv/
+# Catches any venv or instance folder at any depth
+**/venv/
+**/.venv/
+**/instance/
+*.db
 
+# --- Frontend ---
+node_modules/
+dist/
+build/
+.eslintcache
+
+# --- System Files ---
+.DS_Store
+Thumbs.db
+*.log
+
+# --- App-Generated Evidence & Logs ---
+# Using **/ ensures these are ignored even if they are inside T306BE/T306BE-T/
+**/uploads/
+**/uploaded_videos/
+**/damage_logs/
+**/temp_processing/
+**/Detection_Results/
+**/Annotated_Images/
+**/Annotated_Videos/
+**/Detection_Results_Cache/
+**/Inbound_Evidence_Package/
+
+# --- Large Datasets & Media ---
+# Prevents heavy video/image sets from bloating the repo
+**/datasetv1/
+**/Image Set/
+**/USCS Camera Footage/
+**/*.mp4
+**/*.avi
+**/*.mov
+
+# Specific personal scripts
 Aaron.py
+Roboflow_Docker/Aaron.py
+
+# The specific source folder requested for removal
+source/
+**/source/
+
+# Other cleanup based on your sidebar
+videoset/
+**/*.mp4
+
+# --- App-Generated Evidence & Logs ---
+**/uploads/
+**/uploaded_videos/
+**/damage_logs/
+**/temp_processing/
+**/Detection_Results/
+**/Annotated_Images/
+**/Annotated_Videos/
+**/Detection_Results_Cache/
+**/Inbound_Evidence_Package/
+
+# --- Project Specific Environment (The one we just deleted) ---
+**/source/
+pyvenv.cfg
+
+# --- Personal Scripts & Large Media ---
+Aaron.py
+**/videoset/
+**/*.mp4
