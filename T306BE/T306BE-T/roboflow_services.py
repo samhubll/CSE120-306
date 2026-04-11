@@ -9,6 +9,7 @@ import numpy as np
 import supervision as sv
 import easyocr
 from inference import get_model
+from dotenv import load_dotenv
 
 # --- System setup ---
 os.environ["CORE_MODEL_SAM_ENABLED"] = "False"
@@ -20,10 +21,12 @@ os.environ["LOG_LEVEL"] = "ERROR"
 warnings.filterwarnings("ignore") #
 logging.getLogger("inference").setLevel(logging.ERROR)
 
+load_dotenv()
+
 # --- Config ---
 DAMAGE_MODEL_ID = "trailer-damage-cf1wf/4"
 LICENSE_MODEL_ID = "trailer-l9vad-7qr6p/2"
-ROBOFLOW_API_KEY ="your_api_key" #change this to your api key on roboflow
+ROBOFLOW_API_KEY = os.getenv("ROBOFLOW_API_KEY") # put your Roboflow API key in a .env file or set it as an environment variable
 
 CONFIDENCE_THRESHOLD = 0.40
 MOTION_MIN_AREA = 2500
