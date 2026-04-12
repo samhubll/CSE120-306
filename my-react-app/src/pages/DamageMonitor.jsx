@@ -147,28 +147,6 @@ export default function DamageMonitor() {
   const bannerIsDamage = imageResult ? imageDamaged : videoDamaged;
 
   return (
-<<<<<<< HEAD
-    <div>
-      <h1>Damage Monitor</h1>
- 
-      <input
-        type="file"
-        accept="image/*"
-        onChange={(e) => setFile(e.target.files[0])}
-      />
- 
-      <button onClick={handleAnalyze} disabled={loading}>
-        {loading ? "Analyzing..." : "Analyze Image"}
-      </button>
- 
-      {error && <p style={{ color: "red" }}>{error}</p>}
- 
-      {result && (
-        <div>
-          <h2>Results</h2>
-          
-          <p>
-=======
     <div className="page" style={{ paddingTop: showBanner ? "90px" : "0" }}>
       {showBanner && (
         <div className={`dm-banner ${bannerIsDamage ? "dm-banner--damage" : "dm-banner--clear"}`}>
@@ -270,7 +248,6 @@ export default function DamageMonitor() {
         <div className="dm-card">
           <h2 className="dm-section-title">Image Results</h2>
           <p className="dm-result-status">
->>>>>>> bbd43a297cfcc42a2d16992fec7bb78b560e8a5d
             Damage detected:{" "}
             <span className={imageDamaged ? "dm-status--yes" : "dm-status--no"}>
               {imageDamaged ? "Yes" : "No"}
