@@ -99,6 +99,7 @@ class User(UserMixin, db.Model):
     password = db.Column(db.String(200), nullable=False)
     is_admin = db.Column(db.Boolean, default=False)
 
+    logs = db.relationship('DamageLog', backref='author', lazy=True)
 
 class Detection(db.Model):
     """
@@ -469,6 +470,41 @@ def analyze_image_route():
         db.session.add(new_detection)
         db.session.commit()
 
+        #extract trailer number once
+        license_preds = result.get("license_predictions", [])
+        trailer_num = license_preds[0].get("class_name") if license_preds else "Unknown"
+
+        #save to DB
+        damage_preds = result.get("damage_predictions", [])
+
+        #if no damage detected, save one 'clean' log
+        if not damage_preds:
+            log = DamageLog(
+                trailer_number = trailer_num,
+                damaged        = False,
+                image_filename = unique_filename,
+                uploaded_by    = current_user.id
+            )
+            db.session.add(log)
+        else:
+            #if damage detected, log each specific instance
+            for pred in damage_preds:
+                log = DamageLog(
+                    trailer_number = trailer_num,
+                    damaged        = True,
+                    damage_type    = pred.get("class_name"),
+                    confidence     = pred.get("confidence"),
+                    image_filename = unique_filename,
+                    bbox_x         = pred.get("x"),
+                    bbox_y         = pred.get("y"),
+                    bbox_width     = pred.get("width"),
+                    bbox_height    = pred.get("height"),
+                    uploaded_by    = current_user.id,
+                )
+                db.session.add(log)
+        
+        db.session.commit()
+
         return jsonify({
             "success": True,
             "filename": filename,
@@ -478,12 +514,12 @@ def analyze_image_route():
     except Exception as e:
         return jsonify({"success": False, "message": str(e)}), 500
 
-    finally:
-        if os.path.exists(filepath):
-            try:
-                os.remove(filepath)
-            except OSError:
-                pass
+    # finally:
+    #     if os.path.exists(filepath):
+    #         try:
+    #             os.remove(filepath)
+    #         except OSError:
+    #             pass
 
 
 # -------- User Management --------
@@ -554,6 +590,60 @@ def delete_user(user_id):
     db.session.commit()
     return jsonify({"success": True, "message": "User deleted"}), 200
 
+from datetime import datetime
+
+class DamageLog(db.Model):
+    __tablename__ = 'damage_logs'
+    id             = db.Column(db.Integer, primary_key=True)
+    
+    timestamp      = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+    trailer_number = db.Column(db.String(50), nullable=True)
+    damaged        = db.Column(db.Boolean, default=False, nullable=False)
+    damage_type    = db.Column(db.String(100), nullable=True)
+    confidence     = db.Column(db.Float, nullable=True)
+    image_filename = db.Column(db.String(200), nullable=True)
+    bbox_x         = db.Column(db.Float, nullable=True)
+    bbox_y         = db.Column(db.Float, nullable=True)
+    bbox_width     = db.Column(db.Float, nullable=True)
+    bbox_height    = db.Column(db.Float, nullable=True)
+    uploaded_by    = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=True)
+
+@app.route('/api/damage-logs', methods=['GET'])
+@login_required
+def get_damage_logs():
+    logs = DamageLog.query.order_by(DamageLog.timestamp.desc()).all()
+    return jsonify({"logs": [{
+        "id":             l.id,
+        "timestamp":      l.timestamp.isoformat(),
+        "trailer_number": l.trailer_number,
+        "damaged":        l.damaged,
+        "damage_type":    l.damage_type,
+        "confidence":     l.confidence,
+        "image_filename": l.image_filename,
+        "uploaded_by":    l.uploaded_by,
+    } for l in logs]}), 200
+
+# Inside analyze_image_route, after result = analyze_uploaded_image(filepath)
+# for pred in result.get("damage_predictions", []):
+#     log = DamageLog(
+#         trailer_number = result.get("license_predictions", [{}])[0].get("class_name") if result.get("license_predictions") else None,
+#         damaged        = result["damage_detected"],
+#         damage_type    = pred.get("class_name"),
+#         confidence     = pred.get("confidence"),
+#         image_filename = unique_filename,
+#         bbox_x         = pred.get("x"),
+#         bbox_y         = pred.get("y"),
+#         bbox_width     = pred.get("width"),
+#         bbox_height    = pred.get("height"),
+#         uploaded_by    = current_user.id,
+#     )
+#     db.session.add(log)
+# db.session.commit()
+
+@app.route('/uploads/<filename>')
+@login_required
+def uploaded_file(filename):
+    return send_from_directory(app.config['UPLOAD_FOLDER'], filename)
 
 if __name__ == "__main__":
     with app.app_context():

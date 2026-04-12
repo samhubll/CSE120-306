@@ -75,3 +75,10 @@ pyvenv.cfg
 Aaron.py
 **/videoset/
 **/*.mp4
+
+# --- Detection Results & Cache ---
+**/Detection_Results_Cache/
+**/Inbound_Evidence_Package/
+**/Annotated_Videos/
+*.json
+*.mp4
