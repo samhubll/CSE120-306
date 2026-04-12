@@ -158,13 +158,36 @@ export default function DamageLogPage({ darkMode }) {
 
         {/* FILTER BAR (Merged Styles) */}
         <div style={{ display: 'flex', gap: '20px', marginBottom: '20px', alignItems: 'center', padding: '15px', borderRadius: '15px', border: `1px solid ${colors.border}`, backgroundColor: colors.cardBg }}>
-          <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
-             <span style={filterLabel}>Time Period:</span>
-             <DatePicker selected={startDate} onChange={d => setStartDate(d)} placeholderText="Start Date" className="date-input" />
-             <span style={{color: colors.subText}}>to</span>
-             <DatePicker selected={endDate} onChange={d => setEndDate(d)} placeholderText="End Date" className="date-input" />
-             {(startDate || endDate) && <button onClick={() => {setStartDate(null); setEndDate(null)}} style={{background:'none', border:'none', color:'#ef4444', cursor:'pointer', fontSize: '0.8rem'}}>Reset</button>}
-          </div>
+  <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+      <span style={filterLabel}>Time Period:</span>
+      
+      {/* Wrapper to prevent layout shift */}
+      <div style={{ width: '130px' }}> 
+          <DatePicker 
+            selected={startDate} 
+            onChange={d => setStartDate(d)} 
+            placeholderText="Start Date" 
+            className="date-input" 
+          />
+      </div>
+
+      <span style={{color: colors.subText}}>to</span>
+
+      <div style={{ width: '110px' }}>
+          <DatePicker 
+            selected={endDate} 
+            onChange={d => setEndDate(d)} 
+            placeholderText="End Date" 
+            className="date-input" 
+          />
+      </div>
+
+      {(startDate || endDate) && (
+        <button onClick={() => {setStartDate(null); setEndDate(null)}} style={{background:'none', border:'none', color:'#ef4444', cursor:'pointer', fontSize: '0.8rem'}}>
+          Reset
+        </button>
+      )}
+  </div>
           
           <div style={{ marginLeft: 'auto', display: 'flex', gap: '10px', alignItems: 'center' }}>
              <span style={filterLabel}>Type:</span>
