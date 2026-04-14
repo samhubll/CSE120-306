@@ -59,8 +59,8 @@ jobs_lock = threading.Lock()
 # -------- Roboflow / AI config --------
 DAMAGE_MODEL_ID = "trailer-damage-cf1wf/4"
 LICENSE_MODEL_ID = "trailer-l9vad-7qr6p/2"
-ROBOFLOW_API_KEY = os.getenv("ROBOFLOW_API_KEY", "ROBOFLOW_API_KEY")
-CONFIDENCE_THRESHOLD = 0.40
+ROBOFLOW_API_KEY = os.getenv("ROBOFLOW_API_KEY")
+CONFIDENCE_THRESHOLD = 0.20
 
 damage_model = None
 license_model = None
@@ -69,6 +69,10 @@ license_model = None
 def get_damage_model():
     global damage_model
     if damage_model is None:
+        if not ROBOFLOW_API_KEY:
+            # Raising an error stops the app before it does something weird
+            raise ValueError("CRITICAL ERROR: Roboflow API Key not found in .env file!")
+            
         damage_model = get_model(
             model_id=DAMAGE_MODEL_ID,
             api_key=ROBOFLOW_API_KEY
@@ -648,4 +652,14 @@ def uploaded_file(filename):
 if __name__ == "__main__":
     with app.app_context():
         db.create_all()
+        
+        # --- ADD THE TEST HERE ---
+        print("Checking AI connection...")
+        try:
+            get_damage_model() # This triggers the logic you wrote above
+            print("✅ Success! The API key is valid and the model is reachable.")
+        except Exception as e:
+            print(f"❌ Connection failed: {e}")
+        # -------------------------
+
     app.run(debug=True, threaded=True)
