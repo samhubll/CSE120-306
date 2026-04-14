@@ -3,50 +3,64 @@ import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell 
 } from 'recharts';
 
-// --- Initial Data ---
-const initialLogs = [
-  { 
-    id: 1, plate: 'CA-7729', date: '2026-04-08', time: '10:42 AM', type: 'Critical', 
-    location: 'Rear Panel', severity: 'High', isArchived: false,
-    img: 'https://images.unsplash.com/photo-1597328290883-50c5787b7c7e?auto=format&fit=crop&q=80&w=400',
-    description: 'Deep structural puncture on left rear door. Exposure to internal cargo area.'
-  },
-  { 
-    id: 2, plate: 'TX-9910', date: '2026-04-08', time: '09:15 AM', type: 'Moderate', 
-    location: 'Side Skirt', severity: 'Medium', isArchived: false,
-    img: 'https://images.unsplash.com/photo-1589133907658-0056637e6f85?auto=format&fit=crop&q=80&w=400',
-    description: 'Scraping and indentation along the passenger side lower rail.'
-  },
-  { 
-    id: 3, plate: 'NY-4401', date: '2026-04-07', time: '04:30 PM', type: 'Minor', 
-    location: 'Roof', severity: 'Low', isArchived: false,
-    img: 'https://images.unsplash.com/photo-1621905252507-b35242f8df02?auto=format&fit=crop&q=80&w=400',
-    description: 'Minor scratching detected on roof surface, likely tree branch contact.'
-  },
-  { 
-    id: 4, plate: 'NY-4401', date: '2026-04-07', time: '04:30 PM', type: 'Minor', 
-    location: 'Roof', severity: 'Low', isArchived: false,
-    img: 'https://images.unsplash.com/photo-1621905252507-b35242f8df02?auto=format&fit=crop&q=80&w=400',
-    description: 'Minor scratching detected on roof surface, likely tree branch contact.'
-  },
-  { 
-    id: 5, plate: 'NY-4401', date: '2026-04-07', time: '04:30 PM', type: 'Minor', 
-    location: 'Roof', severity: 'Low', isArchived: false,
-    img: 'https://images.unsplash.com/photo-1621905252507-b35242f8df02?auto=format&fit=crop&q=80&w=400',
-    description: 'Minor scratching detected on roof surface, likely tree branch contact.'
-  }
-];
+// // --- Initial Data ---
+// const initialLogs = [
+//   { 
+//     id: 1, plate: 'CA-7729', date: '2026-04-08', time: '10:42 AM', type: 'Critical', 
+//     location: 'Rear Panel', severity: 'High', isArchived: false,
+//     img: 'https://images.unsplash.com/photo-1597328290883-50c5787b7c7e?auto=format&fit=crop&q=80&w=400',
+//     description: 'Deep structural puncture on left rear door. Exposure to internal cargo area.'
+//   },
+//   { 
+//     id: 2, plate: 'TX-9910', date: '2026-04-08', time: '09:15 AM', type: 'Moderate', 
+//     location: 'Side Skirt', severity: 'Medium', isArchived: false,
+//     img: 'https://images.unsplash.com/photo-1589133907658-0056637e6f85?auto=format&fit=crop&q=80&w=400',
+//     description: 'Scraping and indentation along the passenger side lower rail.'
+//   },
+//   { 
+//     id: 3, plate: 'NY-4401', date: '2026-04-07', time: '04:30 PM', type: 'Minor', 
+//     location: 'Roof', severity: 'Low', isArchived: false,
+//     img: 'https://images.unsplash.com/photo-1621905252507-b35242f8df02?auto=format&fit=crop&q=80&w=400',
+//     description: 'Minor scratching detected on roof surface, likely tree branch contact.'
+//   },
+//   { 
+//     id: 4, plate: 'NY-4401', date: '2026-04-07', time: '04:30 PM', type: 'Minor', 
+//     location: 'Roof', severity: 'Low', isArchived: false,
+//     img: 'https://images.unsplash.com/photo-1621905252507-b35242f8df02?auto=format&fit=crop&q=80&w=400',
+//     description: 'Minor scratching detected on roof surface, likely tree branch contact.'
+//   },
+//   { 
+//     id: 5, plate: 'NY-4401', date: '2026-04-07', time: '04:30 PM', type: 'Minor', 
+//     location: 'Roof', severity: 'Low', isArchived: false,
+//     img: 'https://images.unsplash.com/photo-1621905252507-b35242f8df02?auto=format&fit=crop&q=80&w=400',
+//     description: 'Minor scratching detected on roof surface, likely tree branch contact.'
+//   }
+// ];
 
-const dailySummary = [
-  { day: 'Mon', count: 4 }, { day: 'Tue', count: 7 }, { day: 'Wed', count: 2 },
-  { day: 'Thu', count: 5 }, { day: 'Fri', count: 8 }, { day: 'Sat', count: 1 },
-];
+// const dailySummary = [
+//   { day: 'Mon', count: 4 }, { day: 'Tue', count: 7 }, { day: 'Wed', count: 2 },
+//   { day: 'Thu', count: 5 }, { day: 'Fri', count: 8 }, { day: 'Sat', count: 1 },
+// ];
 
 export default function DamageLogPage({ darkMode }) {
-  const [logs, setLogs] = useState(initialLogs);
+  const [logs, setLogs] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
   const [expandedId, setExpandedId] = useState(null);
   const [severityFilter, setSeverityFilter] = useState('All');
   const [reportModalLog, setReportModalLog] = useState(null);
+
+  useEffect(() => {
+    fetch('api/damage-logs', { credentials: 'include'})
+    .then(r => r.json())
+    .then(data => {
+      if (data.logs) setLogs(data.logs);
+      else setError(data.message || 'Failed to load logs');
+    })
+    .catch(() => setError('Could not connect to server'))
+    .finally(() => setLoading(false));
+  }, []);
 
   const colors = useMemo(() => ({
     text: darkMode ? '#f8fafc' : '#1e293b',
@@ -58,12 +72,30 @@ export default function DamageLogPage({ darkMode }) {
     grid: darkMode ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.05)',
   }), [darkMode]);
 
+  const dailySummary = useMemo(() => {
+    const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    const counts = {};
+    logs.forEach(log => {
+      const day = days[new DataTransfer(log.timestamp).getDay()];
+      counts[day] = (counts[day] || 0) + 1;
+    });
+
+    return days.map(day => ({ day, count: counts[day] || 0}));
+  }, [logs]);
+
+  const criticalCount = logs.filter(l => l.damaged && !l.isArchived).length;
+
   const filteredLogs = useMemo(() => {
     return logs.filter(log => {
       if (severityFilter === 'Archived') return log.isArchived;
       if (log.isArchived) return false; 
       if (severityFilter === 'All') return true;
-      return log.type === severityFilter;
+      if (severityFilter === 'Damaged') return log.damaged;
+      if (severityFilter === 'No Damage') return !log.damaged;
+      
+      // return log.type === severityFilter;
+      
+      return true;
     });
   }, [logs, severityFilter]);
 
