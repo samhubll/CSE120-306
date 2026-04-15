@@ -134,6 +134,7 @@ export default function DamageMonitor({ darkMode }) {
           flex-direction: column;
           gap: 20px;
           height: 100%;
+          min-height: 0;
         }
         .panel { 
           background: ${colors.cardBg}; 
@@ -143,7 +144,7 @@ export default function DamageMonitor({ darkMode }) {
           display: flex;
           flex-direction: column;
         }
-        .panel-fill { flex: 1; overflow: hidden; } /* Makes panel stretch to bottom */
+        .panel-fill { flex: 1; min-height: 0; overflow: hidden; } /* Makes panel stretch to bottom */
         
         .label { font-size: 12px; font-weight: 800; color: ${colors.subText}; text-transform: uppercase; margin-bottom: 16px; display: block; letter-spacing: 0.5px; }
         
@@ -164,7 +165,16 @@ export default function DamageMonitor({ darkMode }) {
 
         /* Preview Area */
         .preview-content { 
-          flex: 1; background: #000; border-radius: 8px; display: flex; align-items: center; justify-content: center; position: relative; overflow: hidden; border: 1px solid ${colors.grid};
+          flex: 1; 
+          background: #000; 
+          border-radius: 8px; 
+          position: relative; /* Anchor for the absolute image */
+          overflow: hidden; 
+          border: 1px solid ${colors.grid};
+          min-height: 0; /* Keeps it from expanding */
+          display: flex;
+          align-items: center;
+          justify-content: center;
         }
 
         /* JSON Fix: No horizontal overflow */
@@ -302,8 +312,14 @@ export default function DamageMonitor({ darkMode }) {
                   src={URL.createObjectURL(imageFile)}
                   alt="Preview"
                   style={{
-                    maxWidth: "100%",
-                    maxHeight: "100%",
+                    position: "absolute",
+                    top: 0,
+                    left: 0,
+                    right: 0, // Added
+                    bottom: 0, // Added
+                    margin: "auto", // Added - this does the centering heavy lifting
+                    width: "100%", // Ensures it doesn't overflow
+                    height: "100%", // Ensures it doesn't overflow
                     objectFit: "contain",
                   }}
                 />
@@ -326,6 +342,7 @@ export default function DamageMonitor({ darkMode }) {
                 <div
                   style={{
                     position: "absolute",
+                    zIndex: 10,
                     bottom: "20px",
                     right: "20px",
                     padding: "10px 20px",
