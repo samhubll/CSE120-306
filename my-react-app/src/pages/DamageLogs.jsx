@@ -284,9 +284,9 @@ export default function DamageLogPage({ darkMode }) {
           </div>
         </div>
 
-        <div className="filter-bar">
+        <div className="filter-header">
           <h3>{severityFilter === 'Archived' ? 'Archived Records' : 'Chronological Feed'}</h3>
-          <select value={severityFilter} onChange={(e) => setSeverityFilter(e.target.value)}>
+          <select className= "filter-bar" value={severityFilter} onChange={(e) => setSeverityFilter(e.target.value)}>
             <option value="All">All</option>
             <option value="Damaged">Damaged</option>
             <option value="No Damage">No Damage</option>
@@ -305,7 +305,9 @@ export default function DamageLogPage({ darkMode }) {
             <div className="log-row-main">
               <div className="log-time-block">
                 <div className="date">{new Date(log.timestamp).toLocaleDateString()}</div>
-                <div className="time">{new Date(log.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</div>
+                <div className="time">
+                  {new Date(log.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                  </div>
               </div>
               <div className="log-info-block">
                 <div className="trailer-num">{log.trailer_number || 'Unknown'}</div>
@@ -320,20 +322,25 @@ export default function DamageLogPage({ darkMode }) {
 
             {expandedId === log.id && (
               <div className="log-details-expanded">
-                {log.image_filename && (
-                  <img src={`/api/uploads/${log.image_filename}`} alt="Evidence" className="evidence-img" />
-                )}
                 <div className="details-text">
-                  <h4>Analysis Summary</h4>
-                  <p>Confidence Score: {(log.confidence * 100).toFixed(1)}%</p>
-                  <p>Inspector ID: {log.uploaded_by}</p>
+                  <h4>Incident Analysis</h4>
+                  
+                  <div className="details-text-info">
+                    <p>Confidence Score: {(log.confidence * 100).toFixed(1)}%</p>
+                    <p>Inspector ID: {log.uploaded_by}</p>
+                    {log.image_filename && (
+                      <img src={`/api/uploads/${log.image_filename}`} alt="Evidence" className="evidence-img" />
+                    )}
+                  </div>
+
                   <div className="btn-group">
-                    <button className="action-btn" onClick={(e) => { e.stopPropagation(); setReportModalLog(log); }}>Report</button>
-                    <button className="action-btn outline" onClick={(e) => handleArchive(e, log.id)}>
-                      {log.isArchived ? 'Unarchive' : 'Archive'}
+                    <button className="action-btn" onClick={(e) => { e.stopPropagation(); setReportModalLog(log); }}>Generate Report</button>
+                    <button className={`action-btn-outline ${log.isArchived ? 'unarchived' : 'archived'}`} onClick={(e) => handleArchive(e, log.id)}>
+                      {log.isArchived ? 'Unarchive' : 'Archive'} Record
                     </button>
                   </div>
                 </div>
+
               </div>
             )}
           </div>
@@ -342,8 +349,3 @@ export default function DamageLogPage({ darkMode }) {
     </div>
   );
 }
-
-// const glassCard = { padding: '20px', borderRadius: '20px', display: 'flex', flexDirection: 'column', transition: '0.3s' };
-// const logCard = { padding: '24px', borderRadius: '16px', marginBottom: '16px', transition: '0.3s' };
-// const actionBtn = { padding: '10px 20px', borderRadius: '10px', border: 'none', backgroundColor: '#6366f1', color: 'white', cursor: 'pointer', fontWeight: 'bold', fontSize: '0.85rem' };
-// const modalOverlayStyle = { position: 'fixed', top: 0, left: 0, width: '100vw', height: '100vh', backgroundColor: 'rgba(0,0,0,0.7)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 1000 };
