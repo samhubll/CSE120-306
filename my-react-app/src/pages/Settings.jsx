@@ -80,7 +80,7 @@ export default function Settings({ darkMode, setDarkMode }) {
 
         .page__title {
           color: ${colors.text};
-          margin-bottom: 5px;
+          margin: 0 0 5px 0;
           font-size: 2rem;
           font-weight: 700;
         }
