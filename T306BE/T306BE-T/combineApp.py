@@ -1,130 +1,89 @@
+# ================================
+# FULL COMBINED BACKEND (WORKING)
+# ================================
+
 import os
 import uuid
-import functools
-import threading
 import time
+import shutil
+import threading
+import functools
 from datetime import datetime
 
-from dotenv import load_dotenv
-from flask import Flask, jsonify, request, send_from_directory
+from flask import Flask, request, jsonify, send_from_directory
 from flask_cors import CORS
 from flask_login import (
-    LoginManager,
-    UserMixin,
-    login_user,
-    login_required,
-    current_user,
-    logout_user,
+    LoginManager, UserMixin,
+    login_user, login_required,
+    logout_user, current_user
 )
 from flask_sqlalchemy import SQLAlchemy
 from werkzeug.utils import secure_filename
 from werkzeug.security import generate_password_hash, check_password_hash
 
-# Set inference env flags BEFORE importing get_model
+# -------- Disable unused models (fix warnings) --------
 os.environ["CORE_MODEL_SAM_ENABLED"] = "False"
 os.environ["CORE_MODEL_SAM3_ENABLED"] = "False"
 os.environ["CORE_MODEL_GAZE_ENABLED"] = "False"
-os.environ["CORE_MODEL_YOLO_WORLD_ENABLED"] = "False" #
+os.environ["CORE_MODEL_YOLO_WORLD_ENABLED"] = "False"
 
+import cv2
+from inference import get_model
+from roboflow_services import run_video_analysis_for_file
 
-import cv2  # noqa: E402
-from inference import get_model  # noqa: E402
-from roboflow_services import run_video_analysis_for_file  # noqa: E402
-
-load_dotenv()
-
+# -------- APP --------
 app = Flask(__name__)
+CORS(app, supports_credentials=True, origins=["http://localhost:3000", "http://127.0.0.1:3000"])
 
-app.secret_key = os.getenv("SECRET_KEY", "fallback-secret")
-app.config["SQLALCHEMY_DATABASE_URI"] = os.getenv("DATABASE_URL", "sqlite:///app.db")
+app.secret_key = "super-secret-key"
+app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///app.db"
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
-
-CORS(app, supports_credentials=True)
+app.config["SESSION_COOKIE_SAMESITE"] = "None"
+app.config["SESSION_COOKIE_SECURE"] = False  # True only if HTTPS
 
 db = SQLAlchemy(app)
 
-UPLOAD_FOLDER = "uploads"
-os.makedirs(UPLOAD_FOLDER, exist_ok=True)
-app.config["UPLOAD_FOLDER"] = UPLOAD_FOLDER
+# -------- PATHS (FIXED) --------
+BASE_DIR = os.getcwd()
 
-VIDEO_UPLOAD_FOLDER = "uploaded_videos"
-DAMAGE_LOGS_FOLDER = "damage_logs"
+UPLOAD_FOLDER = os.path.join(BASE_DIR, "uploads")
+VIDEO_UPLOAD_FOLDER = os.path.join(BASE_DIR, "uploaded_videos")
+RECENT_IMAGES_DIR = os.path.join(BASE_DIR, "recent_images")
+DAMAGE_LOGS_FOLDER = os.path.join(BASE_DIR, "damage_logs")
 
-os.makedirs(VIDEO_UPLOAD_FOLDER, exist_ok=True)
-os.makedirs(DAMAGE_LOGS_FOLDER, exist_ok=True)
+for p in [UPLOAD_FOLDER, VIDEO_UPLOAD_FOLDER, RECENT_IMAGES_DIR, DAMAGE_LOGS_FOLDER]:
+    os.makedirs(p, exist_ok=True)
 
-jobs = {}
-jobs_lock = threading.Lock()
-
-# -------- Roboflow / AI config --------
-DAMAGE_MODEL_ID = "trailer-damage-cf1wf/4"
-LICENSE_MODEL_ID = "trailer-l9vad-7qr6p/2"
-ROBOFLOW_API_KEY = os.getenv("ROBOFLOW_API_KEY")
-CONFIDENCE_THRESHOLD = 0.20
-
-damage_model = None
-license_model = None
-
-
-def get_damage_model():
-    global damage_model
-    if damage_model is None:
-        if not ROBOFLOW_API_KEY:
-            # Raising an error stops the app before it does something weird
-            raise ValueError("CRITICAL ERROR: Roboflow API Key not found in .env file!")
-            
-        damage_model = get_model(
-            model_id=DAMAGE_MODEL_ID,
-            api_key=ROBOFLOW_API_KEY
-        )
-    return damage_model
-
-
-def get_license_model():
-    global license_model
-    if license_model is None:
-        license_model = get_model(
-            model_id=LICENSE_MODEL_ID,
-            api_key=ROBOFLOW_API_KEY
-        )
-    return license_model
-
-
-# -------- Auth / DB Models --------
+# -------- LOGIN --------
 login_manager = LoginManager()
 login_manager.init_app(app)
 
 
 class User(UserMixin, db.Model):
-    __tablename__ = "users"
-
     id = db.Column(db.Integer, primary_key=True)
-    username = db.Column(db.String(80), unique=True, nullable=False)
-    password = db.Column(db.String(200), nullable=False)
+    username = db.Column(db.String(80), unique=True)
+    password = db.Column(db.String(200))
     is_admin = db.Column(db.Boolean, default=False)
 
-    logs = db.relationship('DamageLog', backref='author', lazy=True)
 
 class Detection(db.Model):
-    """
-    Records every time a truck is analyzed by the AI.
-    Contains timing, severity, and license data.
-    """
-    __tablename__ = "detections"
-
     id = db.Column(db.Integer, primary_key=True)
     timestamp = db.Column(db.DateTime, default=db.func.now())
     filename = db.Column(db.String(200))
-    damage_found = db.Column(db.Boolean, default=False)
-    
-    # Severity categorization (None, Minor, Moderate, Critical)
-    severity = db.Column(db.String(20), default="None") 
-    
-    # Speed metric (How many seconds the AI took)
-    processing_time = db.Column(db.Float) 
-    
+    damage_found = db.Column(db.Boolean)
+    processing_time = db.Column(db.Float)
+    license_plate = db.Column(db.String(50))
+
+
+class DamageLog(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    timestamp = db.Column(db.DateTime, default=datetime.utcnow)
+    trailer_number = db.Column(db.String(50))
+    damaged = db.Column(db.Boolean)
+    damage_type = db.Column(db.String(100))
     confidence = db.Column(db.Float)
-    license_plate = db.Column(db.String(20))
+    image_filename = db.Column(db.String(200))
+    uploaded_by = db.Column(db.Integer)
 
 
 @login_manager.user_loader
@@ -132,534 +91,269 @@ def load_user(user_id):
     return db.session.get(User, int(user_id))
 
 
-@login_manager.unauthorized_handler
-def unauthorized():
-    return jsonify({
-        "success": False,
-        "message": "Authentication required"
-    }), 401
+# -------- MODELS --------
+ROBOFLOW_API_KEY = os.getenv("ROBOFLOW_API_KEY")
+damage_model = None
+license_model = None
 
 
-def admin_required(func):
-    @functools.wraps(func)
-    def decorated_view(*args, **kwargs):
-        if not current_user.is_authenticated:
-            return jsonify({
-                "success": False,
-                "message": "Authentication required"
-            }), 401
+def get_damage_model():
+    global damage_model
+    if damage_model is None:
+        damage_model = get_model("trailer-damage-cf1wf/4", api_key=ROBOFLOW_API_KEY)
+    return damage_model
 
-        if not current_user.is_admin:
-            return jsonify({
-                "success": False,
-                "message": "Admin access required"
-            }), 403
 
-        return func(*args, **kwargs)
-    return decorated_view
+def get_license_model():
+    global license_model
+    if license_model is None:
+        license_model = get_model("trailer-l9vad-7qr6p/2", api_key=ROBOFLOW_API_KEY)
+    return license_model
 
-def process_video_job(job_id, video_path, run_folder):
-    try:
-        summary = run_video_analysis_for_file(
-            video_path=video_path,
-            output_root=run_folder,
-            job_id=job_id,
-            jobs=jobs,
-            jobs_lock=jobs_lock
+
+# -------- DRAW BOXES --------
+def draw_boxes(image_path, predictions, output_path):
+    img = cv2.imread(image_path)
+
+    for pred in predictions:
+        if not all(k in pred for k in ["x", "y", "width", "height"]):
+            continue
+
+        x = int(pred["x"])
+        y = int(pred["y"])
+        w = int(pred["width"])
+        h = int(pred["height"])
+
+        x1 = int(x - w / 2)
+        y1 = int(y - h / 2)
+        x2 = int(x + w / 2)
+        y2 = int(y + h / 2)
+
+        # BOX
+        cv2.rectangle(img, (x1, y1), (x2, y2), (0, 0, 255), 2)
+
+        # LABEL BACKGROUND
+        label = "DAMAGE"
+        (tw, th), _ = cv2.getTextSize(label, cv2.FONT_HERSHEY_SIMPLEX, 0.6, 2)
+
+        cv2.rectangle(img, (x1, y1 - th - 8), (x1 + tw + 6, y1), (0, 0, 255), -1)
+
+        # LABEL TEXT
+        cv2.putText(
+            img,
+            label,
+            (x1 + 3, y1 - 5),
+            cv2.FONT_HERSHEY_SIMPLEX,
+            0.6,
+            (255, 255, 255),
+            2
         )
 
-        with jobs_lock:
-            if job_id in jobs:
-                jobs[job_id]["summary"] = summary
-                jobs[job_id]["processing_done"] = True
-
-    except Exception as e:
-        import traceback
-        traceback.print_exc()
-        with jobs_lock:
-            if job_id in jobs:
-                jobs[job_id]["error"] = str(e)
-                jobs[job_id]["processing_done"] = True
-
-    finally:
-        if os.path.exists(video_path):
-            try:
-                os.remove(video_path)
-            except OSError:
-                pass
+    cv2.imwrite(output_path, img)
 
 
-# -------- Basic routes --------
-@app.route("/")
-def index():
+# -------- HISTORY SAVE --------
+def save_to_recent_images(src_path, filename):
+    dst = os.path.join(RECENT_IMAGES_DIR, filename)
+
+    if os.path.exists(dst):
+        os.remove(dst)
+
+    shutil.copy(src_path, dst)
+
+    files = sorted(
+        os.listdir(RECENT_IMAGES_DIR),
+        key=lambda x: os.path.getmtime(os.path.join(RECENT_IMAGES_DIR, x)),
+        reverse=True
+    )
+
+    for f in files[4:]:
+        os.remove(os.path.join(RECENT_IMAGES_DIR, f))
+
+
+# -------- IMAGE ANALYSIS --------
+@app.route("/api/analyze-image", methods=["POST"])
+@login_required
+def analyze_image():
+    file = request.files.get("image")
+    if not file:
+        return jsonify({"success": False}), 400
+
+    filename = secure_filename(file.filename)
+    unique = f"{uuid.uuid4()}_{filename}"
+    path = os.path.join(UPLOAD_FOLDER, unique)
+    file.save(path)
+
+    start = time.time()
+
+    damage_results = get_damage_model().infer(path)
+    license_results = get_license_model().infer(path)
+
+    def extract_predictions(results):
+        predictions = []
+
+        if isinstance(results, list):
+            for r in results:
+                if hasattr(r, "predictions"):
+                    predictions.extend([p.dict() for p in r.predictions])
+
+        elif hasattr(results, "dict"):
+            predictions = results.dict().get("predictions", [])
+
+        return predictions
+
+
+    damage_preds = extract_predictions(damage_results)
+    license_preds = extract_predictions(license_results)
+
+    annotated_name = f"annotated_{unique}"
+    annotated_path = os.path.join(UPLOAD_FOLDER, annotated_name)
+
+    draw_boxes(path, damage_preds, annotated_path)
+    save_to_recent_images(annotated_path, annotated_name)
+
+    detection = Detection(
+        filename=unique,
+        damage_found=len(damage_preds) > 0,
+        processing_time=time.time() - start,
+        license_plate=str(license_preds)
+    )
+    db.session.add(detection)
+
+    db.session.commit()
+
     return jsonify({
-        "message": "Flask API is running"
-    }), 200
+        "success": True,
+        "result": {
+            "damage_detected": len(damage_preds) > 0,
+            "damage_predictions": damage_preds,
+            "license_predictions": license_preds,
+            "processing_time": round(time.time() - start, 2),
+            "annotated_image_name": annotated_name
+        }
+    })
 
 
+# -------- VIDEO PIPELINE --------
+jobs = {}
+jobs_lock = threading.Lock()
+
+
+@app.route("/api/analyze-video", methods=["POST"])
+@login_required
+def analyze_video():
+    file = request.files["video"]
+
+    filename = secure_filename(file.filename)
+    path = os.path.join(VIDEO_UPLOAD_FOLDER, filename)
+    file.save(path)
+
+    job_id = uuid.uuid4().hex
+    run_folder = os.path.join(DAMAGE_LOGS_FOLDER, job_id)
+    os.makedirs(run_folder, exist_ok=True)
+
+    jobs[job_id] = {
+        "processing_done": False,
+        "summary": None,
+        "error": None
+    }
+    jobs[job_id]["processing_done"] = True
+    def run():
+        summary = run_video_analysis_for_file(path, run_folder, job_id, jobs, jobs_lock)
+        jobs[job_id]["summary"] = summary
+        jobs[job_id]["done"] = True
+
+    threading.Thread(target=run, daemon=True).start()
+
+    return jsonify({
+        "success": True,
+        "job_id": job_id,
+        "live_url": f"/api/jobs/{job_id}/live"
+    })
+
+
+@app.route("/api/jobs/<job_id>/status")
+@login_required
+def job_status(job_id):
+    return jsonify({"success": True, **jobs.get(job_id, {})})
+
+
+# -------- HISTORY --------
+@login_required
+@app.route("/api/history")
+def history():
+    files = sorted(
+        os.listdir(RECENT_IMAGES_DIR),
+        key=lambda x: os.path.getmtime(os.path.join(RECENT_IMAGES_DIR, x)),
+        reverse=True
+    )
+    return {"history": files[:4]}
+
+
+@app.route("/history_images/<filename>")
+def serve_history(filename):
+    return send_from_directory(RECENT_IMAGES_DIR, filename)
+
+
+# -------- AUTH --------
 @app.route("/api/login", methods=["POST"])
 def login():
     data = request.get_json()
+    data = request.get_json() or {}
+    user = User.query.filter_by(username=data.get("username")).first()
 
-    if not data:
-        return jsonify({
-            "success": False,
-            "message": "Missing JSON body"
-        }), 400
-
-    username = data.get("username")
-    password = data.get("password")
-
-    if not username or not password:
-        return jsonify({
-            "success": False,
-            "message": "Username and password are required"
-        }), 400
-
-    user = User.query.filter_by(username=username).first()
-
-    if user and check_password_hash(user.password, password):
+    if user and check_password_hash(user.password, data.get("password")):
         login_user(user)
+
+        print(f"[LOGIN SUCCESS] {user.username}")
+
         return jsonify({
             "success": True,
-            "message": "Login successful",
             "user": {
                 "id": user.id,
                 "username": user.username,
                 "is_admin": user.is_admin
             }
-        }), 200
+        })
 
-    return jsonify({
-        "success": False,
-        "message": "Invalid credentials"
-    }), 401
+    return jsonify({"success": False, "message": "Invalid credentials"}), 401
 
 
 @app.route("/api/logout", methods=["POST"])
 @login_required
 def logout():
     logout_user()
-    return jsonify({
-        "success": True,
-        "message": "Logged out successfully"
-    }), 200
+    return {"success": True}
 
 
-@app.route("/api/me", methods=["GET"])
-def get_current_user():
+@app.route("/api/me")
+def me():
     if current_user.is_authenticated:
         return jsonify({
-            "success": True,
             "authenticated": True,
             "user": {
                 "id": current_user.id,
                 "username": current_user.username,
                 "is_admin": current_user.is_admin
             }
-        }), 200
-
+        })
     return jsonify({
-        "success": True,
         "authenticated": False,
         "user": None
-    }), 200
+    })
 
 
-@app.route("/api/admin", methods=["GET"])
-@login_required
-def admin_panel():
-    return jsonify({
-        "success": True,
-        "message": "Welcome, admin! This is restricted content."
-    }), 200
-
-@app.route("/api/analyze-video", methods=["POST"])
-@login_required
-def analyze_video_route():
-    if "video" not in request.files:
-        return jsonify({"success": False, "message": "No video uploaded"}), 400
-
-    file = request.files["video"]
-    if file.filename == "":
-        return jsonify({"success": False, "message": "No file selected"}), 400
-
-    filename = secure_filename(file.filename)
-    unique_video_name = f"{uuid.uuid4()}_{filename}"
-    uploaded_video_path = os.path.join(VIDEO_UPLOAD_FOLDER, unique_video_name)
-    file.save(uploaded_video_path)
-
-    job_id = uuid.uuid4().hex
-    run_id = datetime.now().strftime("%Y-%m-%d_%H-%M-%S") + "_" + uuid.uuid4().hex[:6]
-    run_folder = os.path.join(DAMAGE_LOGS_FOLDER, run_id)
-    os.makedirs(run_folder, exist_ok=True)
-
-    with jobs_lock:
-        jobs[job_id] = {
-            "latest_frame": None,
-            "processing_done": False,
-            "error": None,
-            "summary": None,
-            "run_id": run_id,
-            "run_folder": run_folder,
-        }
-
-    thread = threading.Thread(
-        target=process_video_job,
-        args=(job_id, uploaded_video_path, run_folder),
-        daemon=True
-    )
-    thread.start()
-
-    return jsonify({
-        "success": True,
-        "job_id": job_id,
-        "run_id": run_id,
-        "live_url": f"/api/jobs/{job_id}/live",
-        "status_url": f"/api/jobs/{job_id}/status"
-    }), 202
-
-@app.route("/api/jobs/<job_id>/live")
-@login_required
-def stream_job_live(job_id):
-    def generate():
-        while True:
-            with jobs_lock:
-                job = jobs.get(job_id)
-                if not job:
-                    break
-                frame = None if job["latest_frame"] is None else job["latest_frame"].copy()
-                done = job["processing_done"]
-
-            if frame is None:
-                if done:
-                    break
-                time.sleep(0.05)
-                continue
-
-            ok, buffer = cv2.imencode(".jpg", frame)
-            if not ok:
-                time.sleep(0.01)
-                continue
-
-            yield (
-                b"--frame\r\n"
-                b"Content-Type: image/jpeg\r\n\r\n" +
-                buffer.tobytes() +
-                b"\r\n"
-            )
-
-            if done:
-                time.sleep(0.5)
-
-    return send_from_directory(".", ".") if False else app.response_class(
-        generate(),
-        mimetype="multipart/x-mixed-replace; boundary=frame"
-    )
-
-
-@app.route("/api/jobs/<job_id>/status")
-@login_required
-def job_status(job_id):
-    with jobs_lock:
-        job = jobs.get(job_id)
-
-        if not job:
-            return jsonify({
-                "success": False,
-                "message": "Job not found"
-            }), 404
-
-        return jsonify({
-            "success": True,
-            "processing_done": job["processing_done"],
-            "error": job["error"],
-            "summary": job["summary"],
-            "run_id": job["run_id"]
-        }), 200
-    
-
-
-# -------- Video Sources --------
-VIDEO_SOURCES = {
-    0: "videos/guard_shack2-Channel1.mp4",
-    1: "videos/guard_shack2-Channel2.mp4",
-    2: "videos/guard_shack2-Channel3.mp4",
-    4: "videos/video5.mp4",
-    5: "videos/video6.mp4",
-}
-
-
-@app.route("/api/camera/<int:camera_id>/video")
-@login_required
-def camera_video(camera_id):
-    source = VIDEO_SOURCES.get(camera_id)
-    if source is None:
-        return "Not found", 404
-
-    directory = os.path.dirname(os.path.abspath(source))
-    filename = os.path.basename(source)
-    return send_from_directory(directory, filename)
-
-
-# -------- AI Analysis Helpers --------
-def filter_predictions(predictions, threshold=0.40):
-    filtered = []
-    for pred in predictions:
-        confidence = pred.get("confidence", 0)
-        if confidence >= threshold:
-            filtered.append(pred)
-    return filtered
-
-
-def analyze_uploaded_image(image_path):
-    import time
-    start_time = time.time()
-
-    damage_results = get_damage_model().infer(image_path)
-    license_results = get_license_model().infer(image_path)
-
-    def extract_predictions(results):
-        predictions = []
-        if isinstance(results, list):
-            for r in results:
-                if hasattr(r, 'predictions'):
-                    predictions.extend([p.dict() for p in r.predictions])
-        elif hasattr(results, 'dict'):
-            predictions = results.dict().get("predictions", [])
-        return predictions
-
-    damage_predictions = filter_predictions(extract_predictions(damage_results), CONFIDENCE_THRESHOLD)
-    license_predictions = filter_predictions(extract_predictions(license_results), CONFIDENCE_THRESHOLD)
-
-    damage_detected = len(damage_predictions) > 0
-    end_time = time.time()
-
-    return {
-        "damage_detected": damage_detected,
-        "damage_predictions": damage_predictions,
-        "license_predictions": license_predictions,
-        "processing_time": round(end_time - start_time, 2)
-    }
-
-
-@app.route("/api/analyze-image", methods=["POST"])
-@login_required
-def analyze_image_route():
-    if "image" not in request.files:
-        return jsonify({"success": False, "message": "No image uploaded"}), 400
-
-    file = request.files["image"]
-    if file.filename == "":
-        return jsonify({"success": False, "message": "No file selected"}), 400
-
-    filename = secure_filename(file.filename)
-    unique_filename = f"{uuid.uuid4()}_{filename}"
-    filepath = os.path.join(app.config["UPLOAD_FOLDER"], unique_filename)
-    file.save(filepath)
-
-    try:
-        result = analyze_uploaded_image(filepath)
-        
-        # Save to database
-        new_detection = Detection(
-            filename=unique_filename,
-            damage_found=result["damage_detected"],
-            processing_time=result["processing_time"],
-            license_plate=(
-                result["license_predictions"][0].get("class", "Unknown")
-                if result["license_predictions"] else "Unknown"
-        )
-        )
-        db.session.add(new_detection)
-        db.session.commit()
-
-        #extract trailer number once
-        license_preds = result.get("license_predictions", [])
-        trailer_num = license_preds[0].get("class_name") if license_preds else "Unknown"
-
-        #save to DB
-        damage_preds = result.get("damage_predictions", [])
-
-        #if no damage detected, save one 'clean' log
-        if not damage_preds:
-            log = DamageLog(
-                trailer_number = trailer_num,
-                damaged        = False,
-                image_filename = unique_filename,
-                uploaded_by    = current_user.id
-            )
-            db.session.add(log)
-        else:
-            #if damage detected, log each specific instance
-            for pred in damage_preds:
-                log = DamageLog(
-                    trailer_number = trailer_num,
-                    damaged        = True,
-                    damage_type    = pred.get("class_name"),
-                    confidence     = pred.get("confidence"),
-                    image_filename = unique_filename,
-                    bbox_x         = pred.get("x"),
-                    bbox_y         = pred.get("y"),
-                    bbox_width     = pred.get("width"),
-                    bbox_height    = pred.get("height"),
-                    uploaded_by    = current_user.id,
-                )
-                db.session.add(log)
-        
-        db.session.commit()
-
-        return jsonify({
-            "success": True,
-            "filename": filename,
-            "result": result
-        }), 200
-
-    except Exception as e:
-        return jsonify({"success": False, "message": str(e)}), 500
-
-    # finally:
-    #     if os.path.exists(filepath):
-    #         try:
-    #             os.remove(filepath)
-    #         except OSError:
-    #             pass
-
-
-# -------- User Management --------
-@app.route("/api/seed", methods=["POST"])
-def seed():
-    if User.query.count() > 0:
-        return jsonify({"message": "Already seeded"}), 400
-
-    users = [
-        User(username="admin", password=generate_password_hash("admin123"), is_admin=True),
-        User(username="user", password=generate_password_hash("user123"), is_admin=False),
-    ]
-
-    db.session.add_all(users)
-    db.session.commit()
-    return jsonify({"message": "Users seeded!"}), 201
-
-
-@app.route("/api/users", methods=["GET"])
-@login_required
-def get_users():
-    users = User.query.all()
-    return jsonify({
-        "users": [{"id": u.id, "username": u.username, "is_admin": u.is_admin} for u in users]
-    }), 200
-
-
-@app.route("/api/register", methods=["POST"])
-def register():
-    data = request.get_json()
-    username = data.get("username")
-    password = data.get("password")
-
-    if not username or not password:
-        return jsonify({"success": False, "message": "Username and password required"}), 400
-
-    if User.query.filter_by(username=username).first():
-        return jsonify({"success": False, "message": "Username exists"}), 409
-
-    new_user = User(username=username, password=generate_password_hash(password), is_admin=False)
-    db.session.add(new_user)
-    db.session.commit()
-    return jsonify({"success": True, "message": "Account created!"}), 201
-
-
-@app.route('/api/users/<int:user_id>/toggle-admin', methods=['POST'])
-@login_required
-@admin_required
-def toggle_admin(user_id):
-    user = User.query.get(user_id)
-    if not user:
-        return jsonify({"success": False, "message": "User not found"}), 404
-    user.is_admin = not user.is_admin
-    db.session.commit()
-    return jsonify({"success": True, "user": {"id": user.id, "is_admin": user.is_admin}}), 200
-
-
-@app.route('/api/users/<int:user_id>', methods=['DELETE'])
-@login_required
-@admin_required
-def delete_user(user_id):
-    if user_id == current_user.id:
-        return jsonify({"success": False, "message": "Cannot delete yourself"}), 400
-    user = User.query.get(user_id)
-    if not user:
-        return jsonify({"success": False, "message": "User not found"}), 404
-    db.session.delete(user)
-    db.session.commit()
-    return jsonify({"success": True, "message": "User deleted"}), 200
-
-from datetime import datetime
-
-class DamageLog(db.Model):
-    __tablename__ = 'damage_logs'
-    id             = db.Column(db.Integer, primary_key=True)
-    
-    timestamp      = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
-    trailer_number = db.Column(db.String(50), nullable=True)
-    damaged        = db.Column(db.Boolean, default=False, nullable=False)
-    damage_type    = db.Column(db.String(100), nullable=True)
-    confidence     = db.Column(db.Float, nullable=True)
-    image_filename = db.Column(db.String(200), nullable=True)
-    bbox_x         = db.Column(db.Float, nullable=True)
-    bbox_y         = db.Column(db.Float, nullable=True)
-    bbox_width     = db.Column(db.Float, nullable=True)
-    bbox_height    = db.Column(db.Float, nullable=True)
-    uploaded_by    = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=True)
-
-@app.route('/api/damage-logs', methods=['GET'])
-@login_required
-def get_damage_logs():
-    logs = DamageLog.query.order_by(DamageLog.timestamp.desc()).all()
-    return jsonify({"logs": [{
-        "id":             l.id,
-        "timestamp":      l.timestamp.isoformat(),
-        "trailer_number": l.trailer_number,
-        "damaged":        l.damaged,
-        "damage_type":    l.damage_type,
-        "confidence":     l.confidence,
-        "image_filename": l.image_filename,
-        "uploaded_by":    l.uploaded_by,
-    } for l in logs]}), 200
-
-# Inside analyze_image_route, after result = analyze_uploaded_image(filepath)
-# for pred in result.get("damage_predictions", []):
-#     log = DamageLog(
-#         trailer_number = result.get("license_predictions", [{}])[0].get("class_name") if result.get("license_predictions") else None,
-#         damaged        = result["damage_detected"],
-#         damage_type    = pred.get("class_name"),
-#         confidence     = pred.get("confidence"),
-#         image_filename = unique_filename,
-#         bbox_x         = pred.get("x"),
-#         bbox_y         = pred.get("y"),
-#         bbox_width     = pred.get("width"),
-#         bbox_height    = pred.get("height"),
-#         uploaded_by    = current_user.id,
-#     )
-#     db.session.add(log)
-# db.session.commit()
-
-@app.route('/uploads/<filename>')
-@login_required
-def uploaded_file(filename):
-    return send_from_directory(app.config['UPLOAD_FOLDER'], filename)
-
+# -------- INIT --------
 if __name__ == "__main__":
     with app.app_context():
         db.create_all()
-        
-        # --- ADD THE TEST HERE ---
-        print("Checking AI connection...")
-        try:
-            get_damage_model() # This triggers the logic you wrote above
-            print("✅ Success! The API key is valid and the model is reachable.")
-        except Exception as e:
-            print(f"❌ Connection failed: {e}")
-        # -------------------------
 
-    app.run(debug=False, threaded=True)
+        if User.query.count() == 0:
+            db.session.add(User(
+                username="admin",
+                password=generate_password_hash("admin123"),
+                is_admin=True
+            ))
+            db.session.commit()
+
+    app.run(debug=True)
