@@ -662,4 +662,4 @@ if __name__ == "__main__":
             print(f"❌ Connection failed: {e}")
         # -------------------------
 
-    app.run(debug=True, threaded=True)
+    app.run(debug=False, threaded=True)

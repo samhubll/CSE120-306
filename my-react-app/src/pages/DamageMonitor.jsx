@@ -159,7 +159,7 @@ export default function DamageMonitor({ darkMode }) {
 
         /* Upload Box Style Fix */
         .upload-zone { 
-          border: 2px dashed ${colors.grid}; border-radius: 12px; padding: 40px 20px; text-align: center; cursor: pointer; transition: 0.3s; background: ${colors.pageBg}50;
+          border: 2px dashed ${colors.grid}; border-radius: 12px; padding: 10px; margin-bottom: 7px; text-align: center; cursor: pointer; transition: 0.3s; background: ${colors.pageBg}50;
         }
         .upload-zone:hover { border-color: ${colors.accent}; background: ${colors.accent}05; }
 

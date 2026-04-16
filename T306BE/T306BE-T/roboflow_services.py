@@ -24,7 +24,8 @@ logging.getLogger("inference").setLevel(logging.ERROR)
 load_dotenv()
 
 # --- Config ---
-DAMAGE_MODEL_ID = "trailer-damage-cf1wf/4"
+# DAMAGE_MODEL_ID = "trailer-damage-cf1wf/4"
+DAMAGE_MODEL_ID = "trailer-damage-detection/1" # New model with higher F1 score
 LICENSE_MODEL_ID = "trailer-l9vad-7qr6p/2"
 ROBOFLOW_API_KEY = os.getenv("ROBOFLOW_API_KEY") # put your Roboflow API key in a .env file or set it as an environment variable
 
@@ -283,14 +284,30 @@ def process_frame_logic(frame):
     license_model = get_license_model()
     reader = get_reader()
 
+    # Define the classes that should trigger a "Damage" status
+    # Includes your "lazy naming" numeric classes as requested
+    DAMAGE_TYPES = [
+        "0", "1", "2", "bonnet-dent", "damage", "dent", 
+        "doorouter-dent", "doorouter-scratch", "fender-dent", "front-bumper-dent", 
+        "front-bumper-scratch", "Front-Windscreen-Damage", "Headlight-Damage", 
+        "hole", "Major-Rear-Bumper-Dent", "medium-Bodypanel-Dent", "paint-chip", 
+        "paint-trace", "pillar-dent", "quaterpanel-dent", "rear-bumper-dent", 
+        "rear-bumper-scratch", "Rear-windscreen-Damage", "roof-dent", 
+        "RunningBoard-Dent", "Sidemirror-Damage", "Signlight-Damage", "Taillight-Damage"
+    ]
+
     dmg_res = safe_infer(damage_model, frame)
     lic_res = safe_infer(license_model, frame)
 
     dmg_res["predictions"] = sanitize_predictions(dmg_res.get("predictions", []), "damage")
     lic_res["predictions"] = sanitize_predictions(lic_res.get("predictions", []), "license")
 
+    # Filter damage detections by confidence AND allowed class names
     dmg_dets = sv.Detections.from_inference(dmg_res)
-    dmg_dets = dmg_dets[dmg_dets.confidence > CONFIDENCE_THRESHOLD]
+    if len(dmg_dets) > 0:
+        # Create a mask to only keep detections found in our DAMAGE_TYPES list
+        mask = np.array([str(name) in DAMAGE_TYPES for name in dmg_dets.data.get('class_name', [])])
+        dmg_dets = dmg_dets[mask & (dmg_dets.confidence > CONFIDENCE_THRESHOLD)]
 
     lic_dets = sv.Detections.from_inference(lic_res)
     lic_dets = lic_dets[lic_dets.confidence > CONFIDENCE_THRESHOLD]
@@ -301,13 +318,14 @@ def process_frame_logic(frame):
     ocr_license_plates = []
     ocr_trailer_numbers = []
 
+    # Draw Damage Detections
     if len(dmg_dets) > 0:
         if dmg_dets.class_id is None or dmg_dets.class_id.dtype == object:
             dmg_dets.class_id = np.zeros(len(dmg_dets), dtype=int)
-
         annotated_frame = box_annotator.annotate(scene=annotated_frame, detections=dmg_dets)
         annotated_frame = label_annotator.annotate(scene=annotated_frame, detections=dmg_dets)
 
+    # Draw License Detections & OCR
     if len(lic_dets) > 0:
         if lic_dets.class_id is None or lic_dets.class_id.dtype == object:
             lic_dets.class_id = np.zeros(len(lic_dets), dtype=int)
@@ -320,41 +338,21 @@ def process_frame_logic(frame):
 
         for i in range(len(lic_dets)):
             try:
-                if i >= len(class_names):
-                    continue
-
+                if i >= len(class_names): continue
                 xyxy = np.array(lic_dets.xyxy[i]).flatten()
-                if len(xyxy) != 4:
-                    continue
+                if len(xyxy) != 4: continue
 
                 x1, y1, x2, y2 = xyxy.astype(int)
-                x1 = max(0, x1)
-                y1 = max(0, y1)
-                x2 = min(w, x2)
-                y2 = min(h, y2)
-
-                if x2 <= x1 or y2 <= y1:
-                    continue
-
-                roi = frame[y1:y2, x1:x2]
-                if roi.size == 0:
-                    continue
-
-                class_name = class_names[i]
-
-                try:
+                roi = frame[max(0, y1):min(h, y2), max(0, x1):min(w, x2)]
+                
+                if roi.size > 0:
                     ocr_text = reader.readtext(roi, detail=0)
                     text_found = " ".join(ocr_text).strip()
-
                     if text_found:
-                        if class_name == "license_plate":
+                        if class_names[i] == "license_plate":
                             ocr_license_plates.append(text_found)
-                        elif class_name == "trailer_number":
+                        elif class_names[i] == "trailer_number":
                             ocr_trailer_numbers.append(text_found)
-
-                except Exception:
-                    pass
-
             except Exception:
                 pass
 
@@ -362,15 +360,7 @@ def process_frame_logic(frame):
     status_color = (0, 0, 255) if has_damage else (0, 255, 0)
 
     cv2.rectangle(annotated_frame, (20, 20), (260, 90), status_color, -1)
-    cv2.putText(
-        annotated_frame,
-        status_text,
-        (40, 70),
-        cv2.FONT_HERSHEY_SIMPLEX,
-        1.4,
-        (255, 255, 255),
-        3
-    )
+    cv2.putText(annotated_frame, status_text, (40, 70), cv2.FONT_HERSHEY_SIMPLEX, 1.4, (255, 255, 255), 3)
 
     return annotated_frame, {
         "damage": dmg_res,
@@ -382,29 +372,43 @@ def process_frame_logic(frame):
 
 def analyze_uploaded_image(image_path):
     start = time.time()
+    
+    # Re-using the same list logic for consistency
+    DAMAGE_TYPES = [
+        "0", "1", "2", "bonnet-dent", "damage", "dent", 
+        "doorouter-dent", "doorouter-scratch", "fender-dent", "front-bumper-dent", 
+        "front-bumper-scratch", "Front-Windscreen-Damage", "Headlight-Damage", 
+        "hole", "Major-Rear-Bumper-Dent", "medium-Bodypanel-Dent", "paint-chip", 
+        "paint-trace", "pillar-dent", "quaterpanel-dent", "rear-bumper-dent", 
+        "rear-bumper-scratch", "Rear-windscreen-Damage", "roof-dent", 
+        "RunningBoard-Dent", "Sidemirror-Damage", "Signlight-Damage", "Taillight-Damage"
+    ]
 
     damage_results = get_damage_model().infer(image_path)
     license_results = get_license_model().infer(image_path)
 
-    damage_predictions = filter_predictions(
-        sanitize_predictions(extract_predictions(damage_results), "damage"),
-        CONFIDENCE_THRESHOLD
-    )
+    # Sanitize and Filter based on your NEW multi-class list
+    raw_damage_preds = sanitize_predictions(extract_predictions(damage_results), "damage")
+    damage_predictions = [
+        p for p in raw_damage_preds 
+        if str(p.get("class")) in DAMAGE_TYPES and p.get("confidence", 0) >= CONFIDENCE_THRESHOLD
+    ]
+
     license_predictions = filter_predictions(
         sanitize_predictions(extract_predictions(license_results), "license"),
         CONFIDENCE_THRESHOLD
     )
 
     processing_time = round(time.time() - start, 2)
-
-    top_damage = damage_predictions[0] if damage_predictions else None
-    top_plate = license_predictions[0] if license_predictions else None
+    top_damage = damage_predictions if damage_predictions else None
+    top_plate = license_predictions if license_predictions else None
 
     return {
         "damage_detected": len(damage_predictions) > 0,
         "damage_predictions": damage_predictions,
         "license_predictions": license_predictions,
-        "damage_type": top_damage.get("class", "None") if top_damage else "None",
+        # This will now show the specific class (e.g. '03' or 'dent')
+        "damage_type": str(top_damage.get("class", "None")) if top_damage else "None",
         "confidence": top_damage.get("confidence") if top_damage else None,
         "license_plate": top_plate.get("class", "Unknown") if top_plate else "Unknown",
         "processing_time": processing_time,
