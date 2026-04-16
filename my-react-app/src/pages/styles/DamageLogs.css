@@ -44,11 +44,13 @@
 
 .glass-card {
   padding: 20px;
-  borderRadius: 20px;
+  border-radius: 20px;
   display: flex;
   flex-direction: column;
   transition: 0.3s;
   border: 1px solid var(--border-color);
+  background-color: var(--card-bg);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
 }
 
 .log-card {
@@ -58,10 +60,14 @@
   transition: 0.3s;
   cursor: pointer;
   border: 1px solid var(--border-color);
+  background-color: var(--card-bg);
+  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.05);
+  transition: 0.3s;
 }
 
 .log-card.expanded {
-  border-color: #6366f1;
+  /* border-color: #6366f1; */
+  border-left: 4px solid #6366f1;
 }
 
 .action-btn {
