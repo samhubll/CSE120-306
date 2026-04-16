@@ -402,70 +402,136 @@ export default function DamageMonitor({ darkMode }) {
                 return "// Initialize inference to stream data...";
               })()}
             </pre>
-            <div
-              style={{
-                marginTop: "15px",
-                padding: "12px",
-                background: colors.pageBg,
-                borderRadius: "8px",
-                border: `1px solid ${colors.grid}`,
-              }}
-            >
               <div
                 style={{
                   fontSize: "9px",
                   color: colors.subText,
                   fontWeight: 800,
                 }}
+              ></div>
+              <div
+                className="metrics-panel"
+                style={{
+                  backgroundColor: "rgba(20, 26, 40, 0.8)",
+                  padding: "15px",
+                  borderRadius: "8px",
+                  color: "#e0e0e0",
+                  fontFamily: "monospace",
+                }}
               >
-                Metrics
+                <h3
+                  style={{
+                    margin: "0 0 10px 0",
+                    fontSize: "14px",
+                    color: "#4f6ef7",
+                  }}
+                >
+                  METRICS
+                </h3>
+
+                <div
+                  style={{
+                    display: "flex",
+                    gap: "10px",
+                    marginBottom: "10px",
+                    fontSize: "12px",
+                  }}
+                >
+                  <span style={{ color: "#aaa" }}>Valid Set:</span>
+                  <span style={{ color: "#fff" }}>External</span>
+                </div>
+
+                <table
+                  style={{
+                    width: "100%",
+                    borderCollapse: "collapse",
+                    textAlign: "left",
+                  }}
+                >
+                  <thead>
+                    <tr
+                      style={{
+                        borderBottom: "1px solid #333",
+                        fontSize: "11px",
+                        color: "#888",
+                      }}
+                    >
+                      <th style={{ paddingBottom: "5px" }}>Metric</th>
+                      <th style={{ paddingBottom: "5px" }}>Score</th>
+                    </tr>
+                  </thead>
+                  <tbody style={{ fontSize: "13px" }}>
+                    <tr>
+                      <td style={{ padding: "8px 0", color: "#aaa" }}>
+                        mAP@50
+                      </td>
+                      <td
+                        style={{
+                          padding: "8px 0",
+                          color: "#00ffaa",
+                          fontWeight: "bold",
+                        }}
+                      >
+                        75.2%
+                      </td>
+                    </tr>
+                    <tr>
+                      <td style={{ padding: "8px 0", color: "#aaa" }}>
+                        Precision
+                      </td>
+                      <td
+                        style={{
+                          padding: "8px 0",
+                          color: "#00ffaa",
+                          fontWeight: "bold",
+                        }}
+                      >
+                        81.0%
+                      </td>
+                    </tr>
+                    <tr>
+                      <td style={{ padding: "8px 0", color: "#aaa" }}>
+                        Recall
+                      </td>
+                      <td
+                        style={{
+                          padding: "8px 0",
+                          color: "#00ffaa",
+                          fontWeight: "bold",
+                        }}
+                      >
+                        67.9%
+                      </td>
+                    </tr>
+                    <tr>
+                      <td style={{ padding: "8px 0", color: "#aaa" }}>
+                        F1 Score
+                      </td>
+                      <td
+                        style={{
+                          padding: "8px 0",
+                          color: "#00ffaa",
+                          fontWeight: "bold",
+                        }}
+                      >
+                        73.9%
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+
+                <div
+                  style={{
+                    fontSize: "10px",
+                    marginTop: "15px",
+                    color: "#666",
+                    borderTop: "1px solid #333",
+                    paddingTop: "8px",
+                  }}
+                >
+                  ENGINE_INFO: RF-DETR Multi-Class v4.2 [28 Classes]
+                </div>
               </div>
-              <div className="metrics-panel" style={{
-    backgroundColor: 'rgba(20, 26, 40, 0.8)',
-    padding: '15px',
-    borderRadius: '8px',
-    color: '#e0e0e0',
-    fontFamily: 'monospace'
-}}>
-    <h3 style={{ margin: '0 0 10px 0', fontSize: '14px', color: '#4f6ef7' }}>METRICS</h3>
-    
-    <div style={{ display: 'flex', gap: '10px', marginBottom: '10px', fontSize: '12px' }}>
-        <span style={{ color: '#aaa' }}>Valid Set:</span>
-        <span style={{ color: '#fff' }}>External</span>
-    </div>
-
-    <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
-        <thead>
-            <tr style={{ borderBottom: '1px solid #333', fontSize: '11px', color: '#888' }}>
-                <th style={{ paddingBottom: '5px' }}>Metric</th>
-                <th style={{ paddingBottom: '5px' }}>Score</th>
-            </tr>
-        </thead>
-        <tbody style={{ fontSize: '13px' }}>
-            <tr>
-                <td style={{ padding: '8px 0', color: '#aaa' }}>mAP@50</td>
-                <td style={{ padding: '8px 0', color: '#00ffaa', fontWeight: 'bold' }}>75.2%</td>
-            </tr>
-            <tr>
-                <td style={{ padding: '8px 0', color: '#aaa' }}>Precision</td>
-                <td style={{ padding: '8px 0', color: '#00ffaa', fontWeight: 'bold' }}>81.0%</td>
-            </tr>
-            <tr>
-                <td style={{ padding: '8px 0', color: '#aaa' }}>Recall</td>
-                <td style={{ padding: '8px 0', color: '#00ffaa', fontWeight: 'bold' }}>67.9%</td>
-            </tr>
-            <tr>
-                <td style={{ padding: '8px 0', color: '#aaa' }}>F1 Score</td>
-                <td style={{ padding: '8px 0', color: '#00ffaa', fontWeight: 'bold' }}>73.9%</td>
-            </tr>
-        </tbody>
-    </table>
-
-    <div style={{ fontSize: "10px", marginTop: "15px", color: "#666", borderTop: "1px solid #333", paddingTop: "8px" }}>
-        ENGINE_INFO: RF-DETR Multi-Class v4.2 [28 Classes]
-    </div>
-</div>
-            </div>
           </div>
         </div>
       </div>
