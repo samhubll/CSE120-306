@@ -1,47 +1,12 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect} from 'react';
 import { 
   LineChart, Line, PieChart, Pie, Cell, 
   XAxis, YAxis, CartesianGrid, Tooltip, 
   Legend, ResponsiveContainer 
 } from 'recharts';
 
-// --- 1. DATA OBJECTS (Moved outside to prevent re-renders on every save) ---
-const dataByRange = {
-  Day: {
-    volume: [
-      { day: '08:00', trucks: 5 }, { day: '10:00', trucks: 12 }, 
-      { day: '12:00', trucks: 8 }, { day: '14:00', trucks: 15 },
-      { day: '16:00', trucks: 10 }, { day: '18:00', trucks: 14 }, 
-      { day: '20:00', trucks: 6 }
-    ],
-    vitals: { peak: '02:00 PM', avgDamage: '1.1s', rate: '94.2%' },
-    alerts: [{ id: 1, plate: 'CA-7729', type: 'Critical', time: '10:42 AM' }]
-  },
-  Week: {
-    volume: [
-      { day: 'Mon', trucks: 45 }, { day: 'Tue', trucks: 52 }, 
-      { day: 'Wed', trucks: 48 }, { day: 'Thu', trucks: 61 }, 
-      { day: 'Fri', trucks: 55 }, { day: 'Sat', trucks: 30 }, 
-      { day: 'Sun', trucks: 25 }
-    ],
-    vitals: { peak: 'Thursday', avgDamage: '1.2s', rate: '92.4%' },
-    alerts: [{ id: 1, plate: 'CA-7729', type: 'Critical', time: 'Mon' }, { id: 2, plate: 'TX-9910', type: 'Moderate', time: 'Wed' }]
-  },
-  Month: {
-    volume: [{ day: 'Week 1', trucks: 220 }, { day: 'Week 2', trucks: 190 }, { day: 'Week 3', trucks: 310 }, { day: 'Week 4', trucks: 250 }],
-    vitals: { peak: 'Week 3', avgDamage: '1.4s', rate: '89.1%' },
-    alerts: [{ id: 1, plate: 'NY-1234', type: 'Critical', time: 'Oct 12' }]
-  }
-};
-
-const damageStatusData = [
-  { name: 'Clean', value: 75 },
-  { name: 'Scratches', value: 15 },
-  { name: 'Dents/Major', value: 10 },
-];
 
 const STATUS_COLORS = ['#10b981', '#f59e0b', '#ef4444'];
-
 // --- 2. HELPER COMPONENTS (Named functions at the top level for better HMR) ---
 function VitalsCard({ title, value, color, border, colors }) {
   return (
@@ -66,14 +31,47 @@ const CHART_CARD_STYLE = {
 
 // --- 3. MAIN COMPONENT ---
 export default function DamageAnalytics({ user, darkMode }) {
+  const [analytics, setAnalytics] = useState(null);
+  const [loading, setLoading] = useState(true);
   const [timeRange, setTimeRange] = useState('Week');
 
-  // If you are testing HMR, you can temporarily comment this out if user isn't loading yet
+  useEffect(() => {
+    const fetchAnalytics = async () => {
+      setLoading(true);
+
+      try {
+        const res = await fetch(
+          `/api/analytics/damage?range=${timeRange.toLowerCase()}`,
+          {
+            credentials: 'include',
+          }
+        );
+
+        const data = await res.json();
+        setAnalytics(data);
+      } catch (err) {
+        console.error("Failed to load analytics:", err);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchAnalytics();
+  }, [timeRange]);
+
   if (!user?.is_admin) {
     return (
-      <div style={{ padding: '40px', textAlign: 'center', color: darkMode ? '#fff' : '#000' }}>
+      <div style={{ padding: '40px', textAlign: 'center' }}>
         <h2>Access Denied</h2>
         <p>Please log in as an admin to view Damage Intelligence analytics.</p>
+      </div>
+    );
+  }
+
+  if (loading || !analytics) {
+    return (
+      <div style={{ padding: '40px', textAlign: 'center' }}>
+        <h2>Loading analytics...</h2>
       </div>
     );
   }
@@ -86,8 +84,6 @@ export default function DamageAnalytics({ user, darkMode }) {
     tooltipBg: darkMode ? '#0f172a' : '#ffffff',
     accent: '#6366f1'
   };
-
-  const currentData = dataByRange[timeRange];
 
   return (
     <div className="analytics-page" style={{ 
@@ -130,9 +126,25 @@ export default function DamageAnalytics({ user, darkMode }) {
 
       {/* VITALS BAR */}
       <div style={{ display: 'flex', gap: '20px', marginBottom: '30px' }}>
-        <VitalsCard title="PEAK INCIDENT TIME" value={currentData.vitals.peak} color={colors.text} colors={colors} />
-        <VitalsCard title="AVG DETECTION TIME" value={currentData.vitals.avgDamage} color={colors.accent} border="#6366f1" colors={colors} />
-        <VitalsCard title="DETECTION ACCURACY" value={currentData.vitals.rate} color="#f59e0b" border="#f59e0b" colors={colors} />
+        <VitalsCard 
+          title="PEAK INCIDENT TIME" 
+          value={analytics.vitals?.peak} 
+          color={colors.text} 
+          colors={colors} />
+        <VitalsCard 
+          title="AVG DETECTION TIME" 
+          // value={analytics.vitals.avgDamage} 
+          value={analytics.vitals?.avg_detection_time + 's'}
+          color={colors.accent} 
+          border="#6366f1" 
+          colors={colors} />
+        <VitalsCard 
+          title="DETECTION ACCURACY" 
+          // value={analytics.vitals.rate} 
+          value={analytics.vitals?.accuracy + '%'}
+          color="#f59e0b" 
+          border="#f59e0b" 
+          colors={colors} />
       </div>
 
       {/* MAIN CHARTS GRID */}
@@ -144,7 +156,7 @@ export default function DamageAnalytics({ user, darkMode }) {
           <p style={{ color: colors.subText, fontSize: '0.85rem', marginBottom: '25px' }}>Total damage events detected by AI</p>
           <div style={{ width: '100%', height: 300 }}> {/* Added explicit wrapper for Recharts */}
             <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={currentData.volume}>
+              <LineChart data={analytics.volume}>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={colors.grid} />
                 <XAxis dataKey="day" stroke={colors.subText} tick={{fill: colors.subText, fontSize: 12}} axisLine={false} />
                 <YAxis stroke={colors.subText} tick={{fill: colors.subText, fontSize: 12}} axisLine={false} />
@@ -161,8 +173,11 @@ export default function DamageAnalytics({ user, darkMode }) {
           <div style={{ width: '100%', height: 200 }}>
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
-                <Pie data={damageStatusData} innerRadius={50} outerRadius={70} paddingAngle={8} dataKey="value" stroke="none">
-                  {damageStatusData.map((_, index) => <Cell key={index} fill={STATUS_COLORS[index]} />)}
+                <Pie data={analytics.breakdown} innerRadius={50} outerRadius={70} paddingAngle={8} dataKey="value" stroke="none">
+                  {analytics.breakdown.map((_, index) => (
+                    // <Cell key={index} fill={STATUS_COLORS[index]} />
+                    <Cell key={index} fill={STATUS_COLORS[index % STATUS_COLORS.length]} />
+                ))}
                 </Pie>
                 <Tooltip />
                 <Legend verticalAlign="middle" align="right" layout="vertical" wrapperStyle={{ color: colors.text }} />
@@ -173,7 +188,7 @@ export default function DamageAnalytics({ user, darkMode }) {
           {/* LOG LIST */}
           <div style={{ marginTop: '20px', borderTop: `1px solid ${colors.grid}`, paddingTop: '15px' }}>
             <span style={{ fontSize: '0.75rem', fontWeight: 'bold', color: colors.subText, letterSpacing: '1px' }}>LATEST INCIDENT LOGS</span>
-            {currentData.alerts.map(alert => (
+            {analytics.alerts.map(alert => (
               <div key={alert.id} style={{ 
                 display: 'flex', justifyContent: 'space-between', padding: '12px 0', 
                 borderBottom: `1px solid ${colors.grid}`, fontSize: '0.85rem' 

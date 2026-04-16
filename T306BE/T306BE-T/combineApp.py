@@ -645,6 +645,77 @@ def get_damage_logs():
 def uploaded_file(filename):
     return send_from_directory(app.config['UPLOAD_FOLDER'], filename)
 
+from sqlalchemy import func
+from datetime import datetime, timedelta
+
+@app.route('/api/analytics/damage', methods=['GET'])
+@login_required
+def damage_analytics():
+    range_type = request.args.get('range', 'week')
+
+    now = datetime.utcnow()
+
+    if range_type == 'day':
+        start = now - timedelta(days=1)
+        group_format = func.to_char(DamageLog.timestamp, 'HH24:00')
+    elif range_type == 'week':
+        start = now - timedelta(days=7)
+        group_format = func.to_char(DamageLog.timestamp, 'Dy')
+    else:
+        start = now - timedelta(days=30)
+        group_format = func.to_char(DamageLog.timestamp, 'IW')
+
+    logs = DamageLog.query.filter(DamageLog.timestamp >= start)
+
+    # ---- VOLUME ----
+    volume = db.session.query(
+        group_format.label("label"),
+        func.count(DamageLog.id)
+    ).filter(DamageLog.timestamp >= start)\
+     .group_by(group_format).all()
+
+    volume_data = [
+        {"day": v.label, "trucks": v[1]} for v in volume
+    ]
+
+    # ---- ALERTS ----
+    alerts = logs.filter(DamageLog.damaged == True)\
+        .order_by(DamageLog.timestamp.desc())\
+        .limit(10).all()
+
+    alerts_data = [{
+        "id": a.id,
+        "plate": a.trailer_number,
+        "type": "Critical" if a.confidence and a.confidence > 0.8 else "Moderate",
+        "time": a.timestamp.strftime("%I:%M %p")
+    } for a in alerts]
+
+    # ---- BREAKDOWN ----
+    breakdown = db.session.query(
+        DamageLog.damage_type,
+        func.count(DamageLog.id)
+    ).group_by(DamageLog.damage_type).all()
+
+    total = sum(b[1] for b in breakdown) or 1
+
+    breakdown_data = [
+        {"name": b[0] or "Unknown", "value": round((b[1] / total) * 100)}
+        for b in breakdown
+    ]
+
+    vitals = {
+        "peak": "2 PM",
+        "avg_detection_time": 1.2,
+        "accuracy": 0.93
+    }
+
+    return jsonify({
+        "volume": volume_data,
+        "alerts": alerts_data,
+        "breakdown": breakdown_data,
+        "vitals": vitals
+    })
+
 if __name__ == "__main__":
     with app.app_context():
         db.create_all()
