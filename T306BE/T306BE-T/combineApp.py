@@ -114,39 +114,60 @@ def get_license_model():
 # -------- DRAW BOXES --------
 def draw_boxes(image_path, predictions, output_path):
     img = cv2.imread(image_path)
+    if img is None:
+        return
+    
+    height, width, _ = img.shape
 
     for pred in predictions:
         if not all(k in pred for k in ["x", "y", "width", "height"]):
             continue
 
-        x = int(pred["x"])
-        y = int(pred["y"])
-        w = int(pred["width"])
-        h = int(pred["height"])
+        # Coordinates
+        x, y = int(pred["x"]), int(pred["y"])
+        w, h = int(pred["width"]), int(pred["height"])
 
-        x1 = int(x - w / 2)
-        y1 = int(y - h / 2)
-        x2 = int(x + w / 2)
-        y2 = int(y + h / 2)
+        x1 = max(0, int(x - w / 2))
+        y1 = max(0, int(y - h / 2))
+        x2 = min(width, int(x + w / 2))
+        y2 = min(height, int(y + h / 2))
 
-        # BOX
-        cv2.rectangle(img, (x1, y1), (x2, y2), (0, 0, 255), 2)
+        # 1. THINNER BORDER: Changed thickness from 3 to 1 or 2
+        cv2.rectangle(img, (x1, y1), (x2, y2), (0, 0, 255), 1)
 
-        # LABEL BACKGROUND
-        label = "DAMAGE"
-        (tw, th), _ = cv2.getTextSize(label, cv2.FONT_HERSHEY_SIMPLEX, 0.6, 2)
+        # 2. FORMAT PERCENTAGE: Extract confidence if it exists
+        conf = pred.get("confidence", 0)
+        label = f"{int(conf * 100)}%" if conf > 0 else "DAMAGE"
 
-        cv2.rectangle(img, (x1, y1 - th - 8), (x1 + tw + 6, y1), (0, 0, 255), -1)
+        # 3. CLEANER TEXT: Use smaller fontScale and thickness=1 for high resolution
+        font = cv2.FONT_HERSHEY_SIMPLEX
+        font_scale = 0.5  # Smaller is usually cleaner
+        font_thickness = 1
+        
+        (tw, th), baseline = cv2.getTextSize(label, font, font_scale, font_thickness)
 
-        # LABEL TEXT
+        # Label background position (Top-aligned)
+        label_y1 = y1 if y1 - th - 10 < 0 else y1 - 5
+        
+        # Draw background for text
+        cv2.rectangle(
+            img,
+            (x1, label_y1 - th - 5),
+            (x1 + tw + 4, label_y1),
+            (0, 0, 255),
+            -1
+        )
+
+        # Draw text
         cv2.putText(
             img,
             label,
-            (x1 + 3, y1 - 5),
-            cv2.FONT_HERSHEY_SIMPLEX,
-            0.6,
+            (x1 + 2, label_y1 - 4),
+            font,
+            font_scale,
             (255, 255, 255),
-            2
+            font_thickness,
+            lineType=cv2.LINE_AA # Anti-aliased for better resolution
         )
 
     cv2.imwrite(output_path, img)

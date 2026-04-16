@@ -217,7 +217,7 @@ export default function DamageMonitor({ darkMode }) {
         .mode-btn.active { background: ${colors.cardBg}; color: ${colors.accent}; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
 
         .upload-zone { 
-          border: 2px dashed ${colors.grid}; border-radius: 12px; padding: 20px; margin-bottom: 7px; text-align: center; cursor: pointer; transition: 0.3s; background: ${colors.pageBg}50;
+          border: 2px dashed ${colors.grid}; border-radius: 12px; padding: 20px; margin-bottom: 7px; text-align: center; cursor: pointer; transition: 0.3s; background: ${colors.pageBg}50; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center;
         }
         .upload-zone:hover { border-color: ${colors.accent}; background: ${colors.accent}05; }
 
@@ -230,7 +230,7 @@ export default function DamageMonitor({ darkMode }) {
         }
 
         .run-btn {
-          width: 100%; background: ${colors.accent}; color: white; border: none; padding: 16px; border-radius: 10px; font-weight: 800; cursor: pointer; margin-top: auto; transition: 0.2s;
+          width: 100%; background: ${colors.accent}; color: white; border: none; padding: 16px; border-radius: 10px; font-weight: 800; cursor: pointer; margin-top: 1vh; transition: 0.2s;
         }
         .run-btn:hover { filter: brightness(1.1); }
         .run-btn:disabled { opacity: 0.4; cursor: not-allowed; }
@@ -418,11 +418,53 @@ export default function DamageMonitor({ darkMode }) {
                   fontWeight: 800,
                 }}
               >
-                ENGINE_INFO
+                Metrics
               </div>
-              <div style={{ fontSize: "11px", marginTop: "4px" }}>
-                RF-DETR Multi-Class v4.2 [28 Classes]
-              </div>
+              <div className="metrics-panel" style={{
+    backgroundColor: 'rgba(20, 26, 40, 0.8)',
+    padding: '15px',
+    borderRadius: '8px',
+    color: '#e0e0e0',
+    fontFamily: 'monospace'
+}}>
+    <h3 style={{ margin: '0 0 10px 0', fontSize: '14px', color: '#4f6ef7' }}>METRICS</h3>
+    
+    <div style={{ display: 'flex', gap: '10px', marginBottom: '10px', fontSize: '12px' }}>
+        <span style={{ color: '#aaa' }}>Valid Set:</span>
+        <span style={{ color: '#fff' }}>External</span>
+    </div>
+
+    <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
+        <thead>
+            <tr style={{ borderBottom: '1px solid #333', fontSize: '11px', color: '#888' }}>
+                <th style={{ paddingBottom: '5px' }}>Metric</th>
+                <th style={{ paddingBottom: '5px' }}>Score</th>
+            </tr>
+        </thead>
+        <tbody style={{ fontSize: '13px' }}>
+            <tr>
+                <td style={{ padding: '8px 0', color: '#aaa' }}>mAP@50</td>
+                <td style={{ padding: '8px 0', color: '#00ffaa', fontWeight: 'bold' }}>75.2%</td>
+            </tr>
+            <tr>
+                <td style={{ padding: '8px 0', color: '#aaa' }}>Precision</td>
+                <td style={{ padding: '8px 0', color: '#00ffaa', fontWeight: 'bold' }}>81.0%</td>
+            </tr>
+            <tr>
+                <td style={{ padding: '8px 0', color: '#aaa' }}>Recall</td>
+                <td style={{ padding: '8px 0', color: '#00ffaa', fontWeight: 'bold' }}>67.9%</td>
+            </tr>
+            <tr>
+                <td style={{ padding: '8px 0', color: '#aaa' }}>F1 Score</td>
+                <td style={{ padding: '8px 0', color: '#00ffaa', fontWeight: 'bold' }}>73.9%</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <div style={{ fontSize: "10px", marginTop: "15px", color: "#666", borderTop: "1px solid #333", paddingTop: "8px" }}>
+        ENGINE_INFO: RF-DETR Multi-Class v4.2 [28 Classes]
+    </div>
+</div>
             </div>
           </div>
         </div>
