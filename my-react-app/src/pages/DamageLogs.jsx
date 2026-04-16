@@ -3,14 +3,21 @@ import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell 
 } from 'recharts';
 import './styles/DamageLogs.css';
+import DatePicker from "react-datepicker";
+import "react-datepicker/dist/react-datepicker.css";
 
 export default function DamageLogPage({ darkMode }) {
   const [logs, setLogs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [expandedId, setExpandedId] = useState(null);
-  const [severityFilter, setSeverityFilter] = useState('All');
+  const [severityFilter, setSeverityFilter] = useState("All");
   const [reportModalLog, setReportModalLog] = useState(null);
+  const [showAddModal, setShowAddModal] = useState(false);
+
+  // Date Filter States
+  const [startDate, setStartDate] = useState(null);
+  const [endDate, setEndDate] = useState(null);
 
   useEffect(() => {
     fetch('api/damage-logs', { credentials: 'include'})
@@ -52,6 +59,32 @@ export default function DamageLogPage({ darkMode }) {
       if (severityFilter === 'No Damage') return !log.damaged;
       // return log.type === severityFilter;
       return true;
+    
+      
+//       const priority = { Critical: 1, Moderate: 2, Minor: 3 };
+
+  //     return logs
+  //       .filter((log) => {
+  //         // 1. Severity/Archive Filter
+  //         const matchesSeverity =
+  //           severityFilter === "All" || log.type === severityFilter;
+  //         if (severityFilter === "Archived") {
+  //           if (!log.isArchived) return false;
+  //         } else {
+  //           if (log.isArchived) return false;
+  //           if (!matchesSeverity) return false;
+  //         }
+
+  //         // 2. Date Period Filter
+  //         const logDate = new Date(log.date);
+  //         const matchesDate =
+  //           (!startDate || logDate >= startDate) &&
+  //           (!endDate || logDate <= endDate);
+
+  //         return matchesDate;
+  //       })
+  //       .sort((a, b) => priority[a.type] - priority[b.type]);
+  //   }, [logs, severityFilter, startDate, endDate]);
     });
   }, [logs, severityFilter]);
 
@@ -60,9 +93,11 @@ export default function DamageLogPage({ darkMode }) {
 
   const handleArchive = (e, id) => {
     e.stopPropagation();
-    setLogs(current => current.map(log => 
-      log.id === id ? { ...log, isArchived: !log.isArchived } : log
-    ));
+    setLogs((current) =>
+      current.map((log) =>
+        log.id === id ? { ...log, isArchived: !log.isArchived } : log,
+      ),
+    );
     if (expandedId === id) setExpandedId(null);
   };
 
