@@ -59,7 +59,7 @@ jobs_lock = threading.Lock()
 # -------- Roboflow / AI config --------
 DAMAGE_MODEL_ID = "trailer-damage-cf1wf/4"
 LICENSE_MODEL_ID = "trailer-l9vad-7qr6p/2"
-ROBOFLOW_API_KEY = "your_api_key" #change this to your api key
+ROBOFLOW_API_KEY = "REDACTED_ROBOFLOW_KEY" #change this to your api key
 CONFIDENCE_THRESHOLD = 0.40
 
 damage_model = None
@@ -645,14 +645,14 @@ def get_damage_logs():
 def uploaded_file(filename):
     return send_from_directory(app.config['UPLOAD_FOLDER'], filename)
 
-from sqlalchemy import func
+from sqlalchemy import func, select
 from datetime import datetime, timedelta
+from sqlalchemy.orm import aliased
 
 @app.route('/api/analytics/damage', methods=['GET'])
 @login_required
 def damage_analytics():
     range_type = request.args.get('range', 'week')
-
     now = datetime.utcnow()
 
     if range_type == 'day':
@@ -679,7 +679,8 @@ def damage_analytics():
     ]
 
     # ---- ALERTS ----
-    alerts = logs.filter(DamageLog.damaged == True)\
+    alerts = DamageLog.query\
+        .filter(DamageLog.timestamp >= start, DamageLog.damaged == True)\
         .order_by(DamageLog.timestamp.desc())\
         .limit(10).all()
 
@@ -691,22 +692,55 @@ def damage_analytics():
     } for a in alerts]
 
     # ---- BREAKDOWN ----
-    breakdown = db.session.query(
+    breakdown_raw = db.session.query(
         DamageLog.damage_type,
-        func.count(DamageLog.id)
+        func.count(DamageLog.timestamp >= start)\
     ).group_by(DamageLog.damage_type).all()
 
-    total = sum(b[1] for b in breakdown) or 1
-
+    total = sum(b[1] for b in breakdown_raw) or 1
     breakdown_data = [
         {"name": b[0] or "Unknown", "value": round((b[1] / total) * 100)}
-        for b in breakdown
+        for b in breakdown_raw
     ]
 
+    peak_hour_row = db.session.query(
+        func.to_char(DamageLog.timestamp, 'HH12 AM').label("hour"),
+        func.count(DamageLog.id).label("cnt")
+    ).filter(DamageLog.timestamp >= start)\
+    .group_by(func.to_char(DamageLog.timestamp, 'HH12 AM'))\
+    .order_by(func.count(DamageLog.id).desc())\
+    .first()
+
+    peak = peak_hour_row.hour.strip() if peak_hour_row else "N/A"
+
+    LogA = aliased(DamageLog, name="log_a")
+    LogB = aliased(DamageLog, name="log_b")
+
+    detection_times = db.session.query(
+        func.avg(
+            func.extract('epoch', LogB.timestamp) - func.extract('epoch', LogA.timestamp)
+        )
+    ).select_from(LogA)\
+    .join(LogB, (LogA.trailer_number == LogB.trailer_number) & (LogB.timestamp > LogA.timestamp))\
+    .filter(
+        LogA.timestamp >= start,
+        LogB.timestamp >= start
+    ).scalar()
+
+    avg_detection_time = round(detection_times, 1) if detection_times else 0.0
+
+    total_logs = DamageLog.query.filter(DamageLog.timestamp >= start).count()
+    confident_logs = DamageLog.query.filter(
+        DamageLog.timestamp >= start,
+        DamageLog.confidence >= 0.5
+    ).count()
+
+    accuracy = round((confident_logs / total_logs * 100), 1) if total_logs else 0.0
+
     vitals = {
-        "peak": "2 PM",
-        "avg_detection_time": 1.2,
-        "accuracy": 0.93
+        "peak": peak,
+        "avg_detection_time": avg_detection_time,
+        "accuracy": accuracy
     }
 
     return jsonify({
