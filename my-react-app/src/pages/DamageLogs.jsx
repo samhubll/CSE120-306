@@ -167,7 +167,7 @@ export default function DamageLogPage({ darkMode }) {
         </div>
 
         <div className="filter-header">
-          <h3>{severityFilter === 'Archived' ? 'Archived Records' : 'Chronological Feed'}</h3>
+          {/* <h3>{severityFilter === 'Archived' ? 'Archived Records' : 'Chronological Feed'}</h3> */}
 
           <div className="date-range-group">
             <span className="filter-label">TIME PERIOD:</span>
@@ -177,7 +177,7 @@ export default function DamageLogPage({ darkMode }) {
               value={startDate}
               onChange={e => setStartDate(e.target.value)}
             />
-            <span className="filter-input date">to</span>
+            <span className="">to</span>
             <input
               type="date"
               className="filter-input date"

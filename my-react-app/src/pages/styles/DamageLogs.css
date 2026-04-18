@@ -151,13 +151,15 @@
 
 .filter-label{
     margin: 10px;
+    color: #6366f1;
+    font-weight: bold;
 }
 
 .filter-input{
     width: fit-content;
     height: fit-content;
     font-size: 14px;
-    margin-left: 10px;
+    margin: 0px 10px 0px 10px;
     padding: 10px;
     border-radius: 15px;
     background-color: var(--card-bg);
