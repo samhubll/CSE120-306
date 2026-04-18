@@ -3,8 +3,6 @@ import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell 
 } from 'recharts';
 import './styles/DamageLogs.css';
-import DatePicker from "react-datepicker";
-import "react-datepicker/dist/react-datepicker.css";
 
 export default function DamageLogPage({ darkMode }) {
   const [logs, setLogs] = useState([]);
@@ -14,10 +12,8 @@ export default function DamageLogPage({ darkMode }) {
   const [severityFilter, setSeverityFilter] = useState("All");
   const [reportModalLog, setReportModalLog] = useState(null);
   const [showAddModal, setShowAddModal] = useState(false);
-
-  // Date Filter States
-  const [startDate, setStartDate] = useState(null);
-  const [endDate, setEndDate] = useState(null);
+  const [startDate, setStartDate] = useState('');
+  const [endDate, setEndDate] = useState('');
 
   useEffect(() => {
     fetch('api/damage-logs', { credentials: 'include'})
@@ -51,42 +47,31 @@ export default function DamageLogPage({ darkMode }) {
   }, [logs]);
 
   const filteredLogs = useMemo(() => {
-    return logs.filter(log => {
-      if (severityFilter === 'Archived') return log.isArchived;
-      if (log.isArchived) return false; 
-      if (severityFilter === 'All') return true;
-      if (severityFilter === 'Damaged') return log.damaged;
-      if (severityFilter === 'No Damage') return !log.damaged;
-      // return log.type === severityFilter;
-      return true;
-    
-      
-//       const priority = { Critical: 1, Moderate: 2, Minor: 3 };
+    const priority = { Critical: 1, Moderate: 2, Minor: 3 };
 
-  //     return logs
-  //       .filter((log) => {
-  //         // 1. Severity/Archive Filter
-  //         const matchesSeverity =
-  //           severityFilter === "All" || log.type === severityFilter;
-  //         if (severityFilter === "Archived") {
-  //           if (!log.isArchived) return false;
-  //         } else {
-  //           if (log.isArchived) return false;
-  //           if (!matchesSeverity) return false;
-  //         }
+    return logs
+      .filter(log => {
+        if (severityFilter === 'Archived') return log.isArchived;
+        if (log.isArchived) return false; 
 
-  //         // 2. Date Period Filter
-  //         const logDate = new Date(log.date);
-  //         const matchesDate =
-  //           (!startDate || logDate >= startDate) &&
-  //           (!endDate || logDate <= endDate);
+        // if (severityFilter === 'All') return true;
+        if (severityFilter === 'Damaged') return log.damaged;
+        if (severityFilter === 'No Damage') return !log.damaged;
 
-  //         return matchesDate;
-  //       })
-  //       .sort((a, b) => priority[a.type] - priority[b.type]);
-  //   }, [logs, severityFilter, startDate, endDate]);
-    });
-  }, [logs, severityFilter]);
+        if (startDate || endDate){
+          const logDate = new Date(log.timestamp);
+          if (startDate && logDate < new Date(startDate)) return false;
+          // if (endDate && logDate > endDate) return false;
+          if (endDate) {
+            const endOfDay = new Date(endDate);
+            endOfDay.setHours(23, 59, 59, 999);
+            if (logDate > endOfDay) return false;
+          }
+        }
+        return true;
+    })
+    .sort((a, b) => (priority[a.type] ?? 99) - (priority[b.type] ?? 99));
+  }, [logs, severityFilter, startDate, endDate]);
 
   const criticalCount = logs.filter(l => l.damaged && !l.isArchived).length;
   const toggleExpand = (id) => setExpandedId(expandedId === id ? null : id);
@@ -101,13 +86,43 @@ export default function DamageLogPage({ darkMode }) {
     if (expandedId === id) setExpandedId(null);
   };
 
-  // const formatTimeStamp = (ts) => {
-  //   const d = new Date(ts);
-  //   return {
-  //     date: d.toLocaleDateString(),
-  //     time: d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit'}),
-  //   };
-  // };
+  //manual record
+  const handleAddSubmit = async (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+
+      //match existing db schema
+      const payload = {
+        trailer_number: fd.get('trailer_number'),
+        damage_type:    fd.get('damage_type'),
+        damaged:        fd.get('damaged') === 'true',
+        confidence:     parseFloat(fd.get('confidence')) || 1.0,
+        // uploaded_by:    fd.get('uploaded_by') || 'manual',
+      };
+
+      try {
+        const res = await fetch('/api/damage-logs', {
+          method:      'POST',
+          credentials: 'include',
+          headers:     { 'Content-Type': 'application/json' },
+          body:        JSON.stringify(payload),
+        });
+
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          alert(err.message || `Server error: ${res.status}`);
+          return;
+        }
+
+        const created = await res.json();
+        setLogs(cur => [created, ...cur]);
+        setShowAddModal(false);
+      } catch (err) {
+        alert('Could not connect to server. Record was not saved.');
+        console.error(err);
+      }
+      // setShowAddModal(false);
+    };
 
   if (loading) return <div style={{ padding: 40, color: colors.text }}>Loading damage logs...</div>;
   if (error)   return <div style={{ padding: 40, color: '#ef4444' }}>{error}</div>;
@@ -119,8 +134,13 @@ export default function DamageLogPage({ darkMode }) {
       
       <div className="header-area">
         <div className="title-section">
-          <h1>Damage Evidence Log</h1>
-          <p className="subtext">Visual record of all structural anomalies detected</p>
+          <div>
+            <h1>Damage Evidence Log</h1>
+            <p className="subtext">Visual record of all structural anomalies detected</p>
+          </div>
+          <button className="action-btn manual-record" onClick={() => setShowAddModal(true)}>
+            + Add Manual Record
+          </button>
         </div>
 
         <div className="analytics-grid">
@@ -148,12 +168,35 @@ export default function DamageLogPage({ darkMode }) {
 
         <div className="filter-header">
           <h3>{severityFilter === 'Archived' ? 'Archived Records' : 'Chronological Feed'}</h3>
-          <select className= "filter-bar" value={severityFilter} onChange={(e) => setSeverityFilter(e.target.value)}>
-            <option value="All">All</option>
-            <option value="Damaged">Damaged</option>
-            <option value="No Damage">No Damage</option>
-            <option value="Archived">Archived</option>
+
+          <div className="date-range-group">
+            <span className="filter-label">TIME PERIOD:</span>
+            <input
+              type="date"
+              className="filter-input date"
+              value={startDate}
+              onChange={e => setStartDate(e.target.value)}
+            />
+            <span className="filter-input date">to</span>
+            <input
+              type="date"
+              className="filter-input date"
+              value={endDate}
+              min={startDate}
+              onChange={e => setEndDate(e.target.value)}
+            />
+          </div>
+
+          <div className="type-filter-group">
+            <span className="filter-label"> TYPE:</span>
+            <select className= "filter-input type" value={severityFilter} onChange={(e) => setSeverityFilter(e.target.value)}>
+              <option value="All">All</option>
+              <option value="Damaged">Damaged</option>
+              <option value="No Damage">No Damage</option>
+              <option value="Archived">Archived</option>
           </select>
+          </div>
+          
         </div>
       </div>
 
@@ -202,12 +245,57 @@ export default function DamageLogPage({ darkMode }) {
                     </button>
                   </div>
                 </div>
-
               </div>
             )}
           </div>
         ))}
       </div>
+
+      {showAddModal && (
+        <div className="modal-overlay" onClick={() => setShowAddModal(false)}>
+          <div className="modal-card" onClick={e => e.stopPropagation()}>
+            <h2 className="modal-title">Add Manual Record</h2>
+            <p className="modal-subtitle">Manually log a damage incident to the system.</p>
+ 
+            <form onSubmit={handleAddSubmit} className="modal-form">
+              <div className="modal-field">
+                <label className="modal-label">TRAILER NUMBER</label>
+                <input className="modal-input" name="trailer_number" type="text" placeholder="e.g. CA-7729" required />
+              </div>
+ 
+              <div className="modal-field">
+                <label className="modal-label">DAMAGE TYPE</label>
+                <input className="modal-input" name="damage_type" type="text" placeholder="e.g. Rear Panel, Side Skirt" />
+              </div>
+ 
+              <div className="modal-field">
+                <label className="modal-label">CONFIDENCE (0–1)</label>
+                <input className="modal-input" name="confidence" type="number" placeholder="1.0" step="0.01" min="0" max="1" />
+              </div>
+ 
+              {/* <div className="modal-field">
+                <label className="modal-label">INSPECTOR ID</label>
+                <input className="modal-input" name="uploaded_by" type="text" placeholder="Your name or ID" />
+              </div> */}
+ 
+              <div className="modal-field">
+                <label className="modal-label">STATUS</label>
+                <select className="modal-input" name="damaged">
+                  <option value="true">Damaged</option>
+                  <option value="false">Clear</option>
+                </select>
+              </div>
+ 
+              <div className="modal-actions">
+                <button type="submit" className="action-btn">Save Record</button>
+                <button type="button" className="action-btn-outline archived" onClick={() => setShowAddModal(false)}>
+                  Cancel
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

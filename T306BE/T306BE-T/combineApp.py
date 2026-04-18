@@ -623,6 +623,39 @@ def get_damage_logs():
         "uploaded_by":    l.uploaded_by,
     } for l in logs]}), 200
 
+@app.route('/api/damage-logs', methods=['POST'])
+@login_required
+def create_damage_log():
+    data = request.get_json()
+    if not data:
+        return jsonify({"message": "No data provided"}), 400
+
+    if not data.get('trailer_number'):
+        return jsonify({"message": "trailer_number is required"}), 400
+
+    log = DamageLog(
+        trailer_number = data['trailer_number'],
+        damage_type    = data.get('damage_type', ''),
+        damaged        = data.get('damaged', False),
+        confidence     = data.get('confidence', 1.0),
+        uploaded_by    = current_user.id,
+        timestamp      = datetime.utcnow(),
+    )
+
+    db.session.add(log)
+    db.session.commit()
+
+    return jsonify({
+        "id":             log.id,
+        "timestamp":      log.timestamp.isoformat(),
+        "trailer_number": log.trailer_number,
+        "damaged":        log.damaged,
+        "damage_type":    log.damage_type,
+        "confidence":     log.confidence,
+        "image_filename": log.image_filename,
+        "uploaded_by":    log.uploaded_by,
+    }), 201
+
 # Inside analyze_image_route, after result = analyze_uploaded_image(filepath)
 # for pred in result.get("damage_predictions", []):
 #     log = DamageLog(
@@ -645,7 +678,7 @@ def get_damage_logs():
 def uploaded_file(filename):
     return send_from_directory(app.config['UPLOAD_FOLDER'], filename)
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, case
 from datetime import datetime, timedelta
 from sqlalchemy.orm import aliased
 
@@ -668,16 +701,45 @@ def damage_analytics():
     logs = DamageLog.query.filter(DamageLog.timestamp >= start)
 
     # ---- VOLUME ----
-    volume = db.session.query(
-        group_format.label("label"),
-        func.count(DamageLog.id)
-    ).filter(DamageLog.timestamp >= start)\
-     .group_by(group_format).all()
+    if range_type == 'day':
+        volume_raw = db.session.query(
+            func.to_char(DamageLog.timestamp, 'HH24:00').label("label"),
+            func.count(DamageLog.id)
+        ).filter(DamageLog.timestamp >= start)\
+        .group_by(func.to_char(DamageLog.timestamp, 'HH24:00'))\
+        .order_by(func.to_char(DamageLog.timestamp, 'HH24:00'))\
+        .all()
 
-    volume_data = [
-        {"day": v.label, "trucks": v[1]} for v in volume
-    ]
+    elif range_type == 'week':
+        day_order = case(
+            (func.to_char(DamageLog.timestamp, 'Dy') == 'Mon', 1),
+            (func.to_char(DamageLog.timestamp, 'Dy') == 'Tue', 2),
+            (func.to_char(DamageLog.timestamp, 'Dy') == 'Wed', 3),
+            (func.to_char(DamageLog.timestamp, 'Dy') == 'Thu', 4),
+            (func.to_char(DamageLog.timestamp, 'Dy') == 'Fri', 5),
+            (func.to_char(DamageLog.timestamp, 'Dy') == 'Sat', 6),
+            (func.to_char(DamageLog.timestamp, 'Dy') == 'Sun', 7),
+            else_=8
+        )
+        volume_raw = db.session.query(
+            func.to_char(DamageLog.timestamp, 'Dy').label("label"),
+            func.count(DamageLog.id)
+        ).filter(DamageLog.timestamp >= start)\
+        .group_by(func.to_char(DamageLog.timestamp, 'Dy'))\
+        .order_by(day_order)\
+        .all()
 
+    else:  # month
+        volume_raw = db.session.query(
+            func.to_char(DamageLog.timestamp, 'MM/DD').label("label"),
+            func.count(DamageLog.id)
+        ).filter(DamageLog.timestamp >= start)\
+        .group_by(func.to_char(DamageLog.timestamp, 'MM/DD'))\
+        .order_by(func.to_char(DamageLog.timestamp, 'MM/DD'))\
+        .all()
+
+    volume_data = [{"day": v.label, "trucks": v[1]} for v in volume_raw]
+    
     # ---- ALERTS ----
     alerts = DamageLog.query\
         .filter(DamageLog.timestamp >= start, DamageLog.damaged == True)\
@@ -692,15 +754,29 @@ def damage_analytics():
     } for a in alerts]
 
     # ---- BREAKDOWN ----
-    breakdown_raw = db.session.query(
-        DamageLog.damage_type,
-        func.count(DamageLog.timestamp >= start)\
-    ).group_by(DamageLog.damage_type).all()
+    total_in_range = DamageLog.query.filter(DamageLog.timestamp >= start).count() or 1
 
-    total = sum(b[1] for b in breakdown_raw) or 1
+    critical_count = DamageLog.query.filter(
+        DamageLog.timestamp >= start,
+        DamageLog.damaged == True,
+        DamageLog.confidence >= 0.75
+    ).count()
+
+    moderate_count = DamageLog.query.filter(
+        DamageLog.timestamp >= start,
+        DamageLog.damaged == True,
+        DamageLog.confidence < 0.75
+    ).count()
+
+    clean_count = DamageLog.query.filter(
+        DamageLog.timestamp >= start,
+        DamageLog.damaged == False
+    ).count()
+
     breakdown_data = [
-        {"name": b[0] or "Unknown", "value": round((b[1] / total) * 100)}
-        for b in breakdown_raw
+        {"name": "Critical", "value": critical_count},
+        {"name": "Moderate", "value": moderate_count},
+        {"name": "Clean",    "value": clean_count},
     ]
 
     peak_hour_row = db.session.query(
