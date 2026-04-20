@@ -142,8 +142,8 @@ def draw_boxes(image_path, predictions, output_path):
 
         # 2. FORMAT PERCENTAGE: Extract confidence if it exists
         conf = pred.get("confidence", 0)
-        label = f"{int(conf * 100)}%" if conf > 0 else "DAMAGE"
-
+        label = f"{pred.get('class_name', 'Damage')}: {int(conf * 100)}%" if conf > 0 else "DAMAGE"
+        
         # 3. CLEANER TEXT: Use smaller fontScale and thickness=1 for high resolution
         font = cv2.FONT_HERSHEY_SIMPLEX
         font_scale = 0.5  # Smaller is usually cleaner
@@ -230,6 +230,7 @@ def analyze_image():
 
 
     damage_preds = extract_predictions(damage_results)
+    print(f"DEBUG PREDICTIONS: {damage_preds}") # Look at your terminal to see the keys
     license_preds = extract_predictions(license_results)
 
     annotated_name = f"annotated_{unique}"
@@ -245,6 +246,17 @@ def analyze_image():
         license_plate=str(license_preds)
     )
     db.session.add(detection)
+    for p in damage_preds:
+        log = DamageLog(
+            trailer_number="T-306",  # You could parse this from your license_preds later
+            damaged=True,
+            damage_type=p.get("class"),
+            confidence=p.get("confidence"),
+            image_filename=annotated_name,
+            uploaded_by=current_user.id
+        )
+        db.session.add(log)
+    db.session.commit()
 
     db.session.commit()
 
@@ -252,10 +264,22 @@ def analyze_image():
         "success": True,
         "result": {
             "damage_detected": len(damage_preds) > 0,
-            "damage_predictions": damage_preds,
-            "license_predictions": license_preds,
+            "summary": {
+                "total_incidents": len(damage_preds),
+                "damage_types": list(set([p.get("class_name", p.get("class", "unknown")) for p in damage_preds])), # List of unique types found
+                "highest_confidence": round(max([p.get("confidence", 0) for p in damage_preds]), 2) if damage_preds else 0
+            },
+            "details": [
+                {
+                    "type": p.get("class"),
+                    "confidence": round(p.get("confidence", 0), 2),
+                    "location": {"x": p.get("x"), "y": p.get("y"), "w": p.get("width"), "h": p.get("height")}
+                } for p in damage_preds
+            ],
+            "license_plate_raw": license_preds, # Your license model output
             "processing_time": round(time.time() - start, 2),
-            "annotated_image_name": annotated_name
+            "annotated_image_name": annotated_name,
+            "timestamp": datetime.now().isoformat()
         }
     })
 
