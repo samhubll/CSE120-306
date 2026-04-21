@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-// Sub-component for the History Grid
+// Sub-component for the History Grid (Kept exactly as is)
 function HistorySection({ colors }) {
   const [history, setHistory] = useState([]);
 
@@ -22,7 +22,7 @@ function HistorySection({ colors }) {
 
   useEffect(() => {
     fetchHistory();
-    const interval = setInterval(fetchHistory, 10000); // refresh every 10s
+    const interval = setInterval(fetchHistory, 10000); 
     return () => clearInterval(interval);
   }, []);
 
@@ -37,7 +37,7 @@ function HistorySection({ colors }) {
               />
             </div>
           ))
-        : // Placeholder boxes if no history exists yet
+        : 
           Array.from({ length: 4 }, (_, i) => (
             <div key={i} className="history-item" style={{ opacity: 0.2 }}>
               <div style={{ fontSize: "10px", color: colors.subText }}>
@@ -49,13 +49,16 @@ function HistorySection({ colors }) {
   );
 }
 
-export default function DamageMonitor({ darkMode }) {
+// Destructured the props passed from App.js
+export default function DamageMonitor({ 
+  darkMode, 
+  imageFile, setImageFile, 
+  videoFile, setVideoFile, 
+  imageResult, setImageResult, 
+  videoResult, setVideoResult, 
+  mode, setMode 
+}) {
   const [refreshHistory, setRefreshHistory] = useState(0);
-  const [mode, setMode] = useState("image");
-  const [imageFile, setImageFile] = useState(null);
-  const [videoFile, setVideoFile] = useState(null);
-  const [imageResult, setImageResult] = useState(null);
-  const [videoResult, setVideoResult] = useState(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [jobId, setJobId] = useState(null);
@@ -95,7 +98,7 @@ export default function DamageMonitor({ darkMode }) {
       const data = await response.json();
       if (response.ok && data.success) {
         setImageResult(data);
-        setRefreshHistory((prev) => prev + 1); // This triggers the history update!
+        setRefreshHistory((prev) => prev + 1);
       } else setError(data.message || "Image analysis failed");
     } catch {
       setError("Could not connect to server");
@@ -200,7 +203,6 @@ export default function DamageMonitor({ darkMode }) {
         
         .label { font-size: 11px; font-weight: 800; color: ${colors.subText}; text-transform: uppercase; margin-bottom: 16px; display: block; letter-spacing: 1px; }
         
-        /* History Items */
         .history-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
         .history-item { 
           aspect-ratio: 1; 
@@ -239,21 +241,12 @@ export default function DamageMonitor({ darkMode }) {
       `}</style>
 
       <header style={{ marginBottom: "20px" }}>
-        <h1
-          style={{
-            margin: 0,
-            fontSize: "1.5rem",
-            fontWeight: 900,
-            letterSpacing: "-0.5px",
-          }}
-        >
-          SYSTEM MONITOR{" "}
-          <span style={{ color: colors.accent }}>/ DAMAGE_DETECTOR</span>
+        <h1 style={{ margin: 0, fontSize: "1.5rem", fontWeight: 900, letterSpacing: "-0.5px" }}>
+          SYSTEM MONITOR <span style={{ color: colors.accent }}>/ DAMAGE_DETECTOR</span>
         </h1>
       </header>
 
       <div className="main-layout">
-        {/* LEFT COLUMN */}
         <div className="column">
           <div className="panel" style={{ minHeight: "300px" }}>
             <span className="label">Recent Detections</span>
@@ -263,27 +256,14 @@ export default function DamageMonitor({ darkMode }) {
           <div className="panel panel-fill">
             <span className="label">Configuration</span>
             <div className="mode-toggle">
-              <button
-                className={`mode-btn ${mode === "image" ? "active" : ""}`}
-                onClick={() => setMode("image")}
-              >
-                IMAGE
-              </button>
-              <button
-                className={`mode-btn ${mode === "video" ? "active" : ""}`}
-                onClick={() => setMode("video")}
-              >
-                VIDEO
-              </button>
+              <button className={`mode-btn ${mode === "image" ? "active" : ""}`} onClick={() => setMode("image")}>IMAGE</button>
+              <button className={`mode-btn ${mode === "video" ? "active" : ""}`} onClick={() => setMode("video")}>VIDEO</button>
             </div>
 
             <label htmlFor="fileInput" className="upload-zone">
-              <div style={{ fontSize: "24px", marginBottom: "8px" }}>
-                {mode === "image" ? "🖼️" : "📽️"}
-              </div>
+              <div style={{ fontSize: "24px", marginBottom: "8px" }}>{mode === "image" ? "🖼️" : "📽️"}</div>
               <div style={{ fontSize: "12px", fontWeight: 700 }}>
-                {(mode === "image" ? imageFile?.name : videoFile?.name) ||
-                  `Select ${mode}`}
+                {(mode === "image" ? imageFile?.name : videoFile?.name) || `Select ${mode}`}
               </div>
               <input
                 id="fileInput"
@@ -306,26 +286,11 @@ export default function DamageMonitor({ darkMode }) {
             </label>
 
             <div style={{ marginTop: "auto" }}>
-              {error && (
-                <p
-                  style={{
-                    color: colors.danger,
-                    fontSize: "11px",
-                    textAlign: "center",
-                    marginBottom: "10px",
-                  }}
-                >
-                  {error}
-                </p>
-              )}
+              {error && <p style={{ color: colors.danger, fontSize: "11px", textAlign: "center", marginBottom: "10px" }}>{error}</p>}
               <button
                 className="run-btn"
-                onClick={
-                  mode === "image" ? handleAnalyzeImage : handleAnalyzeVideo
-                }
-                disabled={
-                  loading || (mode === "image" ? !imageFile : !videoFile)
-                }
+                onClick={mode === "image" ? handleAnalyzeImage : handleAnalyzeVideo}
+                disabled={loading || (mode === "image" ? !imageFile : !videoFile)}
               >
                 {loading ? "PROCESSING..." : "EXECUTE INFERENCE"}
               </button>
@@ -333,58 +298,26 @@ export default function DamageMonitor({ darkMode }) {
           </div>
         </div>
 
-        {/* MIDDLE COLUMN */}
         <div className="column">
           <div className="panel panel-fill">
             <span className="label">Primary Viewport</span>
             <div className="preview-content">
-              {!imageFile && !liveUrl && (
-                <span style={{ color: colors.subText }}>
-                  SYSTEM_READY: Awaiting Input...
-                </span>
-              )}
+              {!imageFile && !liveUrl && <span style={{ color: colors.subText }}>SYSTEM_READY: Awaiting Input...</span>}
               {mode === "image" && imageFile && (
                 <img
-                  src={
-                    imageResult
-                      ? `/history_images/${imageResult.result.annotated_image_name}`
-                      : URL.createObjectURL(imageFile)
-                  }
+                  src={imageResult ? `/history_images/${imageResult.result.annotated_image_name}` : URL.createObjectURL(imageFile)}
                   alt="Preview"
-                  style={{
-                    width: "100%",
-                    height: "100%",
-                    objectFit: "cover", // keeps aspect ratio
-                    backgroundColor: "black",
-                  }}
-                />
-              )}{" "}
-              {mode === "video" && liveUrl && (
-                <img
-                  src={liveUrl}
-                  alt="Live Stream"
-                  style={{
-                    width: "100%",
-                    height: "100%",
-                    objectFit: "contain",
-                  }}
+                  style={{ width: "100%", height: "100%", objectFit: "cover", backgroundColor: "black" }}
                 />
               )}
+              {mode === "video" && liveUrl && (
+                <img src={liveUrl} alt="Live Stream" style={{ width: "100%", height: "100%", objectFit: "contain" }} />
+              )}
               {(imageResult || status?.processing_done) && (
-                <div
-                  style={{
-                    position: "absolute",
-                    bottom: "20px",
-                    right: "20px",
-                    padding: "8px 16px",
-                    borderRadius: "6px",
-                    backgroundColor: isDamaged ? colors.danger : colors.success,
-                    color: "white",
-                    fontWeight: 900,
-                    fontSize: "11px",
-                    boxShadow: "0 4px 12px rgba(0,0,0,0.5)",
-                  }}
-                >
+                <div style={{
+                  position: "absolute", bottom: "20px", right: "20px", padding: "8px 16px", borderRadius: "6px",
+                  backgroundColor: isDamaged ? colors.danger : colors.success, color: "white", fontWeight: 900, fontSize: "11px", boxShadow: "0 4px 12px rgba(0,0,0,0.5)"
+                }}>
                   {isDamaged ? "STATUS: DAMAGE_DETECTED" : "STATUS: CLEAR"}
                 </div>
               )}
@@ -392,141 +325,36 @@ export default function DamageMonitor({ darkMode }) {
           </div>
         </div>
 
-        {/* RIGHT COLUMN */}
         <div className="column">
           <div className="panel panel-fill">
             <span className="label">Telemetric Data (JSON)</span>
             <pre className="json-display">
               {(() => {
-                if (imageResult)
-                  return JSON.stringify(imageResult.result, null, 2);
+                if (imageResult) return JSON.stringify(imageResult.result, null, 2);
                 if (status) return JSON.stringify(status, null, 2);
                 return "// Initialize inference to stream data...";
               })()}
             </pre>
-            <div
-              style={{
-                fontSize: "9px",
-                color: colors.subText,
-                fontWeight: 800,
-              }}
-            ></div>
-            <div
-              className="metrics-panel"
-              style={{
-                backgroundColor: "rgba(20, 26, 40, 0.8)",
-                padding: "15px",
-                borderRadius: "8px",
-                color: "#e0e0e0",
-                fontFamily: "monospace",
-              }}
-            >
-              <h3
-                style={{
-                  margin: "0 0 10px 0",
-                  fontSize: "14px",
-                  color: "#4f6ef7",
-                }}
-              >
-                METRICS
-              </h3>
-
-              <div
-                style={{
-                  display: "flex",
-                  gap: "10px",
-                  marginBottom: "10px",
-                  fontSize: "12px",
-                }}
-              >
-                <span style={{ color: "#aaa" }}>Valid Set:</span>
-                <span style={{ color: "#fff" }}>External</span>
+            <div className="metrics-panel" style={{ backgroundColor: "rgba(20, 26, 40, 0.8)", padding: "15px", borderRadius: "8px", color: "#e0e0e0", fontFamily: "monospace" }}>
+              <h3 style={{ margin: "0 0 10px 0", fontSize: "14px", color: "#4f6ef7" }}>METRICS</h3>
+              <div style={{ display: "flex", gap: "10px", marginBottom: "10px", fontSize: "12px" }}>
+                <span style={{ color: "#aaa" }}>Valid Set:</span> <span style={{ color: "#fff" }}>External</span>
               </div>
-
-              <table
-                style={{
-                  width: "100%",
-                  borderCollapse: "collapse",
-                  textAlign: "left",
-                }}
-              >
+              <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}>
                 <thead>
-                  <tr
-                    style={{
-                      borderBottom: "1px solid #333",
-                      fontSize: "11px",
-                      color: "#888",
-                    }}
-                  >
+                  <tr style={{ borderBottom: "1px solid #333", fontSize: "11px", color: "#888" }}>
                     <th style={{ paddingBottom: "5px" }}>Metric</th>
                     <th style={{ paddingBottom: "5px" }}>Score</th>
                   </tr>
                 </thead>
                 <tbody style={{ fontSize: "13px" }}>
-                  <tr>
-                    <td style={{ padding: "8px 0", color: "#aaa" }}>mAP@50</td>
-                    <td
-                      style={{
-                        padding: "8px 0",
-                        color: "#00ffaa",
-                        fontWeight: "bold",
-                      }}
-                    >
-                      75.2%
-                    </td>
-                  </tr>
-                  <tr>
-                    <td style={{ padding: "8px 0", color: "#aaa" }}>
-                      Precision
-                    </td>
-                    <td
-                      style={{
-                        padding: "8px 0",
-                        color: "#00ffaa",
-                        fontWeight: "bold",
-                      }}
-                    >
-                      81.0%
-                    </td>
-                  </tr>
-                  <tr>
-                    <td style={{ padding: "8px 0", color: "#aaa" }}>Recall</td>
-                    <td
-                      style={{
-                        padding: "8px 0",
-                        color: "#00ffaa",
-                        fontWeight: "bold",
-                      }}
-                    >
-                      67.9%
-                    </td>
-                  </tr>
-                  <tr>
-                    <td style={{ padding: "8px 0", color: "#aaa" }}>
-                      F1 Score
-                    </td>
-                    <td
-                      style={{
-                        padding: "8px 0",
-                        color: "#00ffaa",
-                        fontWeight: "bold",
-                      }}
-                    >
-                      73.9%
-                    </td>
-                  </tr>
+                  <tr><td style={{ padding: "8px 0", color: "#aaa" }}>mAP@50</td><td style={{ padding: "8px 0", color: "#00ffaa", fontWeight: "bold" }}>75.2%</td></tr>
+                  <tr><td style={{ padding: "8px 0", color: "#aaa" }}>Precision</td><td style={{ padding: "8px 0", color: "#00ffaa", fontWeight: "bold" }}>81.0%</td></tr>
+                  <tr><td style={{ padding: "8px 0", color: "#aaa" }}>Recall</td><td style={{ padding: "8px 0", color: "#00ffaa", fontWeight: "bold" }}>67.9%</td></tr>
+                  <tr><td style={{ padding: "8px 0", color: "#aaa" }}>F1 Score</td><td style={{ padding: "8px 0", color: "#00ffaa", fontWeight: "bold" }}>73.9%</td></tr>
                 </tbody>
               </table>
-
-              <div
-                style={{
-                  fontSize: "10px",
-                  marginTop: "15px",
-                  color: "#666",
-                  borderTop: "1px solid #333",
-                  paddingTop: "8px",
-                }}
-              >
+              <div style={{ fontSize: "10px", marginTop: "15px", color: "#666", borderTop: "1px solid #333", paddingTop: "8px" }}>
                 ENGINE_INFO: RF-DETR Multi-Class v4.2 [28 Classes]
               </div>
             </div>
