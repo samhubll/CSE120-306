@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 
-// Sub-component for the History Grid (Kept exactly as is)
-function HistorySection({ colors }) {
+// Updated Sub-component to accept onSelect prop
+function HistorySection({ colors, onSelect }) {
   const [history, setHistory] = useState([]);
 
   const fetchHistory = async () => {
@@ -30,14 +30,20 @@ function HistorySection({ colors }) {
     <div className="history-grid">
       {history.length > 0
         ? history.map((fileName, index) => (
-            <div key={index} className="history-item">
+            <div 
+              key={index} 
+              className="history-item" 
+              style={{ cursor: "pointer" }} 
+              onClick={() => onSelect(fileName)} // Trigger the selection handler
+            >
               <img
                 src={`/history_images/${fileName}`}
                 alt={`Recent ${index}`}
               />
             </div>
           ))
-        : Array.from({ length: 4 }, (_, i) => (
+        : 
+          Array.from({ length: 4 }, (_, i) => (
             <div key={i} className="history-item" style={{ opacity: 0.2 }}>
               <div style={{ fontSize: "10px", color: colors.subText }}>
                 Empty
@@ -48,19 +54,13 @@ function HistorySection({ colors }) {
   );
 }
 
-// Destructured the props passed from App.js
-export default function DamageMonitor({
-  darkMode,
-  imageFile,
-  setImageFile,
-  videoFile,
-  setVideoFile,
-  imageResult,
-  setImageResult,
-  videoResult,
-  setVideoResult,
-  mode,
-  setMode,
+export default function DamageMonitor({ 
+  darkMode, 
+  imageFile, setImageFile, 
+  videoFile, setVideoFile, 
+  imageResult, setImageResult, 
+  videoResult, setVideoResult, 
+  mode, setMode 
 }) {
   const [refreshHistory, setRefreshHistory] = useState(0);
   const [error, setError] = useState("");
@@ -82,7 +82,19 @@ export default function DamageMonitor({
     success: "#10b981",
   };
 
-  // --- API Handlers ---
+  // --- NEW: History Selection Handler ---
+  const handleSelectHistory = (fileName) => {
+    setMode("image");
+    setImageFile({ name: fileName }); // Update the label in the upload zone
+    setImageResult({
+      success: true,
+      result: {
+        annotated_image_name: fileName,
+        damage_detected: false // Set to false by default for history views
+      }
+    });
+  };
+
   const handleAnalyzeImage = async () => {
     if (!imageFile) {
       setError("No image uploaded");
@@ -181,80 +193,27 @@ export default function DamageMonitor({
       }}
     >
       <style>{`
-        .main-layout {
-          display: grid;
-          grid-template-columns: 300px 1fr 380px;
-          gap: 20px;
-          flex: 1;
-          min-height: 0;
-        }
-        .column {
-          display: flex;
-          flex-direction: column;
-          gap: 20px;
-          height: 100%;
-          min-height: 0;
-        }
-        .panel { 
-          background: ${colors.cardBg}; 
-          border: 1px solid ${colors.grid}; 
-          border-radius: 12px; 
-          padding: 24px; 
-          display: flex;
-          flex-direction: column;
-        }
+        .main-layout { display: grid; grid-template-columns: 300px 1fr 380px; gap: 20px; flex: 1; min-height: 0; }
+        .column { display: flex; flex-direction: column; gap: 20px; height: 100%; min-height: 0; }
+        .panel { background: ${colors.cardBg}; border: 1px solid ${colors.grid}; border-radius: 12px; padding: 24px; display: flex; flex-direction: column; }
         .panel-fill { flex: 1; min-height: 0; overflow: hidden; }
-        
         .label { font-size: 11px; font-weight: 800; color: ${colors.subText}; text-transform: uppercase; margin-bottom: 16px; display: block; letter-spacing: 1px; }
-        
         .history-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-        .history-item { 
-          aspect-ratio: 1; 
-          background: #000; 
-          border: 1px solid ${colors.grid}; 
-          border-radius: 8px; 
-          overflow: hidden; 
-          display: flex;
-          align-items: center;
-          justify-content: center;
-        }
+        .history-item { aspect-ratio: 1; background: #000; border: 1px solid ${colors.grid}; border-radius: 8px; overflow: hidden; display: flex; align-items: center; justify-content: center; transition: transform 0.2s; }
+        .history-item:hover { transform: scale(1.02); }
         .history-item img { width: 100%; height: 100%; object-fit: cover; }
-
         .mode-toggle { display: flex; background: ${colors.pageBg}; padding: 4px; border-radius: 10px; margin-bottom: 20px; border: 1px solid ${colors.grid}; }
         .mode-btn { flex: 1; border: none; padding: 10px; border-radius: 7px; cursor: pointer; font-weight: 700; font-size: 11px; color: ${colors.subText}; background: transparent; transition: 0.2s; }
         .mode-btn.active { background: ${colors.cardBg}; color: ${colors.accent}; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
-
-        .upload-zone { 
-          border: 2px dashed ${colors.grid}; border-radius: 12px; padding: 20px; margin-bottom: 7px; text-align: center; cursor: pointer; transition: 0.3s; background: ${colors.pageBg}50; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center;
-        }
-        .upload-zone:hover { border-color: ${colors.accent}; background: ${colors.accent}05; }
-
-        .preview-content { 
-          flex: 1; background: #000; border-radius: 8px; position: relative; overflow: hidden; border: 1px solid ${colors.grid}; min-height: 0; display: flex; align-items: center; justify-content: center;
-        }
-
-        .json-display { 
-          flex: 1; background: #000; color: ${colors.success}; padding: 20px; border-radius: 8px; font-family: 'Monaco', monospace; font-size: 11px; overflow-y: auto; overflow-x: hidden; white-space: pre-wrap; word-break: break-all; border: 1px solid ${colors.grid};
-        }
-
-        .run-btn {
-          width: 100%; background: ${colors.accent}; color: white; border: none; padding: 16px; border-radius: 10px; font-weight: 800; cursor: pointer; margin-top: 1vh; transition: 0.2s;
-        }
-        .run-btn:hover { filter: brightness(1.1); }
-        .run-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+        .upload-zone { border: 2px dashed ${colors.grid}; border-radius: 12px; padding: 20px; margin-bottom: 7px; text-align: center; cursor: pointer; transition: 0.3s; background: ${colors.pageBg}50; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+        .preview-content { flex: 1; background: #000; border-radius: 8px; position: relative; overflow: hidden; border: 1px solid ${colors.grid}; min-height: 0; display: flex; align-items: center; justify-content: center; }
+        .json-display { flex: 1; background: #000; color: ${colors.success}; padding: 20px; border-radius: 8px; font-family: 'Monaco', monospace; font-size: 11px; overflow-y: auto; overflow-x: hidden; white-space: pre-wrap; word-break: break-all; border: 1px solid ${colors.grid}; }
+        .run-btn { width: 100%; background: ${colors.accent}; color: white; border: none; padding: 16px; border-radius: 10px; font-weight: 800; cursor: pointer; margin-top: 1vh; transition: 0.2s; }
       `}</style>
 
       <header style={{ marginBottom: "20px" }}>
-        <h1
-          style={{
-            margin: 0,
-            fontSize: "1.5rem",
-            fontWeight: 900,
-            letterSpacing: "-0.5px",
-          }}
-        >
-          SYSTEM MONITOR{" "}
-          <span style={{ color: colors.accent }}>/ DAMAGE_DETECTOR</span>
+        <h1 style={{ margin: 0, fontSize: "1.5rem", fontWeight: 900, letterSpacing: "-0.5px" }}>
+          SYSTEM MONITOR <span style={{ color: colors.accent }}>/ DAMAGE_DETECTOR</span>
         </h1>
       </header>
 
@@ -262,43 +221,24 @@ export default function DamageMonitor({
         <div className="column">
           <div className="panel" style={{ minHeight: "300px" }}>
             <span className="label">Recent Detections</span>
-            <HistorySection colors={colors} key={refreshHistory} />
+            <HistorySection colors={colors} key={refreshHistory} onSelect={handleSelectHistory} />
           </div>
 
           <div className="panel panel-fill">
             <span className="label">Configuration</span>
             <div className="mode-toggle">
-              <button
-                className={`mode-btn ${mode === "image" ? "active" : ""}`}
-                onClick={() => setMode("image")}
-              >
-                IMAGE
-              </button>
-              <button
-                className={`mode-btn ${mode === "video" ? "active" : ""}`}
-                onClick={() => setMode("video")}
-              >
-                VIDEO
-              </button>
+              <button className={`mode-btn ${mode === "image" ? "active" : ""}`} onClick={() => setMode("image")}>IMAGE</button>
+              <button className={`mode-btn ${mode === "video" ? "active" : ""}`} onClick={() => setMode("video")}>VIDEO</button>
             </div>
 
             <label htmlFor="fileInput" className="upload-zone">
-              <div style={{ fontSize: "24px", marginBottom: "8px" }}>
-                {mode === "image" ? "🖼️" : "📽️"}
-              </div>
-              <div
-                style={{
-                  fontSize: "12px",
-                  fontWeight: 700,
-                  width: "100%", // Fill the width of the dotted box
-                  whiteSpace: "nowrap", // Force text onto one line
-                  overflow: "hidden", // Hide the extra characters
-                  textOverflow: "ellipsis", // Add the "..."
-                }}
-                title={mode === "image" ? imageFile?.name : videoFile?.name} // Shows full name on hover
-              >
-                {(mode === "image" ? imageFile?.name : videoFile?.name) ||
-                  `Select ${mode}`}
+              <div style={{ fontSize: "24px", marginBottom: "8px" }}>{mode === "image" ? "🖼️" : "📽️"}</div>
+              {/* Added Overflow Fix here */}
+              <div style={{ 
+                fontSize: "12px", fontWeight: 700, width: "100%", 
+                whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" 
+              }} title={mode === "image" ? imageFile?.name : videoFile?.name}>
+                {(mode === "image" ? imageFile?.name : videoFile?.name) || `Select ${mode}`}
               </div>
               <input
                 id="fileInput"
@@ -321,26 +261,11 @@ export default function DamageMonitor({
             </label>
 
             <div style={{ marginTop: "auto" }}>
-              {error && (
-                <p
-                  style={{
-                    color: colors.danger,
-                    fontSize: "11px",
-                    textAlign: "center",
-                    marginBottom: "10px",
-                  }}
-                >
-                  {error}
-                </p>
-              )}
+              {error && <p style={{ color: colors.danger, fontSize: "11px", textAlign: "center", marginBottom: "10px" }}>{error}</p>}
               <button
                 className="run-btn"
-                onClick={
-                  mode === "image" ? handleAnalyzeImage : handleAnalyzeVideo
-                }
-                disabled={
-                  loading || (mode === "image" ? !imageFile : !videoFile)
-                }
+                onClick={mode === "image" ? handleAnalyzeImage : handleAnalyzeVideo}
+                disabled={loading || (mode === "image" ? !imageFile : !videoFile)}
               >
                 {loading ? "PROCESSING..." : "EXECUTE INFERENCE"}
               </button>
@@ -352,53 +277,22 @@ export default function DamageMonitor({
           <div className="panel panel-fill">
             <span className="label">Primary Viewport</span>
             <div className="preview-content">
-              {!imageFile && !liveUrl && (
-                <span style={{ color: colors.subText }}>
-                  SYSTEM_READY: Awaiting Input...
-                </span>
-              )}
+              {!imageFile && !liveUrl && <span style={{ color: colors.subText }}>SYSTEM_READY: Awaiting Input...</span>}
               {mode === "image" && imageFile && (
                 <img
-                  src={
-                    imageResult
-                      ? `/history_images/${imageResult.result.annotated_image_name}`
-                      : URL.createObjectURL(imageFile)
-                  }
+                  src={imageResult ? `/history_images/${imageResult.result.annotated_image_name}` : URL.createObjectURL(imageFile)}
                   alt="Preview"
-                  style={{
-                    width: "100%",
-                    height: "100%",
-                    objectFit: "cover",
-                    backgroundColor: "black",
-                  }}
+                  style={{ width: "100%", height: "100%", objectFit: "cover", backgroundColor: "black" }}
                 />
               )}
               {mode === "video" && liveUrl && (
-                <img
-                  src={liveUrl}
-                  alt="Live Stream"
-                  style={{
-                    width: "100%",
-                    height: "100%",
-                    objectFit: "contain",
-                  }}
-                />
+                <img src={liveUrl} alt="Live Stream" style={{ width: "100%", height: "100%", objectFit: "contain" }} />
               )}
               {(imageResult || status?.processing_done) && (
-                <div
-                  style={{
-                    position: "absolute",
-                    bottom: "20px",
-                    right: "20px",
-                    padding: "8px 16px",
-                    borderRadius: "6px",
-                    backgroundColor: isDamaged ? colors.danger : colors.success,
-                    color: "white",
-                    fontWeight: 900,
-                    fontSize: "11px",
-                    boxShadow: "0 4px 12px rgba(0,0,0,0.5)",
-                  }}
-                >
+                <div style={{
+                  position: "absolute", bottom: "20px", right: "20px", padding: "8px 16px", borderRadius: "6px",
+                  backgroundColor: isDamaged ? colors.danger : colors.success, color: "white", fontWeight: 900, fontSize: "11px", boxShadow: "0 4px 12px rgba(0,0,0,0.5)"
+                }}>
                   {isDamaged ? "STATUS: DAMAGE_DETECTED" : "STATUS: CLEAR"}
                 </div>
               )}
@@ -411,125 +305,28 @@ export default function DamageMonitor({
             <span className="label">Telemetric Data (JSON)</span>
             <pre className="json-display">
               {(() => {
-                if (imageResult)
-                  return JSON.stringify(imageResult.result, null, 2);
+                if (imageResult) return JSON.stringify(imageResult.result, null, 2);
                 if (status) return JSON.stringify(status, null, 2);
                 return "// Initialize inference to stream data...";
               })()}
             </pre>
-            <div
-              className="metrics-panel"
-              style={{
-                backgroundColor: "rgba(20, 26, 40, 0.8)",
-                padding: "15px",
-                borderRadius: "8px",
-                color: "#e0e0e0",
-                fontFamily: "monospace",
-              }}
-            >
-              <h3
-                style={{
-                  margin: "0 0 10px 0",
-                  fontSize: "14px",
-                  color: "#4f6ef7",
-                }}
-              >
-                METRICS
-              </h3>
-              <div
-                style={{
-                  display: "flex",
-                  gap: "10px",
-                  marginBottom: "10px",
-                  fontSize: "12px",
-                }}
-              >
-                <span style={{ color: "#aaa" }}>Valid Set:</span>{" "}
-                <span style={{ color: "#fff" }}>External</span>
-              </div>
-              <table
-                style={{
-                  width: "100%",
-                  borderCollapse: "collapse",
-                  textAlign: "left",
-                }}
-              >
+            <div className="metrics-panel" style={{ backgroundColor: "rgba(20, 26, 40, 0.8)", padding: "15px", borderRadius: "8px", color: "#e0e0e0", fontFamily: "monospace" }}>
+              <h3 style={{ margin: "0 0 10px 0", fontSize: "14px", color: "#4f6ef7" }}>METRICS</h3>
+              <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}>
                 <thead>
-                  <tr
-                    style={{
-                      borderBottom: "1px solid #333",
-                      fontSize: "11px",
-                      color: "#888",
-                    }}
-                  >
+                  <tr style={{ borderBottom: "1px solid #333", fontSize: "11px", color: "#888" }}>
                     <th style={{ paddingBottom: "5px" }}>Metric</th>
                     <th style={{ paddingBottom: "5px" }}>Score</th>
                   </tr>
                 </thead>
                 <tbody style={{ fontSize: "13px" }}>
-                  <tr>
-                    <td style={{ padding: "8px 0", color: "#aaa" }}>mAP@50</td>
-                    <td
-                      style={{
-                        padding: "8px 0",
-                        color: "#00ffaa",
-                        fontWeight: "bold",
-                      }}
-                    >
-                      75.2%
-                    </td>
-                  </tr>
-                  <tr>
-                    <td style={{ padding: "8px 0", color: "#aaa" }}>
-                      Precision
-                    </td>
-                    <td
-                      style={{
-                        padding: "8px 0",
-                        color: "#00ffaa",
-                        fontWeight: "bold",
-                      }}
-                    >
-                      81.0%
-                    </td>
-                  </tr>
-                  <tr>
-                    <td style={{ padding: "8px 0", color: "#aaa" }}>Recall</td>
-                    <td
-                      style={{
-                        padding: "8px 0",
-                        color: "#00ffaa",
-                        fontWeight: "bold",
-                      }}
-                    >
-                      67.9%
-                    </td>
-                  </tr>
-                  <tr>
-                    <td style={{ padding: "8px 0", color: "#aaa" }}>
-                      F1 Score
-                    </td>
-                    <td
-                      style={{
-                        padding: "8px 0",
-                        color: "#00ffaa",
-                        fontWeight: "bold",
-                      }}
-                    >
-                      73.9%
-                    </td>
-                  </tr>
+                  <tr><td style={{ padding: "8px 0", color: "#aaa" }}>mAP@50</td><td style={{ padding: "8px 0", color: "#00ffaa", fontWeight: "bold" }}>75.2%</td></tr>
+                  <tr><td style={{ padding: "8px 0", color: "#aaa" }}>Precision</td><td style={{ padding: "8px 0", color: "#00ffaa", fontWeight: "bold" }}>81.0%</td></tr>
+                  <tr><td style={{ padding: "8px 0", color: "#aaa" }}>Recall</td><td style={{ padding: "8px 0", color: "#00ffaa", fontWeight: "bold" }}>67.9%</td></tr>
+                  <tr><td style={{ padding: "8px 0", color: "#aaa" }}>F1 Score</td><td style={{ padding: "8px 0", color: "#00ffaa", fontWeight: "bold" }}>73.9%</td></tr>
                 </tbody>
               </table>
-              <div
-                style={{
-                  fontSize: "10px",
-                  marginTop: "15px",
-                  color: "#666",
-                  borderTop: "1px solid #333",
-                  paddingTop: "8px",
-                }}
-              >
+              <div style={{ fontSize: "10px", marginTop: "15px", color: "#666", borderTop: "1px solid #333", paddingTop: "8px" }}>
                 ENGINE_INFO: RF-DETR Multi-Class v4.2 [28 Classes]
               </div>
             </div>
