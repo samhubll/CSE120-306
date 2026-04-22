@@ -168,26 +168,56 @@ def draw_boxes(image_path, predictions, output_path):
 
 # -------- HISTORY SAVE --------
 def save_to_recent_images(src_path, filename):
-    dst = os.path.join(RECENT_IMAGES_DIR, filename)
+    try:
+        dst = os.path.join(RECENT_IMAGES_DIR, filename)
+        
+        # 1. Flexible de-duplication: 
+        # Instead of fixed underscores, we look for the UUID pattern.
+        # This prevents "Index out of range" errors.
+        name_parts = filename.split('_')
+        if len(name_parts) >= 3:
+            # Matches: annotated + UUID + original_name.jpg
+            original_suffix = "_".join(name_parts[2:]) 
+        else:
+            original_suffix = filename
 
-    if os.path.exists(dst):
-        os.remove(dst)
+        # 2. Safely Clean Up Old Versions
+        for existing_file in os.listdir(RECENT_IMAGES_DIR):
+            if existing_file.endswith(original_suffix) and existing_file != filename:
+                old_path = os.path.join(RECENT_IMAGES_DIR, existing_file)
+                old_json = os.path.join(HISTORY_JSON_DIR, f"{existing_file}.json")
+                
+                # Use a try-block for each file to prevent one failure from stopping the app
+                try:
+                    if os.path.exists(old_path):
+                        os.remove(old_path)
+                    if os.path.exists(old_json):
+                        os.remove(old_json)
+                except Exception as e:
+                    print(f"Non-critical cleanup skip: {e}")
 
-    shutil.copy(src_path, dst)
+        # 3. Final Move
+        # shutil.copy is safer than move if you're working across different drives/folders
+        shutil.copy(src_path, dst)
 
-    files = sorted(
-        os.listdir(RECENT_IMAGES_DIR),
-        key=lambda x: os.path.getmtime(os.path.join(RECENT_IMAGES_DIR, x)),
-        reverse=True
-    )
+        # 4. Limit History to 4 items
+        all_entries = [f for f in os.listdir(RECENT_IMAGES_DIR) if os.path.isfile(os.path.join(RECENT_IMAGES_DIR, f))]
+        all_entries.sort(key=lambda x: os.path.getmtime(os.path.join(RECENT_IMAGES_DIR, x)), reverse=True)
 
-    for f in files[4:]:
-        os.remove(os.path.join(RECENT_IMAGES_DIR, f))
+        for extra_file in all_entries[4:]:
+            try:
+                os.remove(os.path.join(RECENT_IMAGES_DIR, extra_file))
+                j_path = os.path.join(HISTORY_JSON_DIR, f"{extra_file}.json")
+                if os.path.exists(j_path):
+                    os.remove(j_path)
+            except:
+                pass
 
-        # ✅ ALSO DELETE JSON
-        json_path = os.path.join(HISTORY_JSON_DIR, f"{f}.json")
-        if os.path.exists(json_path):
-            os.remove(json_path)
+    except Exception as e:
+        # Check your terminal! This will tell you EXACTLY what happened.
+        print(f"CRITICAL ERROR IN HISTORY SAVE: {e}")
+        # We don't raise here so the main analysis can still return a result 
+        # even if history saving fails.
 
 
 # -------- IMAGE ANALYSIS --------
