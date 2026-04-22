@@ -256,27 +256,19 @@ def save_to_recent_images(src_path, filename):
         # shutil.copy is safer than move if you're working across different drives/folders
         shutil.copy(src_path, dst)
 
-        # 4. Limit History to 50 items (Keep a larger buffer for the "View All" feature)
-        all_entries = [f for f in os.listdir(RECENT_IMAGES_DIR) if os.path.isfile(os.path.join(RECENT_IMAGES_DIR, f))]
-        all_entries.sort(key=lambda x: os.path.getmtime(os.path.join(RECENT_IMAGES_DIR, x)), reverse=True)
+    files = sorted(
+        os.listdir(RECENT_IMAGES_DIR),
+        key=lambda x: os.path.getmtime(os.path.join(RECENT_IMAGES_DIR, x)),
+        reverse=True
+    )
 
-        # Only delete if we exceed 50 images
-        for extra_file in all_entries[50:]: 
-            try:
-                os.remove(os.path.join(RECENT_IMAGES_DIR, extra_file))
-                j_path = os.path.join(HISTORY_JSON_DIR, f"{extra_file}.json")
-                if os.path.exists(j_path):
-                    os.remove(j_path)
-            except:
-                pass
+    for f in files[4:]:
+        os.remove(os.path.join(RECENT_IMAGES_DIR, f))
 
-    except Exception as e:
-        print(f"CRITICAL ERROR IN HISTORY SAVE: {e}")
-
-
-# -------- VIDEO PIPELINE --------
-jobs = {}
-jobs_lock = threading.Lock()
+        # ✅ ALSO DELETE JSON
+        json_path = os.path.join(HISTORY_JSON_DIR, f"{f}.json")
+        if os.path.exists(json_path):
+            os.remove(json_path)
 
 
 # -------- IMAGE ANALYSIS --------
