@@ -8,9 +8,14 @@ import time
 import shutil
 import threading
 import json
+<<<<<<< HEAD
 import numpy as np
 from PIL import Image
 from datetime import datetime, timedelta
+=======
+from PIL import Image
+from datetime import datetime
+>>>>>>> 71e9970 (feat/improve json output from analysing, close issue #154)
 
 from flask import Flask, request, jsonify, send_from_directory, Response
 from flask_cors import CORS
@@ -198,6 +203,27 @@ def draw_boxes(image_path, predictions, output_path):
 
     cv2.imwrite(output_path, img)
 
+def get_enhanced_metadata(box, img_w, img_h):
+    x_center = box['x'] + (box['w'] / 2)
+    y_center = box['y'] + (box['h'] / 2)
+    
+    horizontal = "Left" if x_center < img_w/3 else "Right" if x_center > 2*img_w/3 else "Center"
+    vertical = "Top" if y_center < img_h/3 else "Bottom" if y_center > 2*img_h/3 else "Middle"
+    
+    location_context = f"{vertical} {horizontal}"
+
+    box_area = box['w'] * box['h']
+    img_area = img_w * img_h
+    impact_ratio = (box_area / img_area) * 100
+
+    if impact_ratio > 5:
+        severity = "Critical"
+    elif impact_ratio > 2:
+        severity = "Moderate"
+    else:
+        severity = "Minor"
+
+    return location_context, severity
 
 def get_enhanced_metadata(box, img_w, img_h):
     x_center = box['x'] + (box['w'] / 2)
