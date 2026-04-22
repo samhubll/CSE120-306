@@ -39,6 +39,7 @@ function HistorySection({ colors, onSelect, expanded }) {
               style={{
                 cursor: "pointer",
                 height: expanded ? "180px" : "120px",
+                transition: "0.2s ease-in-out",
               }}
               onClick={() => onSelect(fileName)}
             >
@@ -341,7 +342,7 @@ export default function DamageMonitor({
     padding: 4px 8px; 
     border-radius: 4px; 
     cursor: pointer; 
-    transition: 0.2s;
+    transition: 0.2s ease-in-out;
   }
 
   .mode-toggle { display: flex; background: ${colors.pageBg}; padding: 4px; border-radius: 10px; margin-bottom: 20px; border: 1px solid ${colors.grid}; }
