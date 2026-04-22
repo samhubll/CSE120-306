@@ -8,6 +8,7 @@ import time
 import shutil
 import threading
 import json
+from PIL import Image
 from datetime import datetime
 
 from flask import Flask, request, jsonify, send_from_directory
@@ -165,6 +166,27 @@ def draw_boxes(image_path, predictions, output_path):
 
     cv2.imwrite(output_path, img)
 
+def get_enhanced_metadata(box, img_w, img_h):
+    x_center = box['x'] + (box['w'] / 2)
+    y_center = box['y'] + (box['h'] / 2)
+    
+    horizontal = "Left" if x_center < img_w/3 else "Right" if x_center > 2*img_w/3 else "Center"
+    vertical = "Top" if y_center < img_h/3 else "Bottom" if y_center > 2*img_h/3 else "Middle"
+    
+    location_context = f"{vertical} {horizontal}"
+
+    box_area = box['w'] * box['h']
+    img_area = img_w * img_h
+    impact_ratio = (box_area / img_area) * 100
+
+    if impact_ratio > 5:
+        severity = "Critical"
+    elif impact_ratio > 2:
+        severity = "Moderate"
+    else:
+        severity = "Minor"
+
+    return location_context, severity
 
 # -------- HISTORY SAVE --------
 def save_to_recent_images(src_path, filename):
@@ -233,6 +255,10 @@ def analyze_image():
     path = os.path.join(UPLOAD_FOLDER, unique)
     file.save(path)
 
+    # Get actual image dimensions for accurate location mapping
+    with Image.open(path) as img:
+        img_w, img_h = img.size
+
     start = time.time()
 
     damage_results = get_damage_model().infer(path)
@@ -251,36 +277,50 @@ def analyze_image():
     damage_preds = extract_predictions(damage_results)
     license_preds = extract_predictions(license_results)
 
+    # --- ENHANCED DETAILS PROCESSING ---
+    enhanced_details = []
+    for p in damage_preds:
+        # Standardize the box format for the helper
+        box = {
+            "x": p.get("x"), "y": p.get("y"), 
+            "w": p.get("width"), "h": p.get("height")
+        }
+        
+        # Get semantic location and severity
+        loc_context, severity = get_enhanced_metadata(box, img_w, img_h)
+        
+        enhanced_details.append({
+            "type": p.get("class_name") or p.get("class") or "damage",
+            "confidence": round(p.get("confidence", 0), 2),
+            "severity": severity,
+            "location_context": loc_context,
+            "location": box,
+            "remediation": "Requires Inspection" if severity != "Minor" else "Surface Repair"
+        })
+
     annotated_name = f"annotated_{unique}"
     annotated_path = os.path.join(UPLOAD_FOLDER, annotated_name)
 
     draw_boxes(path, damage_preds, annotated_path)
     save_to_recent_images(annotated_path, annotated_name)
 
+    # Build the final payload with the new #154 requirements
     result_payload = {
-        "damage_detected": len(damage_preds) > 0,
+        "damage_detected": len(enhanced_details) > 0,
         "summary": {
-            "total_incidents": len(damage_preds),
-            "damage_types": list(set([
-                p.get("class_name", p.get("class", "unknown")) 
-                for p in damage_preds
-            ])),
+            "total_incidents": len(enhanced_details),
+            "damage_types": list(set([d["type"] for d in enhanced_details])),
             "highest_confidence": round(
-                max([p.get("confidence", 0) for p in damage_preds]), 2
-            ) if damage_preds else 0
+                max([d["confidence"] for d in enhanced_details]), 2
+            ) if enhanced_details else 0,
+            "primary_location": ", ".join(set(d["location_context"] for d in enhanced_details)) if enhanced_details else "N/A",
+            "max_severity": "None" if not enhanced_details else (
+                "Critical" if any(d["severity"] == "Critical" for d in enhanced_details) else
+                "Moderate" if any(d["severity"] == "Moderate" for d in enhanced_details) else
+                "Minor"
+            )
         },
-        "details": [
-            {
-                "type": p.get("class"),
-                "confidence": round(p.get("confidence", 0), 2),
-                "location": {
-                    "x": p.get("x"),
-                    "y": p.get("y"),
-                    "w": p.get("width"),
-                    "h": p.get("height")
-                }
-            } for p in damage_preds
-        ],
+        "details": enhanced_details,
         "license_plate_raw": license_preds,
         "processing_time": round(time.time() - start, 2),
         "annotated_image_name": annotated_name,

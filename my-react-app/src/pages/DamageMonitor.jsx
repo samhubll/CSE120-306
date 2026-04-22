@@ -119,26 +119,39 @@ export default function DamageMonitor({
 
   const handleAnalyzeImage = async () => {
     if (!imageFile) {
-      setError("No image uploaded");
+      setError("No image selected");
       return;
     }
+
+    // If imageFile is just a filename (from history), we can't "POST" it as a new file
+    // unless we fetch it first. Usually, you only want to POST new uploads.
+    if (!(imageFile instanceof File)) {
+      setError("Please upload a new image or view existing data in History.");
+      return;
+    }
+
     setLoading(true);
     setError("");
     setImageResult(null);
+
     const formData = new FormData();
-    formData.append("image", imageFile);
+    formData.append("image", imageFile); // This works only if imageFile is a File object
+
     try {
       const response = await fetch("/api/analyze-image", {
         method: "POST",
         credentials: "include",
         body: formData,
       });
+
       const data = await response.json();
       if (response.ok && data.success) {
         setImageResult(data);
         setRefreshHistory((prev) => prev + 1);
-      } else setError(data.message || "Image analysis failed");
-    } catch {
+      } else {
+        setError(data.message || "Analysis failed (400)");
+      }
+    } catch (err) {
       setError("Could not connect to server");
     } finally {
       setLoading(false);
@@ -201,6 +214,8 @@ export default function DamageMonitor({
     imageResult?.result?.damage_detected ??
     videoResult?.summary?.damage_detected ??
     false;
+
+  const maxSeverity = imageResult?.result?.summary?.max_severity || "None";
 
   return (
     <div
@@ -403,14 +418,25 @@ export default function DamageMonitor({
                     right: "20px",
                     padding: "8px 16px",
                     borderRadius: "6px",
-                    backgroundColor: isDamaged ? colors.danger : colors.success,
+                    // UPDATED: Dynamically color based on max_severity
+                    backgroundColor:
+                      maxSeverity === "Critical"
+                        ? colors.danger
+                        : maxSeverity === "Moderate"
+                          ? "#ffa500"
+                          : isDamaged
+                            ? "#2eb82e"
+                            : colors.success,
                     color: "white",
                     fontWeight: 900,
                     fontSize: "11px",
                     boxShadow: "0 4px 12px rgba(0,0,0,0.5)",
+                    textTransform: "uppercase",
                   }}
                 >
-                  {isDamaged ? "STATUS: DAMAGE_DETECTED" : "STATUS: CLEAR"}
+                  {isDamaged
+                    ? `STATUS: ${maxSeverity}_DAMAGE`
+                    : "STATUS: CLEAR"}
                 </div>
               )}
             </div>
