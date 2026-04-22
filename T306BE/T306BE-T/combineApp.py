@@ -21,6 +21,7 @@ from flask_sqlalchemy import SQLAlchemy
 from werkzeug.utils import secure_filename
 from werkzeug.security import generate_password_hash, check_password_hash
 
+
 # -------- Disable unused models (fix warnings) --------
 os.environ["CORE_MODEL_SAM_ENABLED"] = "False"
 os.environ["CORE_MODEL_SAM3_ENABLED"] = "False"
@@ -99,7 +100,12 @@ def load_user(user_id):
 
 
 # -------- MODELS --------
+from dotenv import load_dotenv
+load_dotenv()
+
 ROBOFLOW_API_KEY = os.getenv("ROBOFLOW_API_KEY")
+if not ROBOFLOW_API_KEY:
+    raise RuntimeError("ROBOFLOW_API_KEY is not set in environment variables")
 damage_model = None
 license_model = None
 
@@ -107,14 +113,22 @@ license_model = None
 def get_damage_model():
     global damage_model
     if damage_model is None:
-        damage_model = get_model("trailer-damage-cf1wf/4", api_key=ROBOFLOW_API_KEY)
+        try: 
+            damage_model = get_model("trailer-damage-cf1wf/4", api_key=ROBOFLOW_API_KEY)
+        except Exception as e:
+            print(f"[ERROR] Failed to load damage model: {e}")
+            raise
     return damage_model
 
 
 def get_license_model():
     global license_model
     if license_model is None:
-        license_model = get_model("trailer-l9vad-7qr6p/2", api_key=ROBOFLOW_API_KEY)
+        try: 
+            license_model = get_model("trailer-l9vad-7qr6p/2", api_key=ROBOFLOW_API_KEY)
+        except Exception as e:
+            print(f"[ERROR] Failed to load license model: {e}")
+            raise
     return license_model
 
 
@@ -205,7 +219,7 @@ def save_to_recent_images(src_path, filename):
 def analyze_image():
     file = request.files.get("image")
     if not file:
-        return jsonify({"success": False}), 400
+        return jsonify({"success": False, "message": "No image provided"}), 400
 
     filename = secure_filename(file.filename)
     unique = f"{uuid.uuid4()}_{filename}"
@@ -214,8 +228,17 @@ def analyze_image():
 
     start = time.time()
 
-    damage_results = get_damage_model().infer(path)
-    license_results = get_license_model().infer(path)
+    try:
+        damage_results = get_damage_model().infer(path)
+    except Exception as e:
+        return jsonify({"success": False, "message": f"Damage model error: {str(e)}"}), 500
+
+    try:
+        license_results = get_license_model().infer(path)
+    except Exception as e:
+        # License plate is non-critical — log and continue with empty results
+        print(f"[WARN] License model failed: {e}")
+        license_results = []
 
     def extract_predictions(results):
         predictions = []
@@ -247,6 +270,24 @@ def analyze_image():
         license_plate=str(license_preds)
     )
     db.session.add(detection)
+
+    try:
+        trailer_number = None
+        if license_preds:
+            trailer_number = license_preds[0].get("class") or license_preds[0].get("label")
+
+        log_entry = DamageLog(
+            timestamp      = datetime.utcnow(),
+            trailer_number = trailer_number,
+            damaged        = len(damage_preds) > 0,
+            damage_type    = damage_preds[0].get("class") if damage_preds else None,
+            confidence     = damage_preds[0].get("confidence") if damage_preds else None,
+            image_filename = annotated_name,
+            uploaded_by    = current_user.username if current_user.is_authenticated else "system"
+        )
+        db.session.add(log_entry)
+    except Exception as e:
+        print(f"[WARN] Failed to build DamageLog entry: {e}")
 
     db.session.commit()
 
