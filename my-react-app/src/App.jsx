@@ -4,6 +4,7 @@ import Sidebar from "./components/Sidebar";
 import Login from "./pages/Login";
 import DamageMonitor from "./pages/DamageMonitor";
 import DamageLogs from "./pages/DamageLogs";
+import ReportsPage from "./pages/ReportsPage";
 import Analytics from "./pages/Analytics";
 import LiveFootage from "./pages/LiveFootage";
 import Settings from "./pages/Settings";
@@ -100,13 +101,17 @@ export default function App() {
                   setVideoResult={setMonitorVideoResult}
                   mode={monitorMode}
                   setMode={setMonitorMode}
-                />
+                />,
               )}
             />
 
             <Route
               path="/damage-logs"
               element={protect(<DamageLogs user={user} darkMode={darkMode} />)}
+            />
+            <Route
+              path="/reports-page"
+              element={protect(<ReportsPage darkMode={darkMode} />)}
             />
             <Route
               path="/analytics"
@@ -119,7 +124,7 @@ export default function App() {
             <Route
               path="/settings"
               element={protect(
-                <Settings darkMode={darkMode} setDarkMode={setDarkMode} />
+                <Settings darkMode={darkMode} setDarkMode={setDarkMode} />,
               )}
             />
             <Route
@@ -131,7 +136,10 @@ export default function App() {
             <Route
               path="*"
               element={
-                <Navigate to={isLoggedIn ? "/damage-monitor" : "/login"} replace />
+                <Navigate
+                  to={isLoggedIn ? "/damage-monitor" : "/login"}
+                  replace
+                />
               }
             />
           </Routes>
