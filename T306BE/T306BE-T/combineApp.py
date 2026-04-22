@@ -1,5 +1,5 @@
 # ================================
-# FULL COMBINED BACKEND (WORKING)
+# FULL COMBINED BACKEND (UPDATED)
 # ================================
 
 import os
@@ -7,7 +7,7 @@ import uuid
 import time
 import shutil
 import threading
-import functools
+import json
 from datetime import datetime
 
 from flask import Flask, request, jsonify, send_from_directory
@@ -21,7 +21,7 @@ from flask_sqlalchemy import SQLAlchemy
 from werkzeug.utils import secure_filename
 from werkzeug.security import generate_password_hash, check_password_hash
 
-# -------- Disable unused models (fix warnings) --------
+# -------- Disable unused models --------
 os.environ["CORE_MODEL_SAM_ENABLED"] = "False"
 os.environ["CORE_MODEL_SAM3_ENABLED"] = "False"
 os.environ["CORE_MODEL_GAZE_ENABLED"] = "False"
@@ -44,19 +44,20 @@ app.secret_key = "super-secret-key"
 app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///app.db"
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
-app.config["SESSION_COOKIE_SECURE"] = False  # True only if HTTPS
+app.config["SESSION_COOKIE_SECURE"] = False
 
 db = SQLAlchemy(app)
 
-# -------- PATHS (FIXED) --------
+# -------- PATHS --------
 BASE_DIR = os.getcwd()
 
 UPLOAD_FOLDER = os.path.join(BASE_DIR, "uploads")
 VIDEO_UPLOAD_FOLDER = os.path.join(BASE_DIR, "uploaded_videos")
 RECENT_IMAGES_DIR = os.path.join(BASE_DIR, "recent_images")
 DAMAGE_LOGS_FOLDER = os.path.join(BASE_DIR, "damage_logs")
+HISTORY_JSON_DIR = os.path.join(BASE_DIR, "history_json")  # ✅ NEW
 
-for p in [UPLOAD_FOLDER, VIDEO_UPLOAD_FOLDER, RECENT_IMAGES_DIR, DAMAGE_LOGS_FOLDER]:
+for p in [UPLOAD_FOLDER, VIDEO_UPLOAD_FOLDER, RECENT_IMAGES_DIR, DAMAGE_LOGS_FOLDER, HISTORY_JSON_DIR]:
     os.makedirs(p, exist_ok=True)
 
 # -------- LOGIN --------
@@ -128,7 +129,6 @@ def draw_boxes(image_path, predictions, output_path):
         if not all(k in pred for k in ["x", "y", "width", "height"]):
             continue
 
-        # Coordinates
         x, y = int(pred["x"]), int(pred["y"])
         w, h = int(pred["width"]), int(pred["height"])
 
@@ -137,33 +137,21 @@ def draw_boxes(image_path, predictions, output_path):
         x2 = min(width, int(x + w / 2))
         y2 = min(height, int(y + h / 2))
 
-        # 1. THINNER BORDER: Changed thickness from 3 to 1 or 2
         cv2.rectangle(img, (x1, y1), (x2, y2), (0, 0, 255), 1)
 
-        # 2. FORMAT PERCENTAGE: Extract confidence if it exists
         conf = pred.get("confidence", 0)
         label = f"{pred.get('class_name', 'Damage')}: {int(conf * 100)}%" if conf > 0 else "DAMAGE"
-        
-        # 3. CLEANER TEXT: Use smaller fontScale and thickness=1 for high resolution
+
         font = cv2.FONT_HERSHEY_SIMPLEX
-        font_scale = 0.5  # Smaller is usually cleaner
+        font_scale = 0.5
         font_thickness = 1
         
         (tw, th), baseline = cv2.getTextSize(label, font, font_scale, font_thickness)
 
-        # Label background position (Top-aligned)
         label_y1 = y1 if y1 - th - 10 < 0 else y1 - 5
         
-        # Draw background for text
-        cv2.rectangle(
-            img,
-            (x1, label_y1 - th - 5),
-            (x1 + tw + 4, label_y1),
-            (0, 0, 255),
-            -1
-        )
+        cv2.rectangle(img, (x1, label_y1 - th - 5), (x1 + tw + 4, label_y1), (0, 0, 255), -1)
 
-        # Draw text
         cv2.putText(
             img,
             label,
@@ -172,7 +160,7 @@ def draw_boxes(image_path, predictions, output_path):
             font_scale,
             (255, 255, 255),
             font_thickness,
-            lineType=cv2.LINE_AA # Anti-aliased for better resolution
+            lineType=cv2.LINE_AA
         )
 
     cv2.imwrite(output_path, img)
@@ -196,6 +184,11 @@ def save_to_recent_images(src_path, filename):
     for f in files[4:]:
         os.remove(os.path.join(RECENT_IMAGES_DIR, f))
 
+        # ✅ ALSO DELETE JSON
+        json_path = os.path.join(HISTORY_JSON_DIR, f"{f}.json")
+        if os.path.exists(json_path):
+            os.remove(json_path)
+
 
 # -------- IMAGE ANALYSIS --------
 @app.route("/api/analyze-image", methods=["POST"])
@@ -217,20 +210,15 @@ def analyze_image():
 
     def extract_predictions(results):
         predictions = []
-
         if isinstance(results, list):
             for r in results:
                 if hasattr(r, "predictions"):
                     predictions.extend([p.dict() for p in r.predictions])
-
         elif hasattr(results, "dict"):
             predictions = results.dict().get("predictions", [])
-
         return predictions
 
-
     damage_preds = extract_predictions(damage_results)
-    print(f"DEBUG PREDICTIONS: {damage_preds}") # Look at your terminal to see the keys
     license_preds = extract_predictions(license_results)
 
     annotated_name = f"annotated_{unique}"
@@ -239,98 +227,50 @@ def analyze_image():
     draw_boxes(path, damage_preds, annotated_path)
     save_to_recent_images(annotated_path, annotated_name)
 
-    detection = Detection(
-        filename=unique,
-        damage_found=len(damage_preds) > 0,
-        processing_time=time.time() - start,
-        license_plate=str(license_preds)
-    )
-    db.session.add(detection)
-    for p in damage_preds:
-        log = DamageLog(
-            trailer_number="T-306",  # You could parse this from your license_preds later
-            damaged=True,
-            damage_type=p.get("class"),
-            confidence=p.get("confidence"),
-            image_filename=annotated_name,
-            uploaded_by=current_user.id
-        )
-        db.session.add(log)
-    db.session.commit()
-
-    db.session.commit()
-
-    return jsonify({
-        "success": True,
-        "result": {
-            "damage_detected": len(damage_preds) > 0,
-            "summary": {
-                "total_incidents": len(damage_preds),
-                "damage_types": list(set([p.get("class_name", p.get("class", "unknown")) for p in damage_preds])), # List of unique types found
-                "highest_confidence": round(max([p.get("confidence", 0) for p in damage_preds]), 2) if damage_preds else 0
-            },
-            "details": [
-                {
-                    "type": p.get("class"),
-                    "confidence": round(p.get("confidence", 0), 2),
-                    "location": {"x": p.get("x"), "y": p.get("y"), "w": p.get("width"), "h": p.get("height")}
-                } for p in damage_preds
-            ],
-            "license_plate_raw": license_preds, # Your license model output
-            "processing_time": round(time.time() - start, 2),
-            "annotated_image_name": annotated_name,
-            "timestamp": datetime.now().isoformat()
-        }
-    })
-
-
-# -------- VIDEO PIPELINE --------
-jobs = {}
-jobs_lock = threading.Lock()
-
-
-@app.route("/api/analyze-video", methods=["POST"])
-@login_required
-def analyze_video():
-    file = request.files["video"]
-
-    filename = secure_filename(file.filename)
-    path = os.path.join(VIDEO_UPLOAD_FOLDER, filename)
-    file.save(path)
-
-    job_id = uuid.uuid4().hex
-    run_folder = os.path.join(DAMAGE_LOGS_FOLDER, job_id)
-    os.makedirs(run_folder, exist_ok=True)
-
-    jobs[job_id] = {
-        "processing_done": False,
-        "summary": None,
-        "error": None
+    result_payload = {
+        "damage_detected": len(damage_preds) > 0,
+        "summary": {
+            "total_incidents": len(damage_preds),
+            "damage_types": list(set([
+                p.get("class_name", p.get("class", "unknown")) 
+                for p in damage_preds
+            ])),
+            "highest_confidence": round(
+                max([p.get("confidence", 0) for p in damage_preds]), 2
+            ) if damage_preds else 0
+        },
+        "details": [
+            {
+                "type": p.get("class"),
+                "confidence": round(p.get("confidence", 0), 2),
+                "location": {
+                    "x": p.get("x"),
+                    "y": p.get("y"),
+                    "w": p.get("width"),
+                    "h": p.get("height")
+                }
+            } for p in damage_preds
+        ],
+        "license_plate_raw": license_preds,
+        "processing_time": round(time.time() - start, 2),
+        "annotated_image_name": annotated_name,
+        "timestamp": datetime.now().isoformat()
     }
-    jobs[job_id]["processing_done"] = True
-    def run():
-        summary = run_video_analysis_for_file(path, run_folder, job_id, jobs, jobs_lock)
-        jobs[job_id]["summary"] = summary
-        jobs[job_id]["done"] = True
 
-    threading.Thread(target=run, daemon=True).start()
+    # ✅ SAVE JSON
+    json_path = os.path.join(HISTORY_JSON_DIR, f"{annotated_name}.json")
+    with open(json_path, "w") as f:
+        json.dump(result_payload, f)
 
     return jsonify({
         "success": True,
-        "job_id": job_id,
-        "live_url": f"/api/jobs/{job_id}/live"
+        "result": result_payload
     })
-
-
-@app.route("/api/jobs/<job_id>/status")
-@login_required
-def job_status(job_id):
-    return jsonify({"success": True, **jobs.get(job_id, {})})
 
 
 # -------- HISTORY --------
-@login_required
 @app.route("/api/history")
+@login_required
 def history():
     files = sorted(
         os.listdir(RECENT_IMAGES_DIR),
@@ -338,6 +278,27 @@ def history():
         reverse=True
     )
     return {"history": files[:4]}
+
+
+# ✅ NEW: GET FULL JSON FOR IMAGE
+@app.route("/api/history/<filename>")
+@login_required
+def get_history_item(filename):
+    json_file = os.path.join(HISTORY_JSON_DIR, f"{filename}.json")
+
+    if not os.path.exists(json_file):
+        return jsonify({
+            "success": False,
+            "message": "No stored data for this image"
+        }), 404
+
+    with open(json_file, "r") as f:
+        data = json.load(f)
+
+    return jsonify({
+        "success": True,
+        "result": data
+    })
 
 
 @app.route("/history_images/<filename>")
@@ -348,15 +309,11 @@ def serve_history(filename):
 # -------- AUTH --------
 @app.route("/api/login", methods=["POST"])
 def login():
-    data = request.get_json()
     data = request.get_json() or {}
     user = User.query.filter_by(username=data.get("username")).first()
 
     if user and check_password_hash(user.password, data.get("password")):
         login_user(user)
-
-        print(f"[LOGIN SUCCESS] {user.username}")
-
         return jsonify({
             "success": True,
             "user": {
@@ -366,7 +323,7 @@ def login():
             }
         })
 
-    return jsonify({"success": False, "message": "Invalid credentials"}), 401
+    return jsonify({"success": False}), 401
 
 
 @app.route("/api/logout", methods=["POST"])
@@ -387,10 +344,7 @@ def me():
                 "is_admin": current_user.is_admin
             }
         })
-    return jsonify({
-        "authenticated": False,
-        "user": None
-    })
+    return jsonify({"authenticated": False, "user": None})
 
 
 # -------- INIT --------
