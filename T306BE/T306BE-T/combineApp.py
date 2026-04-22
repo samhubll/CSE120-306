@@ -412,6 +412,7 @@ def analyze_image():
     with open(json_path, "w") as f:
         json.dump(result_payload, f)
 
+<<<<<<< HEAD
     detection = Detection(
         filename=unique,
         damage_found=len(damage_preds) > 0,
@@ -423,6 +424,11 @@ def analyze_image():
     # ✅ SAVE TO DATABASE (So it shows up in DamageLogs/ReportsPage)
     new_log = DamageLog(
         trailer_number=license_preds[0].get("class") if license_preds else None,
+=======
+    # ✅ SAVE TO DATABASE (So it shows up in DamageLogs/ReportsPage)
+    new_log = DamageLog(
+        trailer_number="CA-7729", # Replace with actual license_preds logic if available
+>>>>>>> 6f20058 (feat: implement ReportsPage with synced dark mode theme and inspection actions)
         damaged=len(enhanced_details) > 0,
         damage_type=result_payload["summary"]["max_severity"],
         confidence=result_payload["summary"]["highest_confidence"],
@@ -436,6 +442,7 @@ def analyze_image():
         "success": True,
         "result": result_payload
     })  
+<<<<<<< HEAD
 
 
 # -------- VIDEO PIPELINE --------
@@ -479,6 +486,8 @@ def analyze_video():
         "job_id": job_id,
         "live_url": f"/api/jobs/{job_id}/live"
     })
+=======
+>>>>>>> 6f20058 (feat: implement ReportsPage with synced dark mode theme and inspection actions)
 
 
 @app.route("/api/jobs/<job_id>/status")
@@ -575,6 +584,43 @@ def me():
         })
     return jsonify({"authenticated": False, "user": None})
 
+# -------- REPORTS & LOGGING --------
+
+@app.route('/api/logs', methods=['GET'])
+@login_required
+def get_damage_logs():
+    """Fetches all damage records from the SQL database for the ReportsPage."""
+    # Query the DamageLog table, newest first
+    logs = DamageLog.query.order_by(DamageLog.timestamp.desc()).all()
+    
+    result = []
+    for log in logs:
+        result.append({
+            "id": log.id,
+            "date": log.timestamp.isoformat(),
+            "plate": log.trailer_number or "Unknown",
+            "type": log.damage_type or "General",
+            "location": "Main Chassis", # Or pull from your metadata logic
+            "img": f"/history_images/{log.image_filename}",
+            "description": f"Damage detected with {int(log.confidence * 100)}% confidence."
+        })
+    
+    return jsonify(result)
+
+@app.route('/api/stats/summary', methods=['GET'])
+@login_required
+def get_stats_summary():
+    """Provides high-level stats for the top of the ReportsPage."""
+    total_incidents = DamageLog.query.count()
+    critical_count = DamageLog.query.filter_by(damage_type="Critical").count()
+    
+    # Simple daily distribution for the bar chart
+    # (In a real app, you'd use a func.count and group_by here)
+    return jsonify({
+        "unresolved_critical": critical_count,
+        "total_history": total_incidents,
+        "daily_avg": round(total_incidents / 30, 1) if total_incidents > 0 else 0
+    })
 
 # -------- DAMAGE LOG ROUTES --------
 @app.route('/api/damage-logs', methods=['GET'])
