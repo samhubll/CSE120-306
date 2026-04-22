@@ -41,10 +41,10 @@ function HistorySection({ colors, onSelect }) {
     <div className="history-grid">
       {history.length > 0
         ? history.map((fileName, index) => (
-            <div 
-              key={index} 
-              className="history-item" 
-              style={{ cursor: "pointer" }} 
+            <div
+              key={index}
+              className="history-item"
+              style={{ cursor: "pointer" }}
               onClick={() => onSelect(fileName)} // Trigger the selection handler
             >
               <img
@@ -53,6 +53,7 @@ function HistorySection({ colors, onSelect }) {
               />
             </div>
           ))
+<<<<<<< HEAD
 <<<<<<< HEAD
 <<<<<<< HEAD
         : 
@@ -70,6 +71,9 @@ function HistorySection({ colors, onSelect }) {
         : 
           Array.from({ length: 4 }, (_, i) => (
 >>>>>>> 3efa854 (feat/able to select previews images to view it)
+=======
+        : Array.from({ length: 4 }, (_, i) => (
+>>>>>>> 0b41161 (feat/json history presistance)
             <div key={i} className="history-item" style={{ opacity: 0.2 }}>
               <div style={{ fontSize: "10px", color: colors.subText }}>
                 Empty
@@ -81,13 +85,18 @@ function HistorySection({ colors, onSelect }) {
   );
 }
 
-export default function DamageMonitor({ 
-  darkMode, 
-  imageFile, setImageFile, 
-  videoFile, setVideoFile, 
-  imageResult, setImageResult, 
-  videoResult, setVideoResult, 
-  mode, setMode 
+export default function DamageMonitor({
+  darkMode,
+  imageFile,
+  setImageFile,
+  videoFile,
+  setVideoFile,
+  imageResult,
+  setImageResult,
+  videoResult,
+  setVideoResult,
+  mode,
+  setMode,
 }) {
   const [refreshHistory, setRefreshHistory] = useState(0);
   const [error, setError] = useState("");
@@ -110,16 +119,34 @@ export default function DamageMonitor({
   // };
 
   // --- NEW: History Selection Handler ---
-  const handleSelectHistory = (fileName) => {
+  const handleSelectHistory = async (fileName) => {
     setMode("image");
-    setImageFile({ name: fileName }); // Update the label in the upload zone
-    setImageResult({
-      success: true,
-      result: {
-        annotated_image_name: fileName,
-        damage_detected: false // Set to false by default for history views
+    setImageFile({ name: fileName });
+    setImageResult(null);
+    setError("");
+    setLoading(true);
+
+    try {
+      const response = await fetch(`/api/history/${fileName}`, {
+        credentials: "include",
+      });
+
+      const data = await response.json();
+
+      if (response.ok && data.success && data.result) {
+        setImageResult({
+          success: true,
+          result: data.result,
+        });
+      } else {
+        setError(data.message || "Failed to load history");
       }
-    });
+    } catch (err) {
+      console.error(err);
+      setError("Network error loading history");
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleAnalyzeImage = async () => {
@@ -249,10 +276,13 @@ export default function DamageMonitor({
       <header style={{ marginBottom: "20px" }}>
 <<<<<<< HEAD
 <<<<<<< HEAD
+<<<<<<< HEAD
         <h1 style={{ margin: 0, fontSize: "1.5rem", fontWeight: 900, letterSpacing: "-0.5px" }}>
           SYSTEM MONITOR <span style={{ color: colors.accent }}>/ DAMAGE_DETECTOR</span>
 >>>>>>> 9dcb5ac (feat: lift damage monitor state to App for persistence)
 =======
+=======
+>>>>>>> 0b41161 (feat/json history presistance)
         <h1
           style={{
             margin: 0,
@@ -263,11 +293,14 @@ export default function DamageMonitor({
         >
           SYSTEM MONITOR{" "}
           <span style={{ color: colors.accent }}>/ DAMAGE_DETECTOR</span>
+<<<<<<< HEAD
 >>>>>>> 33c16d9 (fix/overflow text on image select)
 =======
         <h1 style={{ margin: 0, fontSize: "1.5rem", fontWeight: 900, letterSpacing: "-0.5px" }}>
           SYSTEM MONITOR <span style={{ color: colors.accent }}>/ DAMAGE_DETECTOR</span>
 >>>>>>> 3efa854 (feat/able to select previews images to view it)
+=======
+>>>>>>> 0b41161 (feat/json history presistance)
         </h1>
       </header>
  
@@ -285,14 +318,23 @@ export default function DamageMonitor({
 =======
           <div className="panel" style={{ minHeight: "300px" }}>
             <span className="label">Recent Detections</span>
+<<<<<<< HEAD
             <HistorySection colors={colors} key={refreshHistory} onSelect={handleSelectHistory} />
 >>>>>>> 3efa854 (feat/able to select previews images to view it)
+=======
+            <HistorySection
+              colors={colors}
+              key={refreshHistory}
+              onSelect={handleSelectHistory}
+            />
+>>>>>>> 0b41161 (feat/json history presistance)
           </div>
  
           <div className="panel panel-fill">
             <span className="panel-label">Configuration</span>
  
             <div className="mode-toggle">
+<<<<<<< HEAD
 <<<<<<< HEAD
 <<<<<<< HEAD
 <<<<<<< HEAD
@@ -304,10 +346,16 @@ export default function DamageMonitor({
                 className={`mode-btn ${mode === "image" ? "active" : ""}`}
                 onClick={() => setMode("image")}
 >>>>>>> 33c16d9 (fix/overflow text on image select)
+=======
+              <button
+                className={`mode-btn ${mode === "image" ? "active" : ""}`}
+                onClick={() => setMode("image")}
+>>>>>>> 0b41161 (feat/json history presistance)
               >
                 IMAGE
               </button>
               <button
+<<<<<<< HEAD
 <<<<<<< HEAD
                 className={`mode-btn ${mode === 'video' ? 'active' : ''}`}
                 onClick={() => setMode('video')}
@@ -319,19 +367,25 @@ export default function DamageMonitor({
               <button className={`mode-btn ${mode === "video" ? "active" : ""}`} onClick={() => setMode("video")}>VIDEO</button>
 >>>>>>> 9dcb5ac (feat: lift damage monitor state to App for persistence)
 =======
+=======
+>>>>>>> 0b41161 (feat/json history presistance)
                 className={`mode-btn ${mode === "video" ? "active" : ""}`}
                 onClick={() => setMode("video")}
               >
                 VIDEO
               </button>
+<<<<<<< HEAD
 >>>>>>> 33c16d9 (fix/overflow text on image select)
 =======
               <button className={`mode-btn ${mode === "image" ? "active" : ""}`} onClick={() => setMode("image")}>IMAGE</button>
               <button className={`mode-btn ${mode === "video" ? "active" : ""}`} onClick={() => setMode("video")}>VIDEO</button>
 >>>>>>> 3efa854 (feat/able to select previews images to view it)
+=======
+>>>>>>> 0b41161 (feat/json history presistance)
             </div>
  
             <label htmlFor="fileInput" className="upload-zone">
+<<<<<<< HEAD
 <<<<<<< HEAD
 <<<<<<< HEAD
 <<<<<<< HEAD
@@ -372,6 +426,25 @@ export default function DamageMonitor({
               }} title={mode === "image" ? imageFile?.name : videoFile?.name}>
                 {(mode === "image" ? imageFile?.name : videoFile?.name) || `Select ${mode}`}
 >>>>>>> 3efa854 (feat/able to select previews images to view it)
+=======
+              <div style={{ fontSize: "24px", marginBottom: "8px" }}>
+                {mode === "image" ? "🖼️" : "📽️"}
+              </div>
+              {/* Added Overflow Fix here */}
+              <div
+                style={{
+                  fontSize: "12px",
+                  fontWeight: 700,
+                  width: "100%",
+                  whiteSpace: "nowrap",
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                }}
+                title={mode === "image" ? imageFile?.name : videoFile?.name}
+              >
+                {(mode === "image" ? imageFile?.name : videoFile?.name) ||
+                  `Select ${mode}`}
+>>>>>>> 0b41161 (feat/json history presistance)
               </div>
               <input
                 id="fileInput"
@@ -398,26 +471,43 @@ export default function DamageMonitor({
 =======
 
             <div style={{ marginTop: "auto" }}>
-              {error && <p style={{ color: colors.danger, fontSize: "11px", textAlign: "center", marginBottom: "10px" }}>{error}</p>}
+              {error && (
+                <p
+                  style={{
+                    color: colors.danger,
+                    fontSize: "11px",
+                    textAlign: "center",
+                    marginBottom: "10px",
+                  }}
+                >
+                  {error}
+                </p>
+              )}
               <button
                 className="run-btn"
+<<<<<<< HEAD
 <<<<<<< HEAD
 <<<<<<< HEAD
                 onClick={mode === "image" ? handleAnalyzeImage : handleAnalyzeVideo}
                 disabled={loading || (mode === "image" ? !imageFile : !videoFile)}
 >>>>>>> 9dcb5ac (feat: lift damage monitor state to App for persistence)
 =======
+=======
+>>>>>>> 0b41161 (feat/json history presistance)
                 onClick={
                   mode === "image" ? handleAnalyzeImage : handleAnalyzeVideo
                 }
                 disabled={
                   loading || (mode === "image" ? !imageFile : !videoFile)
                 }
+<<<<<<< HEAD
 >>>>>>> 33c16d9 (fix/overflow text on image select)
 =======
                 onClick={mode === "image" ? handleAnalyzeImage : handleAnalyzeVideo}
                 disabled={loading || (mode === "image" ? !imageFile : !videoFile)}
 >>>>>>> 3efa854 (feat/able to select previews images to view it)
+=======
+>>>>>>> 0b41161 (feat/json history presistance)
               >
                 {loading ? 'PROCESSING...' : 'EXECUTE INFERENCE'}
               </button>
@@ -437,6 +527,7 @@ export default function DamageMonitor({
 <<<<<<< HEAD
 <<<<<<< HEAD
 <<<<<<< HEAD
+<<<<<<< HEAD
               {!imageFile && !liveUrl && (
                 <span className="preview-content__placeholder">
                   SYSTEM_READY: Awaiting Input...
@@ -446,20 +537,47 @@ export default function DamageMonitor({
 =======
               {!imageFile && !liveUrl && <span style={{ color: colors.subText }}>SYSTEM_READY: Awaiting Input...</span>}
 =======
+=======
+>>>>>>> 0b41161 (feat/json history presistance)
               {!imageFile && !liveUrl && (
                 <span style={{ color: colors.subText }}>
                   SYSTEM_READY: Awaiting Input...
                 </span>
               )}
+<<<<<<< HEAD
 >>>>>>> 33c16d9 (fix/overflow text on image select)
 =======
               {!imageFile && !liveUrl && <span style={{ color: colors.subText }}>SYSTEM_READY: Awaiting Input...</span>}
 >>>>>>> 3efa854 (feat/able to select previews images to view it)
+=======
+              {loading && (
+                <div
+                  style={{
+                    position: "absolute",
+                    top: "10px",
+                    right: "10px",
+                    fontSize: "11px",
+                    background: "rgba(0,0,0,0.6)",
+                    padding: "6px 10px",
+                    borderRadius: "6px",
+                  }}
+                >
+                  Loading...
+                </div>
+              )}
+>>>>>>> 0b41161 (feat/json history presistance)
               {mode === "image" && imageFile && (
 >>>>>>> 9dcb5ac (feat: lift damage monitor state to App for persistence)
                 <img
-                  src={imageResult ? `/history_images/${imageResult.result.annotated_image_name}` : URL.createObjectURL(imageFile)}
+                  src={
+                    imageResult?.result?.annotated_image_name
+                      ? `/history_images/${imageResult.result.annotated_image_name}`
+                      : imageFile instanceof File
+                        ? URL.createObjectURL(imageFile)
+                        : null
+                  }
                   alt="Preview"
+<<<<<<< HEAD
 <<<<<<< HEAD
 <<<<<<< HEAD
 <<<<<<< HEAD
@@ -475,22 +593,36 @@ export default function DamageMonitor({
                   style={{ width: "100%", height: "100%", objectFit: "cover", backgroundColor: "black" }}
 >>>>>>> 9dcb5ac (feat: lift damage monitor state to App for persistence)
 =======
+=======
+>>>>>>> 0b41161 (feat/json history presistance)
                   style={{
                     width: "100%",
                     height: "100%",
                     objectFit: "cover",
                     backgroundColor: "black",
                   }}
+<<<<<<< HEAD
 >>>>>>> 33c16d9 (fix/overflow text on image select)
 =======
                   style={{ width: "100%", height: "100%", objectFit: "cover", backgroundColor: "black" }}
 >>>>>>> 3efa854 (feat/able to select previews images to view it)
+=======
+>>>>>>> 0b41161 (feat/json history presistance)
                 />
               )}
               {mode === "video" && liveUrl && (
-                <img src={liveUrl} alt="Live Stream" style={{ width: "100%", height: "100%", objectFit: "contain" }} />
+                <img
+                  src={liveUrl}
+                  alt="Live Stream"
+                  style={{
+                    width: "100%",
+                    height: "100%",
+                    objectFit: "contain",
+                  }}
+                />
               )}
               {(imageResult || status?.processing_done) && (
+<<<<<<< HEAD
 <<<<<<< HEAD
 <<<<<<< HEAD
 <<<<<<< HEAD
@@ -505,6 +637,8 @@ export default function DamageMonitor({
                 }}>
 <<<<<<< HEAD
 =======
+=======
+>>>>>>> 0b41161 (feat/json history presistance)
                 <div
                   style={{
                     position: "absolute",
@@ -519,9 +653,12 @@ export default function DamageMonitor({
                     boxShadow: "0 4px 12px rgba(0,0,0,0.5)",
                   }}
                 >
+<<<<<<< HEAD
 >>>>>>> 33c16d9 (fix/overflow text on image select)
 =======
 >>>>>>> 3efa854 (feat/able to select previews images to view it)
+=======
+>>>>>>> 0b41161 (feat/json history presistance)
                   {isDamaged ? "STATUS: DAMAGE_DETECTED" : "STATUS: CLEAR"}
 >>>>>>> 9dcb5ac (feat: lift damage monitor state to App for persistence)
                 </div>
@@ -540,6 +677,7 @@ export default function DamageMonitor({
             <span className="panel-label">Telemetric Data (JSON)</span>
             <pre className="json-display">
               {(() => {
+<<<<<<< HEAD
 <<<<<<< HEAD
 <<<<<<< HEAD
                 if (imageResult) return JSON.stringify(imageResult.result, null, 2);
@@ -588,31 +726,115 @@ export default function DamageMonitor({
 =======
                 if (imageResult) return JSON.stringify(imageResult.result, null, 2);
 >>>>>>> 3efa854 (feat/able to select previews images to view it)
+=======
+                if (imageResult?.result)
+                  return JSON.stringify(imageResult.result, null, 2);
+>>>>>>> 0b41161 (feat/json history presistance)
                 if (status) return JSON.stringify(status, null, 2);
                 return "// Initialize inference to stream data...";
               })()}
             </pre>
-            <div className="metrics-panel" style={{ backgroundColor: "rgba(20, 26, 40, 0.8)", padding: "15px", borderRadius: "8px", color: "#e0e0e0", fontFamily: "monospace" }}>
-              <h3 style={{ margin: "0 0 10px 0", fontSize: "14px", color: "#4f6ef7" }}>METRICS</h3>
-              <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}>
+            <div
+              className="metrics-panel"
+              style={{
+                backgroundColor: "rgba(20, 26, 40, 0.8)",
+                padding: "15px",
+                borderRadius: "8px",
+                color: "#e0e0e0",
+                fontFamily: "monospace",
+              }}
+            >
+              <h3
+                style={{
+                  margin: "0 0 10px 0",
+                  fontSize: "14px",
+                  color: "#4f6ef7",
+                }}
+              >
+                METRICS
+              </h3>
+              <table
+                style={{
+                  width: "100%",
+                  borderCollapse: "collapse",
+                  textAlign: "left",
+                }}
+              >
                 <thead>
-                  <tr style={{ borderBottom: "1px solid #333", fontSize: "11px", color: "#888" }}>
+                  <tr
+                    style={{
+                      borderBottom: "1px solid #333",
+                      fontSize: "11px",
+                      color: "#888",
+                    }}
+                  >
                     <th style={{ paddingBottom: "5px" }}>Metric</th>
                     <th style={{ paddingBottom: "5px" }}>Score</th>
                   </tr>
                 </thead>
                 <tbody style={{ fontSize: "13px" }}>
-                  <tr><td style={{ padding: "8px 0", color: "#aaa" }}>mAP@50</td><td style={{ padding: "8px 0", color: "#00ffaa", fontWeight: "bold" }}>75.2%</td></tr>
-                  <tr><td style={{ padding: "8px 0", color: "#aaa" }}>Precision</td><td style={{ padding: "8px 0", color: "#00ffaa", fontWeight: "bold" }}>81.0%</td></tr>
-                  <tr><td style={{ padding: "8px 0", color: "#aaa" }}>Recall</td><td style={{ padding: "8px 0", color: "#00ffaa", fontWeight: "bold" }}>67.9%</td></tr>
-                  <tr><td style={{ padding: "8px 0", color: "#aaa" }}>F1 Score</td><td style={{ padding: "8px 0", color: "#00ffaa", fontWeight: "bold" }}>73.9%</td></tr>
+                  <tr>
+                    <td style={{ padding: "8px 0", color: "#aaa" }}>mAP@50</td>
+                    <td
+                      style={{
+                        padding: "8px 0",
+                        color: "#00ffaa",
+                        fontWeight: "bold",
+                      }}
+                    >
+                      75.2%
+                    </td>
+                  </tr>
+                  <tr>
+                    <td style={{ padding: "8px 0", color: "#aaa" }}>
+                      Precision
+                    </td>
+                    <td
+                      style={{
+                        padding: "8px 0",
+                        color: "#00ffaa",
+                        fontWeight: "bold",
+                      }}
+                    >
+                      81.0%
+                    </td>
+                  </tr>
+                  <tr>
+                    <td style={{ padding: "8px 0", color: "#aaa" }}>Recall</td>
+                    <td
+                      style={{
+                        padding: "8px 0",
+                        color: "#00ffaa",
+                        fontWeight: "bold",
+                      }}
+                    >
+                      67.9%
+                    </td>
+                  </tr>
+                  <tr>
+                    <td style={{ padding: "8px 0", color: "#aaa" }}>
+                      F1 Score
+                    </td>
+                    <td
+                      style={{
+                        padding: "8px 0",
+                        color: "#00ffaa",
+                        fontWeight: "bold",
+                      }}
+                    >
+                      73.9%
+                    </td>
+                  </tr>
                 </tbody>
               </table>
+<<<<<<< HEAD
 <<<<<<< HEAD
 <<<<<<< HEAD
               <div style={{ fontSize: "10px", marginTop: "15px", color: "#666", borderTop: "1px solid #333", paddingTop: "8px" }}>
 >>>>>>> 9dcb5ac (feat: lift damage monitor state to App for persistence)
 =======
+=======
+>>>>>>> 0b41161 (feat/json history presistance)
               <div
                 style={{
                   fontSize: "10px",
@@ -622,10 +844,13 @@ export default function DamageMonitor({
                   paddingTop: "8px",
                 }}
               >
+<<<<<<< HEAD
 >>>>>>> 33c16d9 (fix/overflow text on image select)
 =======
               <div style={{ fontSize: "10px", marginTop: "15px", color: "#666", borderTop: "1px solid #333", paddingTop: "8px" }}>
 >>>>>>> 3efa854 (feat/able to select previews images to view it)
+=======
+>>>>>>> 0b41161 (feat/json history presistance)
                 ENGINE_INFO: RF-DETR Multi-Class v4.2 [28 Classes]
               </div>
             </div>
