@@ -505,30 +505,27 @@ def damage_analytics():
     } for a in alerts]
 
     # ---- BREAKDOWN ----
-    breakdown_raw = db.session.query(
-        DamageLog.damage_type,
-        func.count(DamageLog.id)
-    ).filter(DamageLog.timestamp >= start)\
-     .group_by(DamageLog.damage_type)\
-     .all()
+    critical_count = DamageLog.query.filter(
+        DamageLog.timestamp >= start,
+        DamageLog.damaged == True,
+        DamageLog.confidence >= 0.75
+    ).count()
 
-    total = sum(b[1] for b in breakdown_raw) or 1
+    moderate_count = DamageLog.query.filter(
+        DamageLog.timestamp >= start,
+        DamageLog.damaged == True,
+        DamageLog.confidence < 0.75
+    ).count()
+
+    clean_count = DamageLog.query.filter(
+        DamageLog.timestamp >= start,
+        DamageLog.damaged == False
+    ).count()
+
     breakdown_data = [
-        {"name": b[0] or "Unknown", "value": round((b[1] / total) * 100)}
-        for b in breakdown_raw
-    ]
-
-    breakdown_raw = db.session.query(
-        DamageLog.damage_type,
-        func.count(DamageLog.id)
-    ).filter(DamageLog.timestamp >= start)\
-     .group_by(DamageLog.damage_type)\
-     .all()
-
-    total = sum(b[1] for b in breakdown_raw) or 1
-    breakdown_data = [
-        {"name": b[0] or "Unknown", "value": round((b[1] / total) * 100)}
-        for b in breakdown_raw
+        {"name": "Critical", "value": critical_count},
+        {"name": "Moderate", "value": moderate_count},
+        {"name": "Clean",    "value": clean_count},
     ]
 
     peak_hour_row = db.session.query(
