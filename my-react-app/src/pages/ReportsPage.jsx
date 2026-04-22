@@ -64,13 +64,13 @@ export default function ReportsPage({ darkMode }) {
       let matchesDate = true;
       if (startDate && endDate) {
         // Clear time components for accurate day-to-day comparison
-        const d = new Date(reportDate.setHours(0,0,0,0));
-        const s = new Date(startDate.setHours(0,0,0,0));
-        const e = new Date(endDate.setHours(0,0,0,0));
+        const d = new Date(reportDate.setHours(0, 0, 0, 0));
+        const s = new Date(startDate.setHours(0, 0, 0, 0));
+        const e = new Date(endDate.setHours(0, 0, 0, 0));
         matchesDate = d >= s && d <= e;
       } else if (startDate) {
-        const d = new Date(reportDate.setHours(0,0,0,0));
-        const s = new Date(startDate.setHours(0,0,0,0));
+        const d = new Date(reportDate.setHours(0, 0, 0, 0));
+        const s = new Date(startDate.setHours(0, 0, 0, 0));
         matchesDate = d >= s;
       }
 
@@ -219,7 +219,7 @@ export default function ReportsPage({ darkMode }) {
               margin: "0 10px",
             }}
           />
-          
+
           <select
             value={severityFilter}
             onChange={(e) => setSeverityFilter(e.target.value)}
@@ -272,7 +272,9 @@ export default function ReportsPage({ darkMode }) {
                     marginBottom: "10px",
                   }}
                 >
-                  <h3 style={{ margin: 0, fontSize: "1.4rem", fontWeight: 700 }}>
+                  <h3
+                    style={{ margin: 0, fontSize: "1.4rem", fontWeight: 700 }}
+                  >
                     {report.plate}
                   </h3>
                   <span style={{ color: colors.subText, fontSize: "0.8rem" }}>
@@ -305,28 +307,43 @@ export default function ReportsPage({ darkMode }) {
                 </p>
 
                 <div style={{ display: "flex", gap: "12px" }}>
-                  <button className="btn-inspection">Complete Inspection</button>
+                  <button className="btn-inspection">
+                    Complete Inspection
+                  </button>
                   <button className="btn-delete">Delete</button>
                 </div>
               </div>
             </div>
           ))
         ) : (
-          <div style={{ 
-            gridColumn: "1 / -1", 
-            textAlign: "center", 
-            padding: "80px 0", 
-            color: colors.subText,
-            border: `2px dashed ${colors.grid}`,
-            borderRadius: "24px"
-          }}>
+          <div
+            style={{
+              gridColumn: "1 / -1",
+              textAlign: "center",
+              padding: "80px 0",
+              color: colors.subText,
+              border: `2px dashed ${colors.grid}`,
+              borderRadius: "24px",
+            }}
+          >
             <h2 style={{ marginBottom: "10px" }}>No matching reports</h2>
             <p>Try adjusting your severity filter or date range.</p>
-            <button 
-                onClick={() => {setStartDate(null); setEndDate(null); setSeverityFilter("All Severity");}}
-                style={{ background: 'none', border: 'none', color: colors.accent, cursor: 'pointer', fontWeight: 700, marginTop: '10px' }}
+            <button
+              onClick={() => {
+                setStartDate(null);
+                setEndDate(null);
+                setSeverityFilter("All Severity");
+              }}
+              style={{
+                background: "none",
+                border: "none",
+                color: colors.accent,
+                cursor: "pointer",
+                fontWeight: 700,
+                marginTop: "10px",
+              }}
             >
-                Clear all filters
+              Clear all filters
             </button>
           </div>
         )}
