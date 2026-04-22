@@ -222,11 +222,12 @@ def save_to_recent_images(src_path, filename):
         # shutil.copy is safer than move if you're working across different drives/folders
         shutil.copy(src_path, dst)
 
-        # 4. Limit History to 4 items
+        # 4. Limit History to 50 items (Keep a larger buffer for the "View All" feature)
         all_entries = [f for f in os.listdir(RECENT_IMAGES_DIR) if os.path.isfile(os.path.join(RECENT_IMAGES_DIR, f))]
         all_entries.sort(key=lambda x: os.path.getmtime(os.path.join(RECENT_IMAGES_DIR, x)), reverse=True)
 
-        for extra_file in all_entries[4:]:
+        # Only delete if we exceed 50 images
+        for extra_file in all_entries[50:]: 
             try:
                 os.remove(os.path.join(RECENT_IMAGES_DIR, extra_file))
                 j_path = os.path.join(HISTORY_JSON_DIR, f"{extra_file}.json")
@@ -342,12 +343,14 @@ def analyze_image():
 @app.route("/api/history")
 @login_required
 def history():
-    files = sorted(
-        os.listdir(RECENT_IMAGES_DIR),
-        key=lambda x: os.path.getmtime(os.path.join(RECENT_IMAGES_DIR, x)),
-        reverse=True
-    )
-    return {"history": files[:4]}
+    # Get all files in the directory
+    files = [f for f in os.listdir(RECENT_IMAGES_DIR) if os.path.isfile(os.path.join(RECENT_IMAGES_DIR, f))]
+    
+    # Sort by modification time (newest first)
+    files.sort(key=lambda x: os.path.getmtime(os.path.join(RECENT_IMAGES_DIR, x)), reverse=True)
+    
+    # Return the full list so the frontend can decide how many to show
+    return {"history": files}
 
 
 # ✅ NEW: GET FULL JSON FOR IMAGE

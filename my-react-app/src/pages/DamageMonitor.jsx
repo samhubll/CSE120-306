@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 
-// Updated Sub-component to accept onSelect prop
-function HistorySection({ colors, onSelect }) {
+// --- Sub-component: HistorySection ---
+// Updated to handle 'expanded' prop for displaying more than 4 items
+function HistorySection({ colors, onSelect, expanded }) {
   const [history, setHistory] = useState([]);
 
   const fetchHistory = async () => {
@@ -10,13 +11,11 @@ function HistorySection({ colors, onSelect }) {
         credentials: "include",
       });
       const data = await response.json();
-      if (response.ok) {
+      if (response.ok && data.history) {
         setHistory(data.history);
-      } else {
-        console.error("Backend returned error:", data.error);
       }
     } catch (err) {
-      console.error("Proxy/Network error:", err);
+      console.error("History fetch error:", err);
     }
   };
 
@@ -26,19 +25,27 @@ function HistorySection({ colors, onSelect }) {
     return () => clearInterval(interval);
   }, []);
 
+  // Use a fallback empty array to prevent .slice errors
+  const safeHistory = history || [];
+  const displayedHistory = expanded ? safeHistory : safeHistory.slice(0, 4);
+
   return (
     <div className="history-grid">
-      {history.length > 0
-        ? history.map((fileName, index) => (
+      {safeHistory.length > 0
+        ? displayedHistory.map((fileName, index) => (
             <div
-              key={index}
+              key={`${fileName}-${index}`}
               className="history-item"
-              style={{ cursor: "pointer" }}
-              onClick={() => onSelect(fileName)} // Trigger the selection handler
+              style={{
+                cursor: "pointer",
+                height: expanded ? "180px" : "120px",
+              }}
+              onClick={() => onSelect(fileName)}
             >
               <img
                 src={`/history_images/${fileName}`}
-                alt={`Recent ${index}`}
+                alt={`Detection ${index}`}
+                loading="lazy"
               />
             </div>
           ))
@@ -67,6 +74,7 @@ export default function DamageMonitor({
   setMode,
 }) {
   const [refreshHistory, setRefreshHistory] = useState(0);
+  const [historyExpanded, setHistoryExpanded] = useState(false); // NEW STATE
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [jobId, setJobId] = useState(null);
@@ -86,7 +94,6 @@ export default function DamageMonitor({
     success: "#10b981",
   };
 
-  // --- NEW: History Selection Handler ---
   const handleSelectHistory = async (fileName) => {
     setMode("image");
     setImageFile({ name: fileName });
@@ -98,7 +105,6 @@ export default function DamageMonitor({
       const response = await fetch(`/api/history/${fileName}`, {
         credentials: "include",
       });
-
       const data = await response.json();
 
       if (response.ok && data.success && data.result) {
@@ -122,9 +128,6 @@ export default function DamageMonitor({
       setError("No image selected");
       return;
     }
-
-    // If imageFile is just a filename (from history), we can't "POST" it as a new file
-    // unless we fetch it first. Usually, you only want to POST new uploads.
     if (!(imageFile instanceof File)) {
       setError("Please upload a new image or view existing data in History.");
       return;
@@ -135,7 +138,7 @@ export default function DamageMonitor({
     setImageResult(null);
 
     const formData = new FormData();
-    formData.append("image", imageFile); // This works only if imageFile is a File object
+    formData.append("image", imageFile);
 
     try {
       const response = await fetch("/api/analyze-image", {
@@ -229,24 +232,128 @@ export default function DamageMonitor({
         flexDirection: "column",
       }}
     >
-      <style>{`
-        .main-layout { display: grid; grid-template-columns: 300px 1fr 380px; gap: 20px; flex: 1; min-height: 0; }
-        .column { display: flex; flex-direction: column; gap: 20px; height: 100%; min-height: 0; }
-        .panel { background: ${colors.cardBg}; border: 1px solid ${colors.grid}; border-radius: 12px; padding: 24px; display: flex; flex-direction: column; }
-        .panel-fill { flex: 1; min-height: 0; overflow: hidden; }
-        .label { font-size: 11px; font-weight: 800; color: ${colors.subText}; text-transform: uppercase; margin-bottom: 16px; display: block; letter-spacing: 1px; }
-        .history-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-        .history-item { aspect-ratio: 1; background: #000; border: 1px solid ${colors.grid}; border-radius: 8px; overflow: hidden; display: flex; align-items: center; justify-content: center; transition: transform 0.2s; }
-        .history-item:hover { transform: scale(1.02); }
-        .history-item img { width: 100%; height: 100%; object-fit: cover; }
-        .mode-toggle { display: flex; background: ${colors.pageBg}; padding: 4px; border-radius: 10px; margin-bottom: 20px; border: 1px solid ${colors.grid}; }
-        .mode-btn { flex: 1; border: none; padding: 10px; border-radius: 7px; cursor: pointer; font-weight: 700; font-size: 11px; color: ${colors.subText}; background: transparent; transition: 0.2s; }
-        .mode-btn.active { background: ${colors.cardBg}; color: ${colors.accent}; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
-        .upload-zone { border: 2px dashed ${colors.grid}; border-radius: 12px; padding: 20px; margin-bottom: 7px; text-align: center; cursor: pointer; transition: 0.3s; background: ${colors.pageBg}50; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; }
-        .preview-content { flex: 1; background: #000; border-radius: 8px; position: relative; overflow: hidden; border: 1px solid ${colors.grid}; min-height: 0; display: flex; align-items: center; justify-content: center; }
-        .json-display { flex: 1; background: #000; color: ${colors.success}; padding: 20px; border-radius: 8px; font-family: 'Monaco', monospace; font-size: 11px; overflow-y: auto; overflow-x: hidden; white-space: pre-wrap; word-break: break-all; border: 1px solid ${colors.grid}; }
-        .run-btn { width: 100%; background: ${colors.accent}; color: white; border: none; padding: 16px; border-radius: 10px; font-weight: 800; cursor: pointer; margin-top: 1vh; transition: 0.2s; }
-      `}</style>
+      <style>{
+        /* css */ `
+  /* 1. Reset & Global - Prevents the outer scrollbar */
+  body, #root {
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    height: 100vh;
+    width: 100vw;
+  }
+
+  .main-layout { 
+    display: grid; 
+    /* Dynamic grid: switches between 3 columns and 1 full column */
+    grid-template-columns: ${historyExpanded ? "1fr 0px 0px" : "300px 1fr 380px"}; 
+    gap: ${historyExpanded ? "0px" : "20px"}; 
+    flex: 1; 
+    height: calc(100vh - 100px); /* Adjust based on your header height */
+    min-height: 0;
+    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    overflow: hidden;
+  }
+
+  .column { 
+    display: flex; 
+    flex-direction: column; 
+    gap: 20px; 
+    height: 100%; 
+    min-height: 0; 
+  }
+
+  /* Smoothly hide the other panels when history is expanded */
+  .column-hide-on-expand {
+    opacity: ${historyExpanded ? 0 : 1};
+    visibility: ${historyExpanded ? "hidden" : "visible"};
+    pointer-events: ${historyExpanded ? "none" : "auto"};
+    transition: opacity 0.3s ease;
+  }
+
+  .panel { 
+    background: ${colors.cardBg}; 
+    border: 1px solid ${colors.grid}; 
+    border-radius: 12px; 
+    padding: 24px; 
+    display: flex; 
+    flex-direction: column; 
+    min-height: 0;
+  }
+
+  .panel-fill { flex: 1; min-height: 0; overflow: hidden; }
+
+  /* 2. Fixed History Panel & Grid */
+  .panel-history { 
+  /* Only grow and scroll if expanded is true */
+  flex: ${historyExpanded ? "1" : "none"}; 
+  overflow-y: ${historyExpanded ? "auto" : "hidden"}; 
+  scrollbar-width: thin;
+  min-height: 0;
+}
+
+  .history-grid { 
+  display: grid; 
+  /* 4 columns if expanded, 2 columns if in the sidebar */
+  grid-template-columns: ${historyExpanded ? "repeat(4, 1fr)" : "1fr 1fr"}; 
+  gap: 15px; 
+  /* Prevent padding from pushing the container out */
+  padding: 2px; 
+}
+
+  .history-item {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: #000;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid ${colors.grid};
+}
+
+  .history-item:hover { 
+    transform: translateY(-2px); 
+    border-color: ${colors.accent};
+  }
+
+  .history-item img { 
+    width: 100%; 
+    height: 100%; 
+    object-fit: cover; /* Fills the box completely, no gaps */
+  }
+
+  /* 3. UI Elements */
+  .label { 
+    font-size: 11px; 
+    font-weight: 800; 
+    color: ${colors.subText}; 
+    text-transform: uppercase; 
+    margin-bottom: 16px; 
+    display: block; 
+    letter-spacing: 1px; 
+  }
+
+  .expand-btn { 
+    background: ${historyExpanded ? colors.accent : colors.pageBg}; 
+    border: 1px solid ${colors.grid}; 
+    color: ${historyExpanded ? "#fff" : colors.accent}; 
+    font-size: 9px; 
+    font-weight: 800; 
+    padding: 4px 8px; 
+    border-radius: 4px; 
+    cursor: pointer; 
+    transition: 0.2s;
+  }
+
+  .mode-toggle { display: flex; background: ${colors.pageBg}; padding: 4px; border-radius: 10px; margin-bottom: 20px; border: 1px solid ${colors.grid}; }
+  .mode-btn { flex: 1; border: none; padding: 10px; border-radius: 7px; cursor: pointer; font-weight: 700; font-size: 11px; color: ${colors.subText}; background: transparent; transition: 0.2s; }
+  .mode-btn.active { background: ${colors.cardBg}; color: ${colors.accent}; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+  
+  .upload-zone { border: 2px dashed ${colors.grid}; border-radius: 12px; padding: 20px; margin-bottom: 7px; text-align: center; cursor: pointer; transition: 0.3s; background: ${colors.pageBg}50; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .preview-content { flex: 1; background: #000; border-radius: 8px; position: relative; overflow: hidden; border: 1px solid ${colors.grid}; min-height: 0; display: flex; align-items: center; justify-content: center; }
+  .json-display { flex: 1; background: #000; color: ${colors.success}; padding: 20px; border-radius: 8px; font-family: 'Monaco', monospace; font-size: 11px; overflow-y: auto; overflow-x: hidden; white-space: pre-wrap; word-break: break-all; border: 1px solid ${colors.grid}; }
+  .run-btn { width: 100%; background: ${colors.accent}; color: white; border: none; padding: 16px; border-radius: 10px; font-weight: 800; cursor: pointer; margin-top: 1vh; transition: 0.2s; }
+`
+      }</style>
 
       <header style={{ marginBottom: "20px" }}>
         <h1
@@ -262,102 +369,173 @@ export default function DamageMonitor({
         </h1>
       </header>
 
-      <div className="main-layout">
-        <div className="column">
-          <div className="panel" style={{ minHeight: "300px" }}>
-            <span className="label">Recent Detections</span>
+      <div
+        className="main-layout"
+        style={{
+          display: "grid",
+          gridTemplateColumns: historyExpanded
+            ? "1fr 0px 0px"
+            : "300px 1fr 380px",
+          gap: historyExpanded ? "0px" : "20px",
+          flex: 1,
+          minHeight: 0,
+          height: "calc(100vh - 100px)", // Forces layout to stay within screen bounds
+          overflow: "hidden", // Prevents the outer scrollbar
+          transition: "grid-template-columns 0.4s cubic-bezier(0.4, 0, 0.2, 1)",
+        }}
+      >
+        {/* --- COLUMN 1: HISTORY & CONFIG --- */}
+        <div
+          className="column"
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            gap: "20px",
+            minWidth: 0,
+          }}
+        >
+          <div
+            className={`panel ${historyExpanded ? "panel-history" : ""}`}
+            style={{
+              flex: historyExpanded ? 1 : "unset",
+              minHeight: historyExpanded ? "100%" : "300px",
+              transition: "all 0.4s",
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                marginBottom: "16px",
+              }}
+            >
+              <span className="label" style={{ margin: 0 }}>
+                {historyExpanded
+                  ? "Historical Archive / Fullscreen"
+                  : "Recent Detections"}
+              </span>
+              <button
+                className="expand-btn"
+                onClick={() => setHistoryExpanded(!historyExpanded)}
+                style={{
+                  backgroundColor: historyExpanded
+                    ? colors.accent
+                    : "transparent",
+                  color: historyExpanded ? "#fff" : colors.accent,
+                  border: `1px solid ${colors.accent}`,
+                }}
+              >
+                {historyExpanded ? "CLOSE FULLSCREEN" : "VIEW ALL"}
+              </button>
+            </div>
+
             <HistorySection
               colors={colors}
               key={refreshHistory}
-              onSelect={handleSelectHistory}
+              onSelect={(fileName) => {
+                handleSelectHistory(fileName);
+                setHistoryExpanded(false); // Auto-close on selection
+              }}
+              expanded={historyExpanded}
             />
           </div>
 
-          <div className="panel panel-fill">
-            <span className="label">Configuration</span>
-            <div className="mode-toggle">
-              <button
-                className={`mode-btn ${mode === "image" ? "active" : ""}`}
-                onClick={() => setMode("image")}
-              >
-                IMAGE
-              </button>
-              <button
-                className={`mode-btn ${mode === "video" ? "active" : ""}`}
-                onClick={() => setMode("video")}
-              >
-                VIDEO
-              </button>
-            </div>
-
-            <label htmlFor="fileInput" className="upload-zone">
-              <div style={{ fontSize: "24px", marginBottom: "8px" }}>
-                {mode === "image" ? "🖼️" : "📽️"}
-              </div>
-              {/* Added Overflow Fix here */}
-              <div
-                style={{
-                  fontSize: "12px",
-                  fontWeight: 700,
-                  width: "100%",
-                  whiteSpace: "nowrap",
-                  overflow: "hidden",
-                  textOverflow: "ellipsis",
-                }}
-                title={mode === "image" ? imageFile?.name : videoFile?.name}
-              >
-                {(mode === "image" ? imageFile?.name : videoFile?.name) ||
-                  `Select ${mode}`}
-              </div>
-              <input
-                id="fileInput"
-                type="file"
-                style={{ display: "none" }}
-                accept={mode === "image" ? "image/*" : "video/*"}
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  if (!file || file.size > MAX_FILE_SIZE) return;
-                  if (mode === "image") {
-                    setImageFile(file);
-                    setImageResult(null);
-                  } else {
-                    setVideoFile(file);
-                    setLiveUrl("");
-                  }
-                  setError("");
-                }}
-              />
-            </label>
-
-            <div style={{ marginTop: "auto" }}>
-              {error && (
-                <p
-                  style={{
-                    color: colors.danger,
-                    fontSize: "11px",
-                    textAlign: "center",
-                    marginBottom: "10px",
-                  }}
+          {/* Configuration Panel - Hidden when History is Fullscreen */}
+          {!historyExpanded && (
+            <div className="panel panel-fill">
+              <span className="label">Configuration</span>
+              <div className="mode-toggle">
+                <button
+                  className={`mode-btn ${mode === "image" ? "active" : ""}`}
+                  onClick={() => setMode("image")}
                 >
-                  {error}
-                </p>
-              )}
-              <button
-                className="run-btn"
-                onClick={
-                  mode === "image" ? handleAnalyzeImage : handleAnalyzeVideo
-                }
-                disabled={
-                  loading || (mode === "image" ? !imageFile : !videoFile)
-                }
-              >
-                {loading ? "PROCESSING..." : "EXECUTE INFERENCE"}
-              </button>
+                  IMAGE
+                </button>
+                <button
+                  className={`mode-btn ${mode === "video" ? "active" : ""}`}
+                  onClick={() => setMode("video")}
+                >
+                  VIDEO
+                </button>
+              </div>
+
+              <label htmlFor="fileInput" className="upload-zone">
+                <div style={{ fontSize: "24px", marginBottom: "8px" }}>
+                  {mode === "image" ? "🖼️" : "📽️"}
+                </div>
+                <div
+                  style={{
+                    fontSize: "12px",
+                    fontWeight: 700,
+                    width: "100%",
+                    whiteSpace: "nowrap",
+                    overflow: "hidden",
+                    textOverflow: "ellipsis",
+                  }}
+                  title={mode === "image" ? imageFile?.name : videoFile?.name}
+                >
+                  {(mode === "image" ? imageFile?.name : videoFile?.name) ||
+                    `Select ${mode}`}
+                </div>
+                <input
+                  id="fileInput"
+                  type="file"
+                  style={{ display: "none" }}
+                  accept={mode === "image" ? "image/*" : "video/*"}
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (!file || file.size > MAX_FILE_SIZE) return;
+                    if (mode === "image") {
+                      setImageFile(file);
+                      setImageResult(null);
+                    } else {
+                      setVideoFile(file);
+                      setLiveUrl("");
+                    }
+                    setError("");
+                  }}
+                />
+              </label>
+
+              <div style={{ marginTop: "auto" }}>
+                {error && (
+                  <p
+                    style={{
+                      color: colors.danger,
+                      fontSize: "11px",
+                      textAlign: "center",
+                      marginBottom: "10px",
+                    }}
+                  >
+                    {error}
+                  </p>
+                )}
+                <button
+                  className="run-btn"
+                  onClick={
+                    mode === "image" ? handleAnalyzeImage : handleAnalyzeVideo
+                  }
+                  disabled={
+                    loading || (mode === "image" ? !imageFile : !videoFile)
+                  }
+                >
+                  {loading ? "PROCESSING..." : "EXECUTE INFERENCE"}
+                </button>
+              </div>
             </div>
-          </div>
+          )}
         </div>
 
-        <div className="column">
+        {/* --- COLUMN 2: VIEWPORT (HIDDEN ON EXPAND) --- */}
+        <div
+          className="column"
+          style={{
+            display: historyExpanded ? "none" : "flex",
+            opacity: historyExpanded ? 0 : 1,
+            transition: "opacity 0.3s",
+          }}
+        >
           <div className="panel panel-fill">
             <span className="label">Primary Viewport</span>
             <div className="preview-content">
@@ -418,7 +596,6 @@ export default function DamageMonitor({
                     right: "20px",
                     padding: "8px 16px",
                     borderRadius: "6px",
-                    // UPDATED: Dynamically color based on max_severity
                     backgroundColor:
                       maxSeverity === "Critical"
                         ? colors.danger
@@ -443,7 +620,15 @@ export default function DamageMonitor({
           </div>
         </div>
 
-        <div className="column">
+        {/* --- COLUMN 3: TELEMETRY (HIDDEN ON EXPAND) --- */}
+        <div
+          className="column"
+          style={{
+            display: historyExpanded ? "none" : "flex",
+            opacity: historyExpanded ? 0 : 1,
+            transition: "opacity 0.3s",
+          }}
+        >
           <div className="panel panel-fill">
             <span className="label">Telemetric Data (JSON)</span>
             <pre className="json-display">
