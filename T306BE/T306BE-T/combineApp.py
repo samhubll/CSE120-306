@@ -54,7 +54,7 @@ app.config["SESSION_COOKIE_SECURE"] = False
 db = SQLAlchemy(app)
 
 # -------- PATHS --------
-BASE_DIR = os.getcwd()
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 UPLOAD_FOLDER = os.path.join(BASE_DIR, "uploads")
 VIDEO_UPLOAD_FOLDER = os.path.join(BASE_DIR, "uploaded_videos")
@@ -469,12 +469,13 @@ def analyze_video():
     })
 
 
-# -------- HISTORY --------
-@app.route("/api/history")
+# -------- Job Status --------
+@app.route("/api/history/<job_id>")
 @login_required
 def job_status(job_id):
     with jobs_lock:
         job = jobs.get(job_id, {})
+
     return jsonify({"success": True, **job})
 
 
@@ -482,14 +483,17 @@ def job_status(job_id):
 @app.route("/api/history")
 @login_required
 def history():
-    # Get all files in the directory
-    files = [f for f in os.listdir(RECENT_IMAGES_DIR) if os.path.isfile(os.path.join(RECENT_IMAGES_DIR, f))]
-    
-    # Sort by modification time (newest first)
-    files.sort(key=lambda x: os.path.getmtime(os.path.join(RECENT_IMAGES_DIR, x)), reverse=True)
-    
-    # Return the full list so the frontend can decide how many to show
-    return {"history": files}
+    files = [
+        f for f in os.listdir(RECENT_IMAGES_DIR)
+        if os.path.isfile(os.path.join(RECENT_IMAGES_DIR, f))
+    ]
+
+    files.sort(
+        key=lambda x: os.path.getmtime(os.path.join(RECENT_IMAGES_DIR, x)),
+        reverse=True
+    )
+
+    return jsonify({"history": files})
 
 
 # ✅ NEW: GET FULL JSON FOR IMAGE
