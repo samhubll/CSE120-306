@@ -91,7 +91,7 @@ class Detection(db.Model):
     __tablename__ = 'detections'
 
     id = db.Column(db.Integer, primary_key=True)
-    timestamp = db.Column(db.DateTime, default=db.func.now())
+    timestamp = db.Column(db.DateTime, default=datetime.utcnow)
     filename = db.Column(db.String(200))
     damage_found = db.Column(db.Boolean)
     processing_time = db.Column(db.Float)
@@ -112,6 +112,7 @@ class DamageLog(db.Model):
     bbox_width     = db.Column(db.Float, nullable=True)
     bbox_height    = db.Column(db.Float, nullable=True)
     uploaded_by    = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=True)
+    user = db.relationship('User', backref='damage_logs')
 
 
 @login_manager.user_loader
@@ -387,6 +388,24 @@ def analyze_image():
     )
     db.session.add(detection)
 
+    try:
+        trailer_number = None
+        if license_preds:
+            trailer_number = license_preds[0].get("class") or license_preds[0].get("label")
+
+        log_entry = DamageLog(
+            timestamp=datetime.utcnow(),
+            trailer_number=trailer_number,
+            damaged=len(damage_preds) > 0,
+            damage_type=damage_preds[0].get("class") if damage_preds else None,
+            confidence=damage_preds[0].get("confidence") if damage_preds else None,
+            image_filename=annotated_name,
+            uploaded_by=current_user.id if current_user.is_authenticated else None
+        )
+        db.session.add(log_entry)
+    except Exception as e:
+        print(f"[WARN] Failed to build DamageLog entry: {e}")
+
     # ✅ SAVE TO DATABASE (So it shows up in DamageLogs/ReportsPage)
     new_log = DamageLog(
         trailer_number=license_preds[0].get("class") if license_preds else None,
@@ -439,16 +458,19 @@ def analyze_video():
                 jobs[job_id]["error"] = str(e)
                 jobs[job_id]["processing_done"] = True
 
-    threading.Thread(target=run, daemon=True).start()
+    # ✅ SAVE JSON
+    jobs[job_id]["processing_done"] = True
+    jobs[job_id]["summary"] = {"message": "video processing started"}
 
     return jsonify({
         "success": True,
         "job_id": job_id,
-        "live_url": f"/api/jobs/{job_id}/live"
+        "message": "Video is being processed"
     })
 
 
-@app.route("/api/jobs/<job_id>/status")
+# -------- HISTORY --------
+@app.route("/api/history")
 @login_required
 def job_status(job_id):
     with jobs_lock:
@@ -575,7 +597,7 @@ def create_damage_log():
         damage_type    = data.get('damage_type', ''),
         damaged        = data.get('damaged', False),
         confidence     = data.get('confidence', 1.0),
-        uploaded_by    = current_user.id,
+        uploaded_by = current_user.id if current_user.is_authenticated else None,
         timestamp      = datetime.utcnow(),
     )
 

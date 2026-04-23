@@ -101,7 +101,7 @@ export default function App() {
                   setVideoResult={setMonitorVideoResult}
                   mode={monitorMode}
                   setMode={setMonitorMode}
-                />,
+                />
               )}
             />
 
@@ -124,7 +124,7 @@ export default function App() {
             <Route
               path="/settings"
               element={protect(
-                <Settings darkMode={darkMode} setDarkMode={setDarkMode} />,
+                <Settings darkMode={darkMode} setDarkMode={setDarkMode} />
               )}
             />
             <Route
