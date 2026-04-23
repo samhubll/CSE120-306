@@ -1,11 +1,9 @@
 {
   "dependencies": {
     "clsx": "^2.1.1",
-<<<<<<< HEAD
     "react-datepicker": "^9.1.0",
-=======
     "framer-motion": "^12.38.0",
->>>>>>> 6f20058 (feat: implement ReportsPage with synced dark mode theme and inspection actions)
+
     "recharts": "^3.8.1"
   },
   "name": "cse-120-root",

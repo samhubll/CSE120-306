@@ -8,18 +8,9 @@ import time
 import shutil
 import threading
 import json
-<<<<<<< HEAD
-<<<<<<< HEAD
 import numpy as np
 from PIL import Image
 from datetime import datetime, timedelta
-=======
-=======
-import numpy as np
->>>>>>> 2290d05 (integrating camera and live footage with model)
-from PIL import Image
-from datetime import datetime
->>>>>>> 71e9970 (feat/improve json output from analysing, close issue #154)
 
 from flask import Flask, request, jsonify, send_from_directory, Response
 from flask_cors import CORS
@@ -71,11 +62,8 @@ HISTORY_JSON_DIR = os.path.join(BASE_DIR, "history_json")  # ✅ NEW
 for p in [UPLOAD_FOLDER, VIDEO_UPLOAD_FOLDER, RECENT_IMAGES_DIR, DAMAGE_LOGS_FOLDER, HISTORY_JSON_DIR]:
     os.makedirs(p, exist_ok=True)
 
-<<<<<<< HEAD
 app.config["UPLOAD_FOLDER"] = UPLOAD_FOLDER
 
-=======
->>>>>>> 2290d05 (integrating camera and live footage with model)
 # VIDEO SOURCES
 VIDEO_SOURCES = {
     0: 0,  # Mac webcam
@@ -210,27 +198,6 @@ def draw_boxes(image_path, predictions, output_path):
 
     cv2.imwrite(output_path, img)
 
-def get_enhanced_metadata(box, img_w, img_h):
-    x_center = box['x'] + (box['w'] / 2)
-    y_center = box['y'] + (box['h'] / 2)
-    
-    horizontal = "Left" if x_center < img_w/3 else "Right" if x_center > 2*img_w/3 else "Center"
-    vertical = "Top" if y_center < img_h/3 else "Bottom" if y_center > 2*img_h/3 else "Middle"
-    
-    location_context = f"{vertical} {horizontal}"
-
-    box_area = box['w'] * box['h']
-    img_area = img_w * img_h
-    impact_ratio = (box_area / img_area) * 100
-
-    if impact_ratio > 5:
-        severity = "Critical"
-    elif impact_ratio > 2:
-        severity = "Moderate"
-    else:
-        severity = "Minor"
-
-    return location_context, severity
 
 def get_enhanced_metadata(box, img_w, img_h):
     x_center = box['x'] + (box['w'] / 2)
@@ -289,16 +256,6 @@ def save_to_recent_images(src_path, filename):
         # shutil.copy is safer than move if you're working across different drives/folders
         shutil.copy(src_path, dst)
 
-<<<<<<< HEAD
-    files = sorted(
-        os.listdir(RECENT_IMAGES_DIR),
-        key=lambda x: os.path.getmtime(os.path.join(RECENT_IMAGES_DIR, x)),
-        reverse=True
-    )
-
-    for f in files[4:]:
-        os.remove(os.path.join(RECENT_IMAGES_DIR, f))
-=======
         # 4. Limit History to 50 items (Keep a larger buffer for the "View All" feature)
         all_entries = [f for f in os.listdir(RECENT_IMAGES_DIR) if os.path.isfile(os.path.join(RECENT_IMAGES_DIR, f))]
         all_entries.sort(key=lambda x: os.path.getmtime(os.path.join(RECENT_IMAGES_DIR, x)), reverse=True)
@@ -312,12 +269,14 @@ def save_to_recent_images(src_path, filename):
                     os.remove(j_path)
             except:
                 pass
->>>>>>> 6cc627c (feat: more past images, able to expand the gallery. Close issue #152)
 
-        # ✅ ALSO DELETE JSON
-        json_path = os.path.join(HISTORY_JSON_DIR, f"{f}.json")
-        if os.path.exists(json_path):
-            os.remove(json_path)
+    except Exception as e:
+        print(f"CRITICAL ERROR IN HISTORY SAVE: {e}")
+
+
+# -------- VIDEO PIPELINE --------
+jobs = {}
+jobs_lock = threading.Lock()
 
 
 # -------- IMAGE ANALYSIS --------
@@ -419,7 +378,6 @@ def analyze_image():
     with open(json_path, "w") as f:
         json.dump(result_payload, f)
 
-<<<<<<< HEAD
     detection = Detection(
         filename=unique,
         damage_found=len(damage_preds) > 0,
@@ -431,11 +389,6 @@ def analyze_image():
     # ✅ SAVE TO DATABASE (So it shows up in DamageLogs/ReportsPage)
     new_log = DamageLog(
         trailer_number=license_preds[0].get("class") if license_preds else None,
-=======
-    # ✅ SAVE TO DATABASE (So it shows up in DamageLogs/ReportsPage)
-    new_log = DamageLog(
-        trailer_number="CA-7729", # Replace with actual license_preds logic if available
->>>>>>> 6f20058 (feat: implement ReportsPage with synced dark mode theme and inspection actions)
         damaged=len(enhanced_details) > 0,
         damage_type=result_payload["summary"]["max_severity"],
         confidence=result_payload["summary"]["highest_confidence"],
@@ -449,7 +402,6 @@ def analyze_image():
         "success": True,
         "result": result_payload
     })  
-<<<<<<< HEAD
 
 
 # -------- VIDEO PIPELINE --------
@@ -493,8 +445,6 @@ def analyze_video():
         "job_id": job_id,
         "live_url": f"/api/jobs/{job_id}/live"
     })
-=======
->>>>>>> 6f20058 (feat: implement ReportsPage with synced dark mode theme and inspection actions)
 
 
 @app.route("/api/jobs/<job_id>/status")
@@ -591,45 +541,7 @@ def me():
         })
     return jsonify({"authenticated": False, "user": None})
 
-# -------- REPORTS & LOGGING --------
 
-@app.route('/api/logs', methods=['GET'])
-@login_required
-def get_damage_logs():
-    """Fetches all damage records from the SQL database for the ReportsPage."""
-    # Query the DamageLog table, newest first
-    logs = DamageLog.query.order_by(DamageLog.timestamp.desc()).all()
-    
-    result = []
-    for log in logs:
-        result.append({
-            "id": log.id,
-            "date": log.timestamp.isoformat(),
-            "plate": log.trailer_number or "Unknown",
-            "type": log.damage_type or "General",
-            "location": "Main Chassis", # Or pull from your metadata logic
-            "img": f"/history_images/{log.image_filename}",
-            "description": f"Damage detected with {int(log.confidence * 100)}% confidence."
-        })
-    
-    return jsonify(result)
-
-@app.route('/api/stats/summary', methods=['GET'])
-@login_required
-def get_stats_summary():
-    """Provides high-level stats for the top of the ReportsPage."""
-    total_incidents = DamageLog.query.count()
-    critical_count = DamageLog.query.filter_by(damage_type="Critical").count()
-    
-    # Simple daily distribution for the bar chart
-    # (In a real app, you'd use a func.count and group_by here)
-    return jsonify({
-        "unresolved_critical": critical_count,
-        "total_history": total_incidents,
-        "daily_avg": round(total_incidents / 30, 1) if total_incidents > 0 else 0
-    })
-
-<<<<<<< HEAD
 # -------- DAMAGE LOG ROUTES --------
 @app.route('/api/damage-logs', methods=['GET'])
 @login_required
@@ -861,8 +773,6 @@ def damage_analytics():
     })
 
 
-=======
->>>>>>> 2290d05 (integrating camera and live footage with model)
 @app.route("/api/camera/<int:camera_id>/live-processed") #process live footage route
 @login_required #login required
 def camera_live_processed(camera_id): 
@@ -1084,11 +994,8 @@ def camera_live_processed(camera_id):
         generate(),
         mimetype="multipart/x-mixed-replace; boundary=frame"
     )
-<<<<<<< HEAD
 
 
-=======
->>>>>>> 2290d05 (integrating camera and live footage with model)
 # -------- INIT --------
 if __name__ == "__main__":
     with app.app_context():
