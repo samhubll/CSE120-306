@@ -4,6 +4,7 @@ import Sidebar from "./components/Sidebar";
 import Login from "./pages/Login";
 import DamageMonitor from "./pages/DamageMonitor";
 import DamageLogs from "./pages/DamageLogs";
+import ReportsPage from "./pages/ReportsPage";
 import Analytics from "./pages/Analytics";
 import LiveFootage from "./pages/LiveFootage";
 import Settings from "./pages/Settings";
@@ -109,6 +110,10 @@ export default function App() {
               element={protect(<DamageLogs user={user} darkMode={darkMode} />)}
             />
             <Route
+              path="/reports-page"
+              element={protect(<ReportsPage darkMode={darkMode} />)}
+            />
+            <Route
               path="/analytics"
               element={protect(<Analytics user={user} darkMode={darkMode} />)}
             />
@@ -131,7 +136,10 @@ export default function App() {
             <Route
               path="*"
               element={
-                <Navigate to={isLoggedIn ? "/damage-monitor" : "/login"} replace />
+                <Navigate
+                  to={isLoggedIn ? "/damage-monitor" : "/login"}
+                  replace
+                />
               }
             />
           </Routes>

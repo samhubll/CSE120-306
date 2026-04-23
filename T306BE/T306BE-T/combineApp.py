@@ -1,5 +1,7 @@
 # ================================
-# FULL COMBINED BACKEND (UPDATED)
+
+# FULL COMBINED BACKEND 
+
 # ================================
 
 import os
@@ -8,10 +10,12 @@ import time
 import shutil
 import threading
 import json
+import numpy as np
 from PIL import Image
-from datetime import datetime
+from datetime import datetime, timedelta
+from sqlalchemy import func
 
-from flask import Flask, request, jsonify, send_from_directory
+from flask import Flask, request, jsonify, send_from_directory, Response
 from flask_cors import CORS
 from flask_login import (
     LoginManager, UserMixin,
@@ -22,8 +26,7 @@ from flask_sqlalchemy import SQLAlchemy
 from werkzeug.utils import secure_filename
 from werkzeug.security import generate_password_hash, check_password_hash
 
-
-# -------- Disable unused models (fix warnings) --------
+# -------- Disable unused models --------
 os.environ["CORE_MODEL_SAM_ENABLED"] = "False"
 os.environ["CORE_MODEL_SAM3_ENABLED"] = "False"
 os.environ["CORE_MODEL_GAZE_ENABLED"] = "False"
@@ -31,7 +34,7 @@ os.environ["CORE_MODEL_YOLO_WORLD_ENABLED"] = "False"
 
 import cv2
 from inference import get_model
-from roboflow_services import run_video_analysis_for_file
+from roboflow_services import process_frame_logic, detect_motion, run_video_analysis_for_file
 
 # -------- APP --------
 app = Flask(__name__)
@@ -62,6 +65,14 @@ HISTORY_JSON_DIR = os.path.join(BASE_DIR, "history_json")  # ✅ NEW
 for p in [UPLOAD_FOLDER, VIDEO_UPLOAD_FOLDER, RECENT_IMAGES_DIR, DAMAGE_LOGS_FOLDER, HISTORY_JSON_DIR]:
     os.makedirs(p, exist_ok=True)
 
+app.config["UPLOAD_FOLDER"] = UPLOAD_FOLDER
+
+# VIDEO SOURCES
+VIDEO_SOURCES = {
+    0: 0,  # Mac webcam
+    1: 1,  # possible Continuity Camera / iPhone
+}
+
 # -------- LOGIN --------
 login_manager = LoginManager()
 login_manager.init_app(app)
@@ -77,6 +88,8 @@ class User(UserMixin, db.Model):
 
 
 class Detection(db.Model):
+    __tablename__ = 'detections'
+
     id = db.Column(db.Integer, primary_key=True)
     timestamp = db.Column(db.DateTime, default=datetime.utcnow)
     filename = db.Column(db.String(200))
@@ -87,20 +100,18 @@ class Detection(db.Model):
 
 class DamageLog(db.Model):
     __tablename__ = 'damage_logs'
-
-    id = db.Column(db.Integer, primary_key=True)
-
-    timestamp = db.Column(db.DateTime, default=datetime.utcnow)
-
-    trailer_number = db.Column(db.String(50))
-    damaged = db.Column(db.Boolean)
-    damage_type = db.Column(db.String(100))
-    confidence = db.Column(db.Float)
-
-    image_filename = db.Column(db.String(200))
-
-    # store USER ID (NOT current_user here!)
-    uploaded_by = db.Column(db.Integer, db.ForeignKey('users.id'))
+    id             = db.Column(db.Integer, primary_key=True)
+    timestamp      = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+    trailer_number = db.Column(db.String(50), nullable=True)
+    damaged        = db.Column(db.Boolean, default=False, nullable=False)
+    damage_type    = db.Column(db.String(100), nullable=True)
+    confidence     = db.Column(db.Float, nullable=True)
+    image_filename = db.Column(db.String(200), nullable=True)
+    bbox_x         = db.Column(db.Float, nullable=True)
+    bbox_y         = db.Column(db.Float, nullable=True)
+    bbox_width     = db.Column(db.Float, nullable=True)
+    bbox_height    = db.Column(db.Float, nullable=True)
+    uploaded_by    = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=True)
     user = db.relationship('User', backref='damage_logs')
 
 
@@ -116,6 +127,7 @@ load_dotenv()
 ROBOFLOW_API_KEY = os.getenv("ROBOFLOW_API_KEY")
 if not ROBOFLOW_API_KEY:
     raise RuntimeError("ROBOFLOW_API_KEY is not set in environment variables")
+
 damage_model = None
 license_model = None
 
@@ -261,10 +273,12 @@ def save_to_recent_images(src_path, filename):
                 pass
 
     except Exception as e:
-        # Check your terminal! This will tell you EXACTLY what happened.
         print(f"CRITICAL ERROR IN HISTORY SAVE: {e}")
-        # We don't raise here so the main analysis can still return a result 
-        # even if history saving fails.
+
+
+# -------- VIDEO PIPELINE --------
+jobs = {}
+jobs_lock = threading.Lock()
 
 
 # -------- IMAGE ANALYSIS --------
@@ -360,6 +374,12 @@ def analyze_image():
         "annotated_image_name": annotated_name,
         "timestamp": datetime.now().isoformat()
     }
+
+    # ✅ SAVE JSON
+    json_path = os.path.join(HISTORY_JSON_DIR, f"{annotated_name}.json")
+    with open(json_path, "w") as f:
+        json.dump(result_payload, f)
+
     detection = Detection(
         filename=unique,
         damage_found=len(damage_preds) > 0,
@@ -386,23 +406,31 @@ def analyze_image():
     except Exception as e:
         print(f"[WARN] Failed to build DamageLog entry: {e}")
 
+    # ✅ SAVE TO DATABASE (So it shows up in DamageLogs/ReportsPage)
+    new_log = DamageLog(
+        trailer_number=license_preds[0].get("class") if license_preds else None,
+        damaged=len(enhanced_details) > 0,
+        damage_type=result_payload["summary"]["max_severity"],
+        confidence=result_payload["summary"]["highest_confidence"],
+        image_filename=annotated_name,
+        uploaded_by=current_user.id
+    )
+    db.session.add(new_log)
     db.session.commit()
 
     return jsonify({
         "success": True,
         "result": result_payload
-    })
+    })  
 
 
 # -------- VIDEO PIPELINE --------
-jobs = {}
-jobs_lock = threading.Lock()
-
-
 @app.route("/api/analyze-video", methods=["POST"])
 @login_required
 def analyze_video():
-    file = request.files["video"]
+    file = request.files.get("video")
+    if not file:
+        return jsonify({"success": False, "message": "No video provided"}), 400
 
     filename = secure_filename(file.filename)
     path = os.path.join(VIDEO_UPLOAD_FOLDER, filename)
@@ -412,11 +440,23 @@ def analyze_video():
     run_folder = os.path.join(DAMAGE_LOGS_FOLDER, job_id)
     os.makedirs(run_folder, exist_ok=True)
 
-    jobs[job_id] = {
-        "processing_done": False,
-        "summary": None,
-        "error": None
-    }
+    with jobs_lock:
+        jobs[job_id] = {
+            "processing_done": False,
+            "summary": None,
+            "error": None
+        }
+
+    def run():
+        try:
+            summary = run_video_analysis_for_file(path, run_folder, job_id, jobs, jobs_lock)
+            with jobs_lock:
+                jobs[job_id]["summary"] = summary
+                jobs[job_id]["processing_done"] = True
+        except Exception as e:
+            with jobs_lock:
+                jobs[job_id]["error"] = str(e)
+                jobs[job_id]["processing_done"] = True
 
     # ✅ SAVE JSON
     jobs[job_id]["processing_done"] = True
@@ -427,6 +467,15 @@ def analyze_video():
         "job_id": job_id,
         "message": "Video is being processed"
     })
+
+
+# -------- HISTORY --------
+@app.route("/api/history")
+@login_required
+def job_status(job_id):
+    with jobs_lock:
+        job = jobs.get(job_id, {})
+    return jsonify({"success": True, **job})
 
 
 # -------- HISTORY --------
@@ -469,6 +518,12 @@ def serve_history(filename):
     return send_from_directory(RECENT_IMAGES_DIR, filename)
 
 
+@app.route('/uploads/<filename>')
+@login_required
+def uploaded_file(filename):
+    return send_from_directory(app.config['UPLOAD_FOLDER'], filename)
+
+
 # -------- AUTH --------
 @app.route("/api/login", methods=["POST"])
 def login():
@@ -496,6 +551,21 @@ def logout():
     return {"success": True}
 
 
+@app.route("/api/me")
+def me():
+    if current_user.is_authenticated:
+        return jsonify({
+            "authenticated": True,
+            "user": {
+                "id": current_user.id,
+                "username": current_user.username,
+                "is_admin": current_user.is_admin
+            }
+        })
+    return jsonify({"authenticated": False, "user": None})
+
+
+# -------- DAMAGE LOG ROUTES --------
 @app.route('/api/damage-logs', methods=['GET'])
 @login_required
 def get_damage_logs():
@@ -510,6 +580,7 @@ def get_damage_logs():
         "image_filename": l.image_filename,
         "uploaded_by":    l.uploaded_by,
     } for l in logs]}), 200
+
 
 @app.route('/api/damage-logs', methods=['POST'])
 @login_required
@@ -544,14 +615,43 @@ def create_damage_log():
         "uploaded_by":    log.uploaded_by,
     }), 201
 
-@app.route('/uploads/<filename>')
-@login_required
-def uploaded_file(filename):
-    return send_from_directory(app.config['UPLOAD_FOLDER'], filename)
 
-from sqlalchemy import func, select, case
-from datetime import datetime, timedelta
-from sqlalchemy.orm import aliased
+# -------- REPORTS & LOGGING --------
+@app.route('/api/logs', methods=['GET'])
+@login_required
+def get_reports_logs():
+    """Fetches all damage records from the SQL database for the ReportsPage."""
+    logs = DamageLog.query.order_by(DamageLog.timestamp.desc()).all()
+    
+    result = []
+    for log in logs:
+        result.append({
+            "id": log.id,
+            "date": log.timestamp.isoformat(),
+            "plate": log.trailer_number or "Unknown",
+            "type": log.damage_type or "General",
+            "location": "Main Chassis", # Or pull from your metadata logic
+            "img": f"/history_images/{log.image_filename}" if log.image_filename else None,
+            "description": f"Damage detected with {int((log.confidence or 0) * 100)}% confidence."
+        })
+    
+    return jsonify(result)
+
+
+@app.route('/api/stats/summary', methods=['GET'])
+@login_required
+def get_stats_summary():
+    """Provides high-level stats for the top of the ReportsPage."""
+    total_incidents = DamageLog.query.count()
+    critical_count = DamageLog.query.filter_by(damage_type="Critical").count()
+    
+    # Simple daily distribution for the bar chart
+    # (In a real app, you'd use a func.count and group_by here)
+    return jsonify({
+        "unresolved_critical": critical_count,
+        "total_history": total_incidents,
+        "daily_avg": round(total_incidents / 30, 1) if total_incidents > 0 else 0
+    })
 
 @app.route('/api/analytics/damage', methods=['GET'])
 @login_required
@@ -575,6 +675,8 @@ def damage_analytics():
             .order_by(func.strftime('%H:00', DamageLog.timestamp))\
             .all()
 
+        volume_data = [{"day": v.label, "trucks": v[1]} for v in volume_raw]
+
     elif range_type == 'week':
         day_order = func.strftime('%w', DamageLog.timestamp)
         volume_raw = db.session.query(
@@ -597,7 +699,6 @@ def damage_analytics():
          .order_by(func.strftime('%m/%d', DamageLog.timestamp))\
          .all()
 
-    if range_type != 'week':
         volume_data = [{"day": v.label, "trucks": v[1]} for v in volume_raw]
     
     # ---- ALERTS ----
@@ -666,12 +767,11 @@ def damage_analytics():
         key = log.trailer_number
         if key in prev:
             gap = (log.timestamp - prev[key]).total_seconds()
-            if gap < 3600:  # ignore gaps > 1 hr (different sessions)
+            if gap < 3600:
                 gaps.append(gap)
         prev[key] = log.timestamp
 
     avg_detection_time = round(sum(gaps) / len(gaps), 1) if gaps else 0.0
-
 
     total_logs = DamageLog.query.filter(DamageLog.timestamp >= start).count()
     confident_logs = DamageLog.query.filter(
@@ -694,18 +794,228 @@ def damage_analytics():
         "vitals": vitals
     })
 
-@app.route("/api/me")
-def me():
-    if current_user.is_authenticated:
-        return jsonify({
-            "authenticated": True,
-            "user": {
-                "id": current_user.id,
-                "username": current_user.username,
-                "is_admin": current_user.is_admin
-            }
-        })
-    return jsonify({"authenticated": False, "user": None})
+
+@app.route("/api/camera/<int:camera_id>/live-processed") #process live footage route
+@login_required #login required
+def camera_live_processed(camera_id): 
+    source = VIDEO_SOURCES.get(camera_id) #get camera source
+    if source is None:
+        return "Not found", 404
+
+    def generate():
+        cap = cv2.VideoCapture(source, cv2.CAP_AVFOUNDATION) # splice camera live into frames
+        print(f"[PROC] Trying camera source: {source}")
+        print(f"[PROC] isOpened: {cap.isOpened()}")
+
+        if not cap.isOpened():
+            return
+
+        prev_gray = None #gray frame for motion detection
+        frame_idx = 0 # frame we are currently on
+        motion_active = False # motion active initialization
+        frames_since_motion = 0 
+
+        last_processed = None # initialize last processed frame
+        last_has_damage = False # initialize last damage frame
+        last_data = {
+            "ocr_license_plates": [],
+            "ocr_trailer_numbers": []
+        }
+
+        last_infer_time = 0.0 #time for running model for motion
+
+        # two-mode system
+        tracking_active = False
+        tracking_miss_count = 0
+        tracking_miss_limit = 5
+
+        # timing
+        search_interval_seconds = 1.0     # while motion exists but nothing found yet
+        tracking_interval_seconds = 0.35  # faster once something is found
+        motion_reset_frames = 15
+
+        try:
+            while True:
+                ret, frame = cap.read() # run frames
+                if not ret:
+                    print(f"[PROC] Failed to read frame from source: {source}")
+                    break
+
+                frame_idx += 1 #update current frames
+                display_frame = frame.copy() # display frames
+
+                cv2.putText( #display frame number
+                    display_frame,
+                    f"Frame: {frame_idx}",
+                    (20, 130),
+                    cv2.FONT_HERSHEY_SIMPLEX,
+                    1.0,
+                    (255, 255, 255),
+                    2
+                )
+
+                # cheap motion detection every frame
+                current_gray, motion_found = detect_motion(prev_gray, frame) 
+                prev_gray = current_gray
+
+                if motion_found:
+                    if not motion_active: # if motion is not active 
+                        motion_active = True
+                        print(f"[PROC] Motion started at frame {frame_idx}")
+                    frames_since_motion = 0
+                else:
+                    if motion_active:
+                        frames_since_motion += 1 # detect if motion is active with comparing
+                        if frames_since_motion >= motion_reset_frames:
+                            motion_active = False
+                            tracking_active = False
+                            tracking_miss_count = 0
+                            print(f"[PROC] Motion ended near frame {frame_idx}")
+
+                # choose interval based on state
+                current_interval = (
+                    tracking_interval_seconds if tracking_active else search_interval_seconds
+                )
+
+                now = time.time()
+
+                # only run heavy pipeline when motion is active
+                if motion_active and (now - last_infer_time >= current_interval):
+                    try:
+                        # resize for speed
+                        small_frame = cv2.resize(frame, (960, 540)) # change config if you want to be faster
+
+                        processed, data, has_damage = process_frame_logic(small_frame) # run model
+
+                        # found something worth tracking
+                        found_target = (
+                            has_damage
+                            or len(data.get("ocr_license_plates", [])) > 0
+                            or len(data.get("ocr_trailer_numbers", [])) > 0
+                        )
+
+                        # tracking logic
+                        if found_target:
+                            if not tracking_active:
+                                print(f"[PROC] Tracking started at frame {frame_idx}")
+                            tracking_active = True
+                            tracking_miss_count = 0
+                        else:
+                            if tracking_active:
+                                tracking_miss_count += 1
+                                print(
+                                    f"[PROC] Tracking miss {tracking_miss_count}/"
+                                    f"{tracking_miss_limit} at frame {frame_idx}"
+                                )
+                                if tracking_miss_count >= tracking_miss_limit:
+                                    tracking_active = False
+                                    tracking_miss_count = 0
+                                    print(f"[PROC] Tracking stopped at frame {frame_idx}")
+
+                        processed = cv2.resize(
+                            processed,
+                            (frame.shape[1], frame.shape[0])
+                        )
+
+                        last_processed = processed
+                        last_has_damage = has_damage
+                        last_data = data
+                        last_infer_time = now
+
+                        print( #prints for debugging
+                            f"[PROC] frame={frame_idx} " 
+                            f"motion={motion_active} "
+                            f"tracking={tracking_active} "
+                            f"damage={has_damage} "
+                            f"plates={data.get('ocr_license_plates', [])} "
+                            f"trailers={data.get('ocr_trailer_numbers', [])}"
+                        )
+
+                    except Exception as e:
+                        print("[PROC] Processing error:", e)
+
+                # show latest processed frame only while tracking,
+                # otherwise show live raw frame
+                if tracking_active and last_processed is not None:
+                    display_frame = last_processed.copy()
+
+                # damage/clean banner from latest inference
+                status_text = "DAMAGE" if last_has_damage else "CLEAN"
+                status_color = (0, 0, 255) if last_has_damage else (0, 255, 0)
+
+                cv2.rectangle(display_frame, (20, 20), (260, 90), status_color, -1) #annotations
+                cv2.putText(
+                    display_frame,
+                    status_text,
+                    (40, 65),
+                    cv2.FONT_HERSHEY_SIMPLEX,
+                    1.2,
+                    (255, 255, 255),
+                    3
+                )
+
+                # small info overlay
+                mode_text = "TRACKING" if tracking_active else ("SEARCHING" if motion_active else "IDLE")
+                cv2.putText(
+                    display_frame,
+                    mode_text,
+                    (20, 170),
+                    cv2.FONT_HERSHEY_SIMPLEX,
+                    0.9,
+                    (255, 255, 255),
+                    2
+                )
+
+                trailer_text = (
+                    last_data["ocr_trailer_numbers"][0]
+                    if last_data.get("ocr_trailer_numbers")
+                    else "NONE"
+                )
+                plate_text = (
+                    last_data["ocr_license_plates"][0]
+                    if last_data.get("ocr_license_plates")
+                    else "NONE"
+                )
+
+                cv2.putText(
+                    display_frame,
+                    f"Trailer: {trailer_text}",
+                    (20, 210),
+                    cv2.FONT_HERSHEY_SIMPLEX,
+                    0.75,
+                    (255, 255, 255),
+                    2
+                )
+                cv2.putText(
+                    display_frame,
+                    f"Plate: {plate_text}",
+                    (20, 245),
+                    cv2.FONT_HERSHEY_SIMPLEX,
+                    0.75,
+                    (255, 255, 255),
+                    2
+                )
+
+                ok, buffer = cv2.imencode(".jpg", display_frame)
+                if not ok:
+                    continue
+
+                yield (
+                    b"--frame\r\n"
+                    b"Content-Type: image/jpeg\r\n\r\n" +
+                    buffer.tobytes() +
+                    b"\r\n"
+                )
+
+                time.sleep(0.02)
+
+        finally:
+            cap.release()
+
+    return Response(
+        generate(),
+        mimetype="multipart/x-mixed-replace; boundary=frame"
+    )
 
 
 # -------- INIT --------
@@ -720,5 +1030,11 @@ if __name__ == "__main__":
                 is_admin=True
             ))
             db.session.commit()
+
+    try: #warmup the model once
+        process_frame_logic(np.zeros((360, 640, 3), dtype=np.uint8))
+        print("[INIT] Model warmup complete")
+    except Exception as e:
+        print("[INIT] Model warmup failed:", e)
 
     app.run(debug=True)
