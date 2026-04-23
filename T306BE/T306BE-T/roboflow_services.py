@@ -33,6 +33,7 @@ CONFIDENCE_THRESHOLD = 0.20
 MOTION_MIN_AREA = 2500
 SAMPLE_EVERY_SECONDS = 10
 MOTION_RESET_FRAMES = 15
+ENABLE_OCR = False
 
 # --- Lazy globals ---
 damage_model = None
@@ -67,7 +68,7 @@ def get_license_model():
 def get_reader():
     global reader
     if reader is None:
-        reader = easyocr.Reader(["en"], gpu=False)
+        reader = easyocr.Reader(["en"], gpu=True)
     return reader
 
 
@@ -282,7 +283,7 @@ def detect_motion(prev_gray, frame, min_area=MOTION_MIN_AREA):
 def process_frame_logic(frame):
     damage_model = get_damage_model()
     license_model = get_license_model()
-    reader = get_reader()
+    reader = get_reader() if ENABLE_OCR else None
 
     # Define the classes that should trigger a "Damage" status
     # Includes your "lazy naming" numeric classes as requested
@@ -326,6 +327,7 @@ def process_frame_logic(frame):
         annotated_frame = label_annotator.annotate(scene=annotated_frame, detections=dmg_dets)
 
     # Draw License Detections & OCR
+    # Draw License Detections & optional OCR
     if len(lic_dets) > 0:
         if lic_dets.class_id is None or lic_dets.class_id.dtype == object:
             lic_dets.class_id = np.zeros(len(lic_dets), dtype=int)
@@ -333,28 +335,33 @@ def process_frame_logic(frame):
         annotated_frame = box_annotator.annotate(scene=annotated_frame, detections=lic_dets)
         annotated_frame = label_annotator.annotate(scene=annotated_frame, detections=lic_dets)
 
-        h, w = frame.shape[:2]
-        class_names = lic_dets.data.get("class_name", [])
+        if ENABLE_OCR:
+            h, w = frame.shape[:2]
+            class_names = lic_dets.data.get("class_name", [])
 
-        for i in range(len(lic_dets)):
-            try:
-                if i >= len(class_names): continue
-                xyxy = np.array(lic_dets.xyxy[i]).flatten()
-                if len(xyxy) != 4: continue
+            for i in range(len(lic_dets)):
+                try:
+                    if i >= len(class_names):
+                        continue
 
-                x1, y1, x2, y2 = xyxy.astype(int)
-                roi = frame[max(0, y1):min(h, y2), max(0, x1):min(w, x2)]
-                
-                if roi.size > 0:
-                    ocr_text = reader.readtext(roi, detail=0)
-                    text_found = " ".join(ocr_text).strip()
-                    if text_found:
-                        if class_names[i] == "license_plate":
-                            ocr_license_plates.append(text_found)
-                        elif class_names[i] == "trailer_number":
-                            ocr_trailer_numbers.append(text_found)
-            except Exception:
-                pass
+                    xyxy = np.array(lic_dets.xyxy[i]).flatten()
+                    if len(xyxy) != 4:
+                        continue
+
+                    x1, y1, x2, y2 = xyxy.astype(int)
+                    roi = frame[max(0, y1):min(h, y2), max(0, x1):min(w, x2)]
+
+                    if roi.size > 0:
+                        ocr_text = reader.readtext(roi, detail=0)
+                        text_found = " ".join(ocr_text).strip()
+
+                        if text_found:
+                            if class_names[i] == "license_plate":
+                                ocr_license_plates.append(text_found)
+                            elif class_names[i] == "trailer_number":
+                                ocr_trailer_numbers.append(text_found)
+                except Exception:
+                    pass
 
     status_text = "DAMAGE" if has_damage else "CLEAN"
     status_color = (0, 0, 255) if has_damage else (0, 255, 0)
