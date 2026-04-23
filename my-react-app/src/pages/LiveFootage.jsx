@@ -1,13 +1,16 @@
 import React, { useState, useRef, useEffect } from 'react';
 
 // Configuration: Edit camera details here
-const CAMERAS = [                 
-  { id: 0, label: "Camera 1", stream: "/api/camera/0/video" },
-  { id: 1, label: "Camera 2", stream: "/api/camera/1/video" },
-  { id: 2, label: "Camera 3", stream: "/api/camera/2/video" },
-  { id: 3, label: "Camera 4", stream: "/api/camera/3/video" },
-  { id: 4, label: "Camera 5", stream: "/api/camera/4/video" },
-  { id: 5, label: "Camera 6", stream: "/api/camera/5/video" },
+// const CAMERAS = [
+//   { id: 0, label: "Camera 1", stream: "/api/camera/0/live-processed" },
+//   { id: 1, label: "Camera 2", stream: "/api/camera/1/live-processed" },
+//   { id: 2, label: "Camera 3", stream: "/api/camera/2/live-processed" },
+//   { id: 3, label: "Camera 4", stream: "/api/camera/3/live-processed" },
+//   { id: 4, label: "Camera 5", stream: "/api/camera/4/live-processed" },
+//   { id: 5, label: "Camera 6", stream: "/api/camera/5/live-processed" },
+// ];
+const CAMERAS = [
+  { id: 0, label: "Mac Webcam", stream: "/api/camera/0/live-processed" },
 ];
 
 function CameraFeed({ label, stream, colors, onStatusChange }) {
@@ -76,34 +79,32 @@ function CameraFeed({ label, stream, colors, onStatusChange }) {
       </div>
 
       <div style={{
-        flex: 1,
-        aspectRatio: '16/9',
-        backgroundColor: '#000',
-        position: 'relative',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center'
-      }}>
-        <video
-          src={stream}
-          style={{ width: '100%', height: '100%', objectFit: 'contain' }}
-          autoPlay
-          loop
-          muted
-          onError={handleError}
-        />
-        {isOffline && (
-          <div style={{
-            color: '#ef4444',
-            fontSize: '0.75rem',
-            fontWeight: '900',
-            letterSpacing: '1px',
-            textAlign: 'center'
-          }}>
-            FEED UNAVAILABLE
-          </div>
-        )}
-      </div>
+  flex: 1,
+  aspectRatio: '16/9',
+  backgroundColor: '#000',
+  position: 'relative',
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center'
+}}>
+  <img
+    src={stream}
+    alt={label}
+    style={{ width: '100%', height: '100%', objectFit: 'contain' }}
+    onError={handleError}
+  />
+  {isOffline && (
+    <div style={{
+      color: '#ef4444',
+      fontSize: '0.75rem',
+      fontWeight: '900',
+      letterSpacing: '1px',
+      textAlign: 'center'
+    }}>
+      FEED UNAVAILABLE
+    </div>
+  )}
+</div>
     </div>
   );
 }

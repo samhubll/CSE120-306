@@ -8,10 +8,11 @@ import time
 import shutil
 import threading
 import json
+import numpy as np
 from PIL import Image
 from datetime import datetime
 
-from flask import Flask, request, jsonify, send_from_directory
+from flask import Flask, request, jsonify, send_from_directory, Response
 from flask_cors import CORS
 from flask_login import (
     LoginManager, UserMixin,
@@ -30,7 +31,7 @@ os.environ["CORE_MODEL_YOLO_WORLD_ENABLED"] = "False"
 
 import cv2
 from inference import get_model
-from roboflow_services import run_video_analysis_for_file
+from roboflow_services import process_frame_logic, detect_motion, run_video_analysis_for_file
 
 # -------- APP --------
 app = Flask(__name__)
@@ -60,6 +61,12 @@ HISTORY_JSON_DIR = os.path.join(BASE_DIR, "history_json")  # ✅ NEW
 
 for p in [UPLOAD_FOLDER, VIDEO_UPLOAD_FOLDER, RECENT_IMAGES_DIR, DAMAGE_LOGS_FOLDER, HISTORY_JSON_DIR]:
     os.makedirs(p, exist_ok=True)
+
+# VIDEO SOURCES
+VIDEO_SOURCES = {
+    0: 0,  # Mac webcam
+    1: 1,  # possible Continuity Camera / iPhone
+}
 
 # -------- LOGIN --------
 login_manager = LoginManager()
@@ -469,6 +476,227 @@ def get_stats_summary():
         "daily_avg": round(total_incidents / 30, 1) if total_incidents > 0 else 0
     })
 
+@app.route("/api/camera/<int:camera_id>/live-processed") #process live footage route
+@login_required #login required
+def camera_live_processed(camera_id): 
+    source = VIDEO_SOURCES.get(camera_id) #get camera source
+    if source is None:
+        return "Not found", 404
+
+    def generate():
+        cap = cv2.VideoCapture(source, cv2.CAP_AVFOUNDATION) # splice camera live into frames
+        print(f"[PROC] Trying camera source: {source}")
+        print(f"[PROC] isOpened: {cap.isOpened()}")
+
+        if not cap.isOpened():
+            return
+
+        prev_gray = None #gray frame for motion detection
+        frame_idx = 0 # frame we are currently on
+        motion_active = False # motion active initialization
+        frames_since_motion = 0 
+
+        last_processed = None # initialize last processed frame
+        last_has_damage = False # initialize last damage frame
+        last_data = {
+            "ocr_license_plates": [],
+            "ocr_trailer_numbers": []
+        }
+
+        last_infer_time = 0.0 #time for running model for motion
+
+        # two-mode system
+        tracking_active = False
+        tracking_miss_count = 0
+        tracking_miss_limit = 5
+
+        # timing
+        search_interval_seconds = 1.0     # while motion exists but nothing found yet
+        tracking_interval_seconds = 0.35  # faster once something is found
+        motion_reset_frames = 15
+
+        try:
+            while True:
+                ret, frame = cap.read() # run frames
+                if not ret:
+                    print(f"[PROC] Failed to read frame from source: {source}")
+                    break
+
+                frame_idx += 1 #update current frames
+                display_frame = frame.copy() # display frames
+
+                cv2.putText( #display frame number
+                    display_frame,
+                    f"Frame: {frame_idx}",
+                    (20, 130),
+                    cv2.FONT_HERSHEY_SIMPLEX,
+                    1.0,
+                    (255, 255, 255),
+                    2
+                )
+
+                # cheap motion detection every frame
+                current_gray, motion_found = detect_motion(prev_gray, frame) 
+                prev_gray = current_gray
+
+                if motion_found:
+                    if not motion_active: # if motion is not active 
+                        motion_active = True
+                        print(f"[PROC] Motion started at frame {frame_idx}")
+                    frames_since_motion = 0
+                else:
+                    if motion_active:
+                        frames_since_motion += 1 # detect if motion is active with comparing
+                        if frames_since_motion >= motion_reset_frames:
+                            motion_active = False
+                            tracking_active = False
+                            tracking_miss_count = 0
+                            print(f"[PROC] Motion ended near frame {frame_idx}")
+
+                # choose interval based on state
+                current_interval = (
+                    tracking_interval_seconds if tracking_active else search_interval_seconds
+                )
+
+                now = time.time()
+
+                # only run heavy pipeline when motion is active
+                if motion_active and (now - last_infer_time >= current_interval):
+                    try:
+                        # resize for speed
+                        small_frame = cv2.resize(frame, (960, 540)) # change config if you want to be faster
+
+                        processed, data, has_damage = process_frame_logic(small_frame) # run model
+
+                        # found something worth tracking
+                        found_target = (
+                            has_damage
+                            or len(data.get("ocr_license_plates", [])) > 0
+                            or len(data.get("ocr_trailer_numbers", [])) > 0
+                        )
+
+                        # tracking logic
+                        if found_target:
+                            if not tracking_active:
+                                print(f"[PROC] Tracking started at frame {frame_idx}")
+                            tracking_active = True
+                            tracking_miss_count = 0
+                        else:
+                            if tracking_active:
+                                tracking_miss_count += 1
+                                print(
+                                    f"[PROC] Tracking miss {tracking_miss_count}/"
+                                    f"{tracking_miss_limit} at frame {frame_idx}"
+                                )
+                                if tracking_miss_count >= tracking_miss_limit:
+                                    tracking_active = False
+                                    tracking_miss_count = 0
+                                    print(f"[PROC] Tracking stopped at frame {frame_idx}")
+
+                        processed = cv2.resize(
+                            processed,
+                            (frame.shape[1], frame.shape[0])
+                        )
+
+                        last_processed = processed
+                        last_has_damage = has_damage
+                        last_data = data
+                        last_infer_time = now
+
+                        print( #prints for debugging
+                            f"[PROC] frame={frame_idx} " 
+                            f"motion={motion_active} "
+                            f"tracking={tracking_active} "
+                            f"damage={has_damage} "
+                            f"plates={data.get('ocr_license_plates', [])} "
+                            f"trailers={data.get('ocr_trailer_numbers', [])}"
+                        )
+
+                    except Exception as e:
+                        print("[PROC] Processing error:", e)
+
+                # show latest processed frame only while tracking,
+                # otherwise show live raw frame
+                if tracking_active and last_processed is not None:
+                    display_frame = last_processed.copy()
+
+                # damage/clean banner from latest inference
+                status_text = "DAMAGE" if last_has_damage else "CLEAN"
+                status_color = (0, 0, 255) if last_has_damage else (0, 255, 0)
+
+                cv2.rectangle(display_frame, (20, 20), (260, 90), status_color, -1) #annotations
+                cv2.putText(
+                    display_frame,
+                    status_text,
+                    (40, 65),
+                    cv2.FONT_HERSHEY_SIMPLEX,
+                    1.2,
+                    (255, 255, 255),
+                    3
+                )
+
+                # small info overlay
+                mode_text = "TRACKING" if tracking_active else ("SEARCHING" if motion_active else "IDLE")
+                cv2.putText(
+                    display_frame,
+                    mode_text,
+                    (20, 170),
+                    cv2.FONT_HERSHEY_SIMPLEX,
+                    0.9,
+                    (255, 255, 255),
+                    2
+                )
+
+                trailer_text = (
+                    last_data["ocr_trailer_numbers"][0]
+                    if last_data.get("ocr_trailer_numbers")
+                    else "NONE"
+                )
+                plate_text = (
+                    last_data["ocr_license_plates"][0]
+                    if last_data.get("ocr_license_plates")
+                    else "NONE"
+                )
+
+                cv2.putText(
+                    display_frame,
+                    f"Trailer: {trailer_text}",
+                    (20, 210),
+                    cv2.FONT_HERSHEY_SIMPLEX,
+                    0.75,
+                    (255, 255, 255),
+                    2
+                )
+                cv2.putText(
+                    display_frame,
+                    f"Plate: {plate_text}",
+                    (20, 245),
+                    cv2.FONT_HERSHEY_SIMPLEX,
+                    0.75,
+                    (255, 255, 255),
+                    2
+                )
+
+                ok, buffer = cv2.imencode(".jpg", display_frame)
+                if not ok:
+                    continue
+
+                yield (
+                    b"--frame\r\n"
+                    b"Content-Type: image/jpeg\r\n\r\n" +
+                    buffer.tobytes() +
+                    b"\r\n"
+                )
+
+                time.sleep(0.02)
+
+        finally:
+            cap.release()
+
+    return Response(
+        generate(),
+        mimetype="multipart/x-mixed-replace; boundary=frame"
+    )
 # -------- INIT --------
 if __name__ == "__main__":
     with app.app_context():
@@ -481,5 +709,11 @@ if __name__ == "__main__":
                 is_admin=True
             ))
             db.session.commit()
+
+    try: #warmup the model once
+        process_frame_logic(np.zeros((360, 640, 3), dtype=np.uint8))
+        print("[INIT] Model warmup complete")
+    except Exception as e:
+        print("[INIT] Model warmup failed:", e)
 
     app.run(debug=True)
