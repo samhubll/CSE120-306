@@ -9,10 +9,14 @@ import shutil
 import threading
 import json
 <<<<<<< HEAD
+<<<<<<< HEAD
 import numpy as np
 from PIL import Image
 from datetime import datetime, timedelta
 =======
+=======
+import numpy as np
+>>>>>>> 2290d05 (integrating camera and live footage with model)
 from PIL import Image
 from datetime import datetime
 >>>>>>> 71e9970 (feat/improve json output from analysing, close issue #154)
@@ -67,8 +71,11 @@ HISTORY_JSON_DIR = os.path.join(BASE_DIR, "history_json")  # ✅ NEW
 for p in [UPLOAD_FOLDER, VIDEO_UPLOAD_FOLDER, RECENT_IMAGES_DIR, DAMAGE_LOGS_FOLDER, HISTORY_JSON_DIR]:
     os.makedirs(p, exist_ok=True)
 
+<<<<<<< HEAD
 app.config["UPLOAD_FOLDER"] = UPLOAD_FOLDER
 
+=======
+>>>>>>> 2290d05 (integrating camera and live footage with model)
 # VIDEO SOURCES
 VIDEO_SOURCES = {
     0: 0,  # Mac webcam
@@ -622,6 +629,7 @@ def get_stats_summary():
         "daily_avg": round(total_incidents / 30, 1) if total_incidents > 0 else 0
     })
 
+<<<<<<< HEAD
 # -------- DAMAGE LOG ROUTES --------
 @app.route('/api/damage-logs', methods=['GET'])
 @login_required
@@ -853,6 +861,8 @@ def damage_analytics():
     })
 
 
+=======
+>>>>>>> 2290d05 (integrating camera and live footage with model)
 @app.route("/api/camera/<int:camera_id>/live-processed") #process live footage route
 @login_required #login required
 def camera_live_processed(camera_id): 
@@ -1074,8 +1084,11 @@ def camera_live_processed(camera_id):
         generate(),
         mimetype="multipart/x-mixed-replace; boundary=frame"
     )
+<<<<<<< HEAD
 
 
+=======
+>>>>>>> 2290d05 (integrating camera and live footage with model)
 # -------- INIT --------
 if __name__ == "__main__":
     with app.app_context():
