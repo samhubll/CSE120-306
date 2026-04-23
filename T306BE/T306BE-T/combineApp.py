@@ -1,5 +1,7 @@
 # ================================
+
 # FULL COMBINED BACKEND 
+
 # ================================
 
 import os
@@ -198,6 +200,27 @@ def draw_boxes(image_path, predictions, output_path):
 
     cv2.imwrite(output_path, img)
 
+def get_enhanced_metadata(box, img_w, img_h):
+    x_center = box['x'] + (box['w'] / 2)
+    y_center = box['y'] + (box['h'] / 2)
+    
+    horizontal = "Left" if x_center < img_w/3 else "Right" if x_center > 2*img_w/3 else "Center"
+    vertical = "Top" if y_center < img_h/3 else "Bottom" if y_center > 2*img_h/3 else "Middle"
+    
+    location_context = f"{vertical} {horizontal}"
+
+    box_area = box['w'] * box['h']
+    img_area = img_w * img_h
+    impact_ratio = (box_area / img_area) * 100
+
+    if impact_ratio > 5:
+        severity = "Critical"
+    elif impact_ratio > 2:
+        severity = "Moderate"
+    else:
+        severity = "Minor"
+
+    return location_context, severity
 
 def get_enhanced_metadata(box, img_w, img_h):
     x_center = box['x'] + (box['w'] / 2)
@@ -518,7 +541,7 @@ def login():
             }
         })
 
-    return jsonify({"success": False, "message": "Invalid credentials"}), 401
+    return jsonify({"success": False}), 401
 
 
 @app.route("/api/logout", methods=["POST"])
@@ -630,6 +653,12 @@ def get_stats_summary():
         "daily_avg": round(total_incidents / 30, 1) if total_incidents > 0 else 0
     })
 
+@app.route("/api/camera/<int:camera_id>/live-processed") #process live footage route
+@login_required #login required
+def camera_live_processed(camera_id): 
+    source = VIDEO_SOURCES.get(camera_id) #get camera source
+    if source is None:
+        return "Not found", 404
 
 @app.route('/api/analytics/damage', methods=['GET'])
 @login_required
