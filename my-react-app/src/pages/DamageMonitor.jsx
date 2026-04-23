@@ -29,6 +29,7 @@ function HistorySection({ colors, onSelect, expanded, refreshTrigger }) {
     if (!expanded) return;
 
     const interval = setInterval(fetchHistory, 10000);
+
     return () => clearInterval(interval);
   }, [expanded]);
 
@@ -56,11 +57,10 @@ function HistorySection({ colors, onSelect, expanded, refreshTrigger }) {
               />
             </div>
           ))
-        : Array.from({ length: 4 }, (_, i) => (
-            <div key={i} className="history-item" style={{ opacity: 0.2 }}>
-              <div style={{ fontSize: "10px", color: colors.subText }}>
-                Empty
-              </div>
+        : // Placeholder boxes if no history exists yet
+          Array.from({ length: 4 }, (_, i) => (
+            <div key={i} className="history-item history-item--empty">
+              <div>Empty</div>
             </div>
           ))}
     </div>
@@ -337,7 +337,6 @@ export default function DamageMonitor({
   .main-layout { 
     display: grid; 
     /* Dynamic grid: switches between 3 columns and 1 full column */
-    grid-template-columns: ${historyExpanded ? "1fr 0px 0px" : "300px 1fr 380px"}; 
     gap: ${historyExpanded ? "0px" : "20px"}; 
     flex: 1; 
     height: calc(100vh - 100px); /* Adjust based on your header height */
@@ -352,14 +351,6 @@ export default function DamageMonitor({
     gap: 20px; 
     height: 100%; 
     min-height: 0; 
-  }
-
-  /* Smoothly hide the other panels when history is expanded */
-  .column-hide-on-expand {
-    opacity: ${historyExpanded ? 0 : 1};
-    visibility: ${historyExpanded ? "hidden" : "visible"};
-    pointer-events: ${historyExpanded ? "none" : "auto"};
-    transition: opacity 0.3s ease;
   }
 
   .panel { 
@@ -381,6 +372,7 @@ export default function DamageMonitor({
   overflow-y: ${historyExpanded ? "auto" : "hidden"}; 
   scrollbar-width: thin;
   min-height: 0;
+  transition: all 0.4s ease;
 }
 
   .history-grid { 
@@ -464,9 +456,7 @@ export default function DamageMonitor({
         className="main-layout"
         style={{
           display: "grid",
-          gridTemplateColumns: historyExpanded
-            ? "1fr 0px 0px"
-            : "300px 1fr 380px",
+          gridTemplateColumns: historyExpanded ? "1fr" : "300px 1fr 380px",
           gap: historyExpanded ? "0px" : "20px",
           flex: 1,
           minHeight: 0,
@@ -489,7 +479,7 @@ export default function DamageMonitor({
             className={`panel ${historyExpanded ? "panel-history" : ""}`}
             style={{
               flex: historyExpanded ? 1 : "unset",
-              minHeight: historyExpanded ? "100%" : "300px",
+              height: historyExpanded ? "100%" : "300px",
               transition: "all 0.4s",
             }}
           >
@@ -524,7 +514,6 @@ export default function DamageMonitor({
             <HistorySection
               colors={colors}
               refreshTrigger={refreshHistory}
-              key={refreshHistory}
               onSelect={(fileName) => {
                 handleSelectHistory(fileName);
                 setHistoryExpanded(false); // Auto-close on selection
@@ -623,17 +612,15 @@ export default function DamageMonitor({
         <div
           className="column"
           style={{
-            visibility: historyExpanded ? "hidden" : "visible",
-            position: historyExpanded ? "absolute" : "relative",
-            opacity: historyExpanded ? 0 : 1,
-            transition: "opacity 0.3s",
+            display: historyExpanded ? "none" : "flex",
           }}
         >
+          {/* MIDDLE COLUMN */}
           <div className="panel panel-fill">
             <span className="label">Primary Viewport</span>
             <div className="preview-content">
               {!imageFile && !liveUrl && (
-                <span style={{ color: colors.subText }}>
+                <span className="preview-content__placeholder">
                   SYSTEM_READY: Awaiting Input...
                 </span>
               )}
@@ -672,11 +659,7 @@ export default function DamageMonitor({
                 <img
                   src={liveUrl}
                   alt="Live Stream"
-                  style={{
-                    width: "100%",
-                    height: "100%",
-                    objectFit: "contain",
-                  }}
+                  className="preview-content__stream"
                 />
               )}
               {(imageResult || status?.processing_done) && (
@@ -715,12 +698,10 @@ export default function DamageMonitor({
         <div
           className="column"
           style={{
-            visibility: historyExpanded ? "hidden" : "visible",
-            position: historyExpanded ? "absolute" : "relative",
-            opacity: historyExpanded ? 0 : 1,
-            transition: "opacity 0.3s",
+            display: historyExpanded ? "none" : "flex",
           }}
         >
+          {/* RIGHT COLUMN */}
           <div className="panel panel-fill">
             <span className="label">Telemetric Data (JSON)</span>
             <pre className="json-display">
@@ -766,70 +747,23 @@ export default function DamageMonitor({
                 }}
               >
                 <thead>
-                  <tr
-                    style={{
-                      borderBottom: "1px solid #333",
-                      fontSize: "11px",
-                      color: "#888",
-                    }}
-                  >
-                    <th style={{ paddingBottom: "5px" }}>Metric</th>
-                    <th style={{ paddingBottom: "5px" }}>Score</th>
+                  <tr>
+                    <th>Metric</th>
+                    <th>Score</th>
                   </tr>
                 </thead>
-                <tbody style={{ fontSize: "13px" }}>
-                  <tr>
-                    <td style={{ padding: "8px 0", color: "#aaa" }}>mAP@50</td>
-                    <td
-                      style={{
-                        padding: "8px 0",
-                        color: "#00ffaa",
-                        fontWeight: "bold",
-                      }}
-                    >
-                      75.2%
-                    </td>
-                  </tr>
-                  <tr>
-                    <td style={{ padding: "8px 0", color: "#aaa" }}>
-                      Precision
-                    </td>
-                    <td
-                      style={{
-                        padding: "8px 0",
-                        color: "#00ffaa",
-                        fontWeight: "bold",
-                      }}
-                    >
-                      81.0%
-                    </td>
-                  </tr>
-                  <tr>
-                    <td style={{ padding: "8px 0", color: "#aaa" }}>Recall</td>
-                    <td
-                      style={{
-                        padding: "8px 0",
-                        color: "#00ffaa",
-                        fontWeight: "bold",
-                      }}
-                    >
-                      67.9%
-                    </td>
-                  </tr>
-                  <tr>
-                    <td style={{ padding: "8px 0", color: "#aaa" }}>
-                      F1 Score
-                    </td>
-                    <td
-                      style={{
-                        padding: "8px 0",
-                        color: "#00ffaa",
-                        fontWeight: "bold",
-                      }}
-                    >
-                      73.9%
-                    </td>
-                  </tr>
+                <tbody>
+                  {[
+                    { label: "mAP@50", value: "75.2%" },
+                    { label: "Precision", value: "81.0%" },
+                    { label: "Recall", value: "67.9%" },
+                    { label: "F1 Score", value: "73.9%" },
+                  ].map((row) => (
+                    <tr key={row.label}>
+                      <td className="metrics-table__label">{row.label}</td>
+                      <td className="metrics-table__value">{row.value}</td>
+                    </tr>
+                  ))}
                 </tbody>
               </table>
               <div
