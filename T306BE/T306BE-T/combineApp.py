@@ -653,13 +653,6 @@ def get_stats_summary():
         "daily_avg": round(total_incidents / 30, 1) if total_incidents > 0 else 0
     })
 
-@app.route("/api/camera/<int:camera_id>/live-processed") #process live footage route
-@login_required #login required
-def camera_live_processed(camera_id): 
-    source = VIDEO_SOURCES.get(camera_id) #get camera source
-    if source is None:
-        return "Not found", 404
-
 @app.route('/api/analytics/damage', methods=['GET'])
 @login_required
 def damage_analytics():
