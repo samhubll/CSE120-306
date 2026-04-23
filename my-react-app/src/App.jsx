@@ -4,6 +4,7 @@ import Sidebar from "./components/Sidebar";
 import Login from "./pages/Login";
 import DamageMonitor from "./pages/DamageMonitor";
 import DamageLogs from "./pages/DamageLogs";
+import ReportsPage from "./pages/ReportsPage";
 import Analytics from "./pages/Analytics";
 import LiveFootage from "./pages/LiveFootage";
 import Settings from "./pages/Settings";
@@ -15,11 +16,17 @@ export default function App() {
   const [user, setUser] = useState(null);
   const [checking, setChecking] = useState(true);
 
+  // --- PERSISTENT STATE FOR DAMAGE MONITOR ---
+  const [monitorImageFile, setMonitorImageFile] = useState(null);
+  const [monitorVideoFile, setMonitorVideoFile] = useState(null);
+  const [monitorImageResult, setMonitorImageResult] = useState(null);
+  const [monitorVideoResult, setMonitorVideoResult] = useState(null);
+  const [monitorMode, setMonitorMode] = useState("image");
+
   const [darkMode, setDarkMode] = useState(() => {
     return localStorage.getItem("darkMode") === "true";
   });
 
-  // Check if a Flask session already exists on page load/refresh
   useEffect(() => {
     fetch("/api/me", { credentials: "include" })
       .then((r) => r.json())
@@ -38,41 +45,105 @@ export default function App() {
   }, [darkMode]);
 
   const handleLogin = (userData) => setUser(userData);
-  const handleLogout = () => setUser(null);
+  const handleLogout = () => {
+    // Clear persistent monitor state on logout for security/privacy
+    setMonitorImageFile(null);
+    setMonitorVideoFile(null);
+    setMonitorImageResult(null);
+    setMonitorVideoResult(null);
+    setUser(null);
+  };
 
   const isLoggedIn = user !== null;
 
   const protect = (element) =>
     isLoggedIn ? element : <Navigate to="/login" replace />;
 
-  // Don't render until session check completes — prevents flash to login
   if (checking) return null;
 
   return (
     <BrowserRouter>
       <div className={`app-shell${darkMode ? " dark" : ""}`}>
-
-        {isLoggedIn && <Sidebar onLogout={handleLogout} darkMode={darkMode} username={user?.username} />}
+        {isLoggedIn && (
+          <Sidebar
+            onLogout={handleLogout}
+            darkMode={darkMode}
+            username={user?.username}
+          />
+        )}
 
         <div className="page-content">
           <Routes>
             <Route
               path="/login"
-              element={isLoggedIn ? <Navigate to="/damage-monitor" replace /> : <Login onLogin={handleLogin} />}
+              element={
+                isLoggedIn ? (
+                  <Navigate to="/damage-monitor" replace />
+                ) : (
+                  <Login onLogin={handleLogin} />
+                )
+              }
             />
-            <Route path="/damage-monitor" element={protect(<DamageMonitor darkMode={darkMode} />)} />
-            <Route path="/damage-logs"    element={protect(<DamageLogs user={user} darkMode={darkMode} />)} />
-            <Route path="/analytics" element={protect(<Analytics user={user} darkMode={darkMode} />)} />
-            <Route path="/live-footage"   element={protect(<LiveFootage darkMode={darkMode} />)} />
-            <Route path="/settings"       element={protect(<Settings darkMode={darkMode} setDarkMode={setDarkMode} />)} />
-            <Route path="/users"          element={protect(<Users user={user} darkMode={darkMode} />)} />
-            <Route path="/register"       element={<Register />} />
 
-            {/* Catch-all */}
-            <Route path="*" element={<Navigate to={isLoggedIn ? "/damage-monitor" : "/login"} replace />} />
+            {/* Injected Persistent State Props into DamageMonitor */}
+            <Route
+              path="/damage-monitor"
+              element={protect(
+                <DamageMonitor
+                  darkMode={darkMode}
+                  imageFile={monitorImageFile}
+                  setImageFile={setMonitorImageFile}
+                  videoFile={monitorVideoFile}
+                  setVideoFile={setMonitorVideoFile}
+                  imageResult={monitorImageResult}
+                  setImageResult={setMonitorImageResult}
+                  videoResult={monitorVideoResult}
+                  setVideoResult={setMonitorVideoResult}
+                  mode={monitorMode}
+                  setMode={setMonitorMode}
+                />,
+              )}
+            />
+
+            <Route
+              path="/damage-logs"
+              element={protect(<DamageLogs user={user} darkMode={darkMode} />)}
+            />
+            <Route
+              path="/reports-page"
+              element={protect(<ReportsPage darkMode={darkMode} />)}
+            />
+            <Route
+              path="/analytics"
+              element={protect(<Analytics user={user} darkMode={darkMode} />)}
+            />
+            <Route
+              path="/live-footage"
+              element={protect(<LiveFootage darkMode={darkMode} />)}
+            />
+            <Route
+              path="/settings"
+              element={protect(
+                <Settings darkMode={darkMode} setDarkMode={setDarkMode} />,
+              )}
+            />
+            <Route
+              path="/users"
+              element={protect(<Users user={user} darkMode={darkMode} />)}
+            />
+            <Route path="/register" element={<Register />} />
+
+            <Route
+              path="*"
+              element={
+                <Navigate
+                  to={isLoggedIn ? "/damage-monitor" : "/login"}
+                  replace
+                />
+              }
+            />
           </Routes>
         </div>
-
       </div>
     </BrowserRouter>
   );

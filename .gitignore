@@ -6,6 +6,7 @@ __pycache__/
 .env
 .venv/
 venv/
+venv312/
 # Catches any venv or instance folder at any depth
 **/venv/
 **/.venv/
@@ -82,3 +83,4 @@ Aaron.py
 **/Annotated_Videos/
 *.json
 *.mp4
+recent_images/

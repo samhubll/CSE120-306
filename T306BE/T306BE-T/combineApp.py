@@ -1,5 +1,7 @@
 # ================================
-# FULL COMBINED BACKEND (WORKING)
+
+# FULL COMBINED BACKEND 
+
 # ================================
 
 import os
@@ -7,10 +9,13 @@ import uuid
 import time
 import shutil
 import threading
-import functools
-from datetime import datetime
+import json
+import numpy as np
+from PIL import Image
+from datetime import datetime, timedelta
+from sqlalchemy import func
 
-from flask import Flask, request, jsonify, send_from_directory
+from flask import Flask, request, jsonify, send_from_directory, Response
 from flask_cors import CORS
 from flask_login import (
     LoginManager, UserMixin,
@@ -21,8 +26,7 @@ from flask_sqlalchemy import SQLAlchemy
 from werkzeug.utils import secure_filename
 from werkzeug.security import generate_password_hash, check_password_hash
 
-
-# -------- Disable unused models (fix warnings) --------
+# -------- Disable unused models --------
 os.environ["CORE_MODEL_SAM_ENABLED"] = "False"
 os.environ["CORE_MODEL_SAM3_ENABLED"] = "False"
 os.environ["CORE_MODEL_GAZE_ENABLED"] = "False"
@@ -30,7 +34,7 @@ os.environ["CORE_MODEL_YOLO_WORLD_ENABLED"] = "False"
 
 import cv2
 from inference import get_model
-from roboflow_services import run_video_analysis_for_file
+from roboflow_services import process_frame_logic, detect_motion, run_video_analysis_for_file
 
 # -------- APP --------
 app = Flask(__name__)
@@ -45,20 +49,29 @@ app.secret_key = "super-secret-key"
 app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///app.db"
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
-app.config["SESSION_COOKIE_SECURE"] = False  # True only if HTTPS
+app.config["SESSION_COOKIE_SECURE"] = False
 
 db = SQLAlchemy(app)
 
-# -------- PATHS (FIXED) --------
+# -------- PATHS --------
 BASE_DIR = os.getcwd()
 
 UPLOAD_FOLDER = os.path.join(BASE_DIR, "uploads")
 VIDEO_UPLOAD_FOLDER = os.path.join(BASE_DIR, "uploaded_videos")
 RECENT_IMAGES_DIR = os.path.join(BASE_DIR, "recent_images")
 DAMAGE_LOGS_FOLDER = os.path.join(BASE_DIR, "damage_logs")
+HISTORY_JSON_DIR = os.path.join(BASE_DIR, "history_json")  # ✅ NEW
 
-for p in [UPLOAD_FOLDER, VIDEO_UPLOAD_FOLDER, RECENT_IMAGES_DIR, DAMAGE_LOGS_FOLDER]:
+for p in [UPLOAD_FOLDER, VIDEO_UPLOAD_FOLDER, RECENT_IMAGES_DIR, DAMAGE_LOGS_FOLDER, HISTORY_JSON_DIR]:
     os.makedirs(p, exist_ok=True)
+
+app.config["UPLOAD_FOLDER"] = UPLOAD_FOLDER
+
+# VIDEO SOURCES
+VIDEO_SOURCES = {
+    0: 0,  # Mac webcam
+    1: 1,  # possible Continuity Camera / iPhone
+}
 
 # -------- LOGIN --------
 login_manager = LoginManager()
@@ -75,6 +88,8 @@ class User(UserMixin, db.Model):
 
 
 class Detection(db.Model):
+    __tablename__ = 'detections'
+
     id = db.Column(db.Integer, primary_key=True)
     timestamp = db.Column(db.DateTime, default=db.func.now())
     filename = db.Column(db.String(200))
@@ -84,14 +99,19 @@ class Detection(db.Model):
 
 
 class DamageLog(db.Model):
-    id = db.Column(db.Integer, primary_key=True)
-    timestamp = db.Column(db.DateTime, default=datetime.utcnow)
-    trailer_number = db.Column(db.String(50))
-    damaged = db.Column(db.Boolean)
-    damage_type = db.Column(db.String(100))
-    confidence = db.Column(db.Float)
-    image_filename = db.Column(db.String(200))
-    uploaded_by = db.Column(db.Integer)
+    __tablename__ = 'damage_logs'
+    id             = db.Column(db.Integer, primary_key=True)
+    timestamp      = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+    trailer_number = db.Column(db.String(50), nullable=True)
+    damaged        = db.Column(db.Boolean, default=False, nullable=False)
+    damage_type    = db.Column(db.String(100), nullable=True)
+    confidence     = db.Column(db.Float, nullable=True)
+    image_filename = db.Column(db.String(200), nullable=True)
+    bbox_x         = db.Column(db.Float, nullable=True)
+    bbox_y         = db.Column(db.Float, nullable=True)
+    bbox_width     = db.Column(db.Float, nullable=True)
+    bbox_height    = db.Column(db.Float, nullable=True)
+    uploaded_by    = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=True)
 
 
 @login_manager.user_loader
@@ -106,6 +126,7 @@ load_dotenv()
 ROBOFLOW_API_KEY = os.getenv("ROBOFLOW_API_KEY")
 if not ROBOFLOW_API_KEY:
     raise RuntimeError("ROBOFLOW_API_KEY is not set in environment variables")
+
 damage_model = None
 license_model = None
 
@@ -144,7 +165,6 @@ def draw_boxes(image_path, predictions, output_path):
         if not all(k in pred for k in ["x", "y", "width", "height"]):
             continue
 
-        # Coordinates
         x, y = int(pred["x"]), int(pred["y"])
         w, h = int(pred["width"]), int(pred["height"])
 
@@ -153,33 +173,21 @@ def draw_boxes(image_path, predictions, output_path):
         x2 = min(width, int(x + w / 2))
         y2 = min(height, int(y + h / 2))
 
-        # 1. THINNER BORDER: Changed thickness from 3 to 1 or 2
         cv2.rectangle(img, (x1, y1), (x2, y2), (0, 0, 255), 1)
 
-        # 2. FORMAT PERCENTAGE: Extract confidence if it exists
         conf = pred.get("confidence", 0)
-        label = f"{int(conf * 100)}%" if conf > 0 else "DAMAGE"
+        label = f"{pred.get('class_name', 'Damage')}: {int(conf * 100)}%" if conf > 0 else "DAMAGE"
 
-        # 3. CLEANER TEXT: Use smaller fontScale and thickness=1 for high resolution
         font = cv2.FONT_HERSHEY_SIMPLEX
-        font_scale = 0.5  # Smaller is usually cleaner
+        font_scale = 0.5
         font_thickness = 1
         
         (tw, th), baseline = cv2.getTextSize(label, font, font_scale, font_thickness)
 
-        # Label background position (Top-aligned)
         label_y1 = y1 if y1 - th - 10 < 0 else y1 - 5
         
-        # Draw background for text
-        cv2.rectangle(
-            img,
-            (x1, label_y1 - th - 5),
-            (x1 + tw + 4, label_y1),
-            (0, 0, 255),
-            -1
-        )
+        cv2.rectangle(img, (x1, label_y1 - th - 5), (x1 + tw + 4, label_y1), (0, 0, 255), -1)
 
-        # Draw text
         cv2.putText(
             img,
             label,
@@ -188,29 +196,88 @@ def draw_boxes(image_path, predictions, output_path):
             font_scale,
             (255, 255, 255),
             font_thickness,
-            lineType=cv2.LINE_AA # Anti-aliased for better resolution
+            lineType=cv2.LINE_AA
         )
 
     cv2.imwrite(output_path, img)
 
+def get_enhanced_metadata(box, img_w, img_h):
+    x_center = box['x'] + (box['w'] / 2)
+    y_center = box['y'] + (box['h'] / 2)
+    
+    horizontal = "Left" if x_center < img_w/3 else "Right" if x_center > 2*img_w/3 else "Center"
+    vertical = "Top" if y_center < img_h/3 else "Bottom" if y_center > 2*img_h/3 else "Middle"
+    
+    location_context = f"{vertical} {horizontal}"
+
+    box_area = box['w'] * box['h']
+    img_area = img_w * img_h
+    impact_ratio = (box_area / img_area) * 100
+
+    if impact_ratio > 5:
+        severity = "Critical"
+    elif impact_ratio > 2:
+        severity = "Moderate"
+    else:
+        severity = "Minor"
+
+    return location_context, severity
 
 # -------- HISTORY SAVE --------
 def save_to_recent_images(src_path, filename):
-    dst = os.path.join(RECENT_IMAGES_DIR, filename)
+    try:
+        dst = os.path.join(RECENT_IMAGES_DIR, filename)
+        
+        # 1. Flexible de-duplication: 
+        # Instead of fixed underscores, we look for the UUID pattern.
+        # This prevents "Index out of range" errors.
+        name_parts = filename.split('_')
+        if len(name_parts) >= 3:
+            # Matches: annotated + UUID + original_name.jpg
+            original_suffix = "_".join(name_parts[2:]) 
+        else:
+            original_suffix = filename
 
-    if os.path.exists(dst):
-        os.remove(dst)
+        # 2. Safely Clean Up Old Versions
+        for existing_file in os.listdir(RECENT_IMAGES_DIR):
+            if existing_file.endswith(original_suffix) and existing_file != filename:
+                old_path = os.path.join(RECENT_IMAGES_DIR, existing_file)
+                old_json = os.path.join(HISTORY_JSON_DIR, f"{existing_file}.json")
+                
+                # Use a try-block for each file to prevent one failure from stopping the app
+                try:
+                    if os.path.exists(old_path):
+                        os.remove(old_path)
+                    if os.path.exists(old_json):
+                        os.remove(old_json)
+                except Exception as e:
+                    print(f"Non-critical cleanup skip: {e}")
 
-    shutil.copy(src_path, dst)
+        # 3. Final Move
+        # shutil.copy is safer than move if you're working across different drives/folders
+        shutil.copy(src_path, dst)
 
-    files = sorted(
-        os.listdir(RECENT_IMAGES_DIR),
-        key=lambda x: os.path.getmtime(os.path.join(RECENT_IMAGES_DIR, x)),
-        reverse=True
-    )
+        # 4. Limit History to 50 items (Keep a larger buffer for the "View All" feature)
+        all_entries = [f for f in os.listdir(RECENT_IMAGES_DIR) if os.path.isfile(os.path.join(RECENT_IMAGES_DIR, f))]
+        all_entries.sort(key=lambda x: os.path.getmtime(os.path.join(RECENT_IMAGES_DIR, x)), reverse=True)
 
-    for f in files[4:]:
-        os.remove(os.path.join(RECENT_IMAGES_DIR, f))
+        # Only delete if we exceed 50 images
+        for extra_file in all_entries[50:]: 
+            try:
+                os.remove(os.path.join(RECENT_IMAGES_DIR, extra_file))
+                j_path = os.path.join(HISTORY_JSON_DIR, f"{extra_file}.json")
+                if os.path.exists(j_path):
+                    os.remove(j_path)
+            except:
+                pass
+
+    except Exception as e:
+        print(f"CRITICAL ERROR IN HISTORY SAVE: {e}")
+
+
+# -------- VIDEO PIPELINE --------
+jobs = {}
+jobs_lock = threading.Lock()
 
 
 # -------- IMAGE ANALYSIS --------
@@ -225,6 +292,10 @@ def analyze_image():
     unique = f"{uuid.uuid4()}_{filename}"
     path = os.path.join(UPLOAD_FOLDER, unique)
     file.save(path)
+
+    # Get actual image dimensions for accurate location mapping
+    with Image.open(path) as img:
+        img_w, img_h = img.size
 
     start = time.time()
 
@@ -242,26 +313,71 @@ def analyze_image():
 
     def extract_predictions(results):
         predictions = []
-
         if isinstance(results, list):
             for r in results:
                 if hasattr(r, "predictions"):
                     predictions.extend([p.dict() for p in r.predictions])
-
         elif hasattr(results, "dict"):
             predictions = results.dict().get("predictions", [])
-
         return predictions
-
 
     damage_preds = extract_predictions(damage_results)
     license_preds = extract_predictions(license_results)
+
+    # --- ENHANCED DETAILS PROCESSING ---
+    enhanced_details = []
+    for p in damage_preds:
+        # Standardize the box format for the helper
+        box = {
+            "x": p.get("x"), "y": p.get("y"), 
+            "w": p.get("width"), "h": p.get("height")
+        }
+        
+        # Get semantic location and severity
+        loc_context, severity = get_enhanced_metadata(box, img_w, img_h)
+        
+        enhanced_details.append({
+            "type": p.get("class_name") or p.get("class") or "damage",
+            "confidence": round(p.get("confidence", 0), 2),
+            "severity": severity,
+            "location_context": loc_context,
+            "location": box,
+            "remediation": "Requires Inspection" if severity != "Minor" else "Surface Repair"
+        })
 
     annotated_name = f"annotated_{unique}"
     annotated_path = os.path.join(UPLOAD_FOLDER, annotated_name)
 
     draw_boxes(path, damage_preds, annotated_path)
     save_to_recent_images(annotated_path, annotated_name)
+
+    # Build the final payload with the new #154 requirements
+    result_payload = {
+        "damage_detected": len(enhanced_details) > 0,
+        "summary": {
+            "total_incidents": len(enhanced_details),
+            "damage_types": list(set([d["type"] for d in enhanced_details])),
+            "highest_confidence": round(
+                max([d["confidence"] for d in enhanced_details]), 2
+            ) if enhanced_details else 0,
+            "primary_location": ", ".join(set(d["location_context"] for d in enhanced_details)) if enhanced_details else "N/A",
+            "max_severity": "None" if not enhanced_details else (
+                "Critical" if any(d["severity"] == "Critical" for d in enhanced_details) else
+                "Moderate" if any(d["severity"] == "Moderate" for d in enhanced_details) else
+                "Minor"
+            )
+        },
+        "details": enhanced_details,
+        "license_plate_raw": license_preds,
+        "processing_time": round(time.time() - start, 2),
+        "annotated_image_name": annotated_name,
+        "timestamp": datetime.now().isoformat()
+    }
+
+    # ✅ SAVE JSON
+    json_path = os.path.join(HISTORY_JSON_DIR, f"{annotated_name}.json")
+    with open(json_path, "w") as f:
+        json.dump(result_payload, f)
 
     detection = Detection(
         filename=unique,
@@ -271,47 +387,31 @@ def analyze_image():
     )
     db.session.add(detection)
 
-    try:
-        trailer_number = None
-        if license_preds:
-            trailer_number = license_preds[0].get("class") or license_preds[0].get("label")
-
-        log_entry = DamageLog(
-            timestamp      = datetime.utcnow(),
-            trailer_number = trailer_number,
-            damaged        = len(damage_preds) > 0,
-            damage_type    = damage_preds[0].get("class") if damage_preds else None,
-            confidence     = damage_preds[0].get("confidence") if damage_preds else None,
-            image_filename = annotated_name,
-            uploaded_by    = current_user.username if current_user.is_authenticated else "system"
-        )
-        db.session.add(log_entry)
-    except Exception as e:
-        print(f"[WARN] Failed to build DamageLog entry: {e}")
-
+    # ✅ SAVE TO DATABASE (So it shows up in DamageLogs/ReportsPage)
+    new_log = DamageLog(
+        trailer_number=license_preds[0].get("class") if license_preds else None,
+        damaged=len(enhanced_details) > 0,
+        damage_type=result_payload["summary"]["max_severity"],
+        confidence=result_payload["summary"]["highest_confidence"],
+        image_filename=annotated_name,
+        uploaded_by=current_user.id
+    )
+    db.session.add(new_log)
     db.session.commit()
 
     return jsonify({
         "success": True,
-        "result": {
-            "damage_detected": len(damage_preds) > 0,
-            "damage_predictions": damage_preds,
-            "license_predictions": license_preds,
-            "processing_time": round(time.time() - start, 2),
-            "annotated_image_name": annotated_name
-        }
-    })
+        "result": result_payload
+    })  
 
 
 # -------- VIDEO PIPELINE --------
-jobs = {}
-jobs_lock = threading.Lock()
-
-
 @app.route("/api/analyze-video", methods=["POST"])
 @login_required
 def analyze_video():
-    file = request.files["video"]
+    file = request.files.get("video")
+    if not file:
+        return jsonify({"success": False, "message": "No video provided"}), 400
 
     filename = secure_filename(file.filename)
     path = os.path.join(VIDEO_UPLOAD_FOLDER, filename)
@@ -321,16 +421,23 @@ def analyze_video():
     run_folder = os.path.join(DAMAGE_LOGS_FOLDER, job_id)
     os.makedirs(run_folder, exist_ok=True)
 
-    jobs[job_id] = {
-        "processing_done": False,
-        "summary": None,
-        "error": None
-    }
-    jobs[job_id]["processing_done"] = True
+    with jobs_lock:
+        jobs[job_id] = {
+            "processing_done": False,
+            "summary": None,
+            "error": None
+        }
+
     def run():
-        summary = run_video_analysis_for_file(path, run_folder, job_id, jobs, jobs_lock)
-        jobs[job_id]["summary"] = summary
-        jobs[job_id]["done"] = True
+        try:
+            summary = run_video_analysis_for_file(path, run_folder, job_id, jobs, jobs_lock)
+            with jobs_lock:
+                jobs[job_id]["summary"] = summary
+                jobs[job_id]["processing_done"] = True
+        except Exception as e:
+            with jobs_lock:
+                jobs[job_id]["error"] = str(e)
+                jobs[job_id]["processing_done"] = True
 
     threading.Thread(target=run, daemon=True).start()
 
@@ -344,19 +451,44 @@ def analyze_video():
 @app.route("/api/jobs/<job_id>/status")
 @login_required
 def job_status(job_id):
-    return jsonify({"success": True, **jobs.get(job_id, {})})
+    with jobs_lock:
+        job = jobs.get(job_id, {})
+    return jsonify({"success": True, **job})
 
 
 # -------- HISTORY --------
-@login_required
 @app.route("/api/history")
+@login_required
 def history():
-    files = sorted(
-        os.listdir(RECENT_IMAGES_DIR),
-        key=lambda x: os.path.getmtime(os.path.join(RECENT_IMAGES_DIR, x)),
-        reverse=True
-    )
-    return {"history": files[:4]}
+    # Get all files in the directory
+    files = [f for f in os.listdir(RECENT_IMAGES_DIR) if os.path.isfile(os.path.join(RECENT_IMAGES_DIR, f))]
+    
+    # Sort by modification time (newest first)
+    files.sort(key=lambda x: os.path.getmtime(os.path.join(RECENT_IMAGES_DIR, x)), reverse=True)
+    
+    # Return the full list so the frontend can decide how many to show
+    return {"history": files}
+
+
+# ✅ NEW: GET FULL JSON FOR IMAGE
+@app.route("/api/history/<filename>")
+@login_required
+def get_history_item(filename):
+    json_file = os.path.join(HISTORY_JSON_DIR, f"{filename}.json")
+
+    if not os.path.exists(json_file):
+        return jsonify({
+            "success": False,
+            "message": "No stored data for this image"
+        }), 404
+
+    with open(json_file, "r") as f:
+        data = json.load(f)
+
+    return jsonify({
+        "success": True,
+        "result": data
+    })
 
 
 @app.route("/history_images/<filename>")
@@ -364,18 +496,20 @@ def serve_history(filename):
     return send_from_directory(RECENT_IMAGES_DIR, filename)
 
 
+@app.route('/uploads/<filename>')
+@login_required
+def uploaded_file(filename):
+    return send_from_directory(app.config['UPLOAD_FOLDER'], filename)
+
+
 # -------- AUTH --------
 @app.route("/api/login", methods=["POST"])
 def login():
-    data = request.get_json()
     data = request.get_json() or {}
     user = User.query.filter_by(username=data.get("username")).first()
 
     if user and check_password_hash(user.password, data.get("password")):
         login_user(user)
-
-        print(f"[LOGIN SUCCESS] {user.username}")
-
         return jsonify({
             "success": True,
             "user": {
@@ -385,7 +519,7 @@ def login():
             }
         })
 
-    return jsonify({"success": False, "message": "Invalid credentials"}), 401
+    return jsonify({"success": False}), 401
 
 
 @app.route("/api/logout", methods=["POST"])
@@ -395,22 +529,21 @@ def logout():
     return {"success": True}
 
 
-class DamageLog(db.Model):
-    __tablename__ = 'damage_logs'
-    id             = db.Column(db.Integer, primary_key=True)
-    
-    timestamp      = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
-    trailer_number = db.Column(db.String(50), nullable=True)
-    damaged        = db.Column(db.Boolean, default=False, nullable=False)
-    damage_type    = db.Column(db.String(100), nullable=True)
-    confidence     = db.Column(db.Float, nullable=True)
-    image_filename = db.Column(db.String(200), nullable=True)
-    bbox_x         = db.Column(db.Float, nullable=True)
-    bbox_y         = db.Column(db.Float, nullable=True)
-    bbox_width     = db.Column(db.Float, nullable=True)
-    bbox_height    = db.Column(db.Float, nullable=True)
-    uploaded_by    = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=True)
+@app.route("/api/me")
+def me():
+    if current_user.is_authenticated:
+        return jsonify({
+            "authenticated": True,
+            "user": {
+                "id": current_user.id,
+                "username": current_user.username,
+                "is_admin": current_user.is_admin
+            }
+        })
+    return jsonify({"authenticated": False, "user": None})
 
+
+# -------- DAMAGE LOG ROUTES --------
 @app.route('/api/damage-logs', methods=['GET'])
 @login_required
 def get_damage_logs():
@@ -425,6 +558,7 @@ def get_damage_logs():
         "image_filename": l.image_filename,
         "uploaded_by":    l.uploaded_by,
     } for l in logs]}), 200
+
 
 @app.route('/api/damage-logs', methods=['POST'])
 @login_required
@@ -459,31 +593,43 @@ def create_damage_log():
         "uploaded_by":    log.uploaded_by,
     }), 201
 
-# Inside analyze_image_route, after result = analyze_uploaded_image(filepath)
-# for pred in result.get("damage_predictions", []):
-#     log = DamageLog(
-#         trailer_number = result.get("license_predictions", [{}])[0].get("class_name") if result.get("license_predictions") else None,
-#         damaged        = result["damage_detected"],
-#         damage_type    = pred.get("class_name"),
-#         confidence     = pred.get("confidence"),
-#         image_filename = unique_filename,
-#         bbox_x         = pred.get("x"),
-#         bbox_y         = pred.get("y"),
-#         bbox_width     = pred.get("width"),
-#         bbox_height    = pred.get("height"),
-#         uploaded_by    = current_user.id,
-#     )
-#     db.session.add(log)
-# db.session.commit()
 
-@app.route('/uploads/<filename>')
+# -------- REPORTS & LOGGING --------
+@app.route('/api/logs', methods=['GET'])
 @login_required
-def uploaded_file(filename):
-    return send_from_directory(app.config['UPLOAD_FOLDER'], filename)
+def get_reports_logs():
+    """Fetches all damage records from the SQL database for the ReportsPage."""
+    logs = DamageLog.query.order_by(DamageLog.timestamp.desc()).all()
+    
+    result = []
+    for log in logs:
+        result.append({
+            "id": log.id,
+            "date": log.timestamp.isoformat(),
+            "plate": log.trailer_number or "Unknown",
+            "type": log.damage_type or "General",
+            "location": "Main Chassis", # Or pull from your metadata logic
+            "img": f"/history_images/{log.image_filename}" if log.image_filename else None,
+            "description": f"Damage detected with {int((log.confidence or 0) * 100)}% confidence."
+        })
+    
+    return jsonify(result)
 
-from sqlalchemy import func, select, case
-from datetime import datetime, timedelta
-from sqlalchemy.orm import aliased
+
+@app.route('/api/stats/summary', methods=['GET'])
+@login_required
+def get_stats_summary():
+    """Provides high-level stats for the top of the ReportsPage."""
+    total_incidents = DamageLog.query.count()
+    critical_count = DamageLog.query.filter_by(damage_type="Critical").count()
+    
+    # Simple daily distribution for the bar chart
+    # (In a real app, you'd use a func.count and group_by here)
+    return jsonify({
+        "unresolved_critical": critical_count,
+        "total_history": total_incidents,
+        "daily_avg": round(total_incidents / 30, 1) if total_incidents > 0 else 0
+    })
 
 @app.route('/api/analytics/damage', methods=['GET'])
 @login_required
@@ -507,6 +653,8 @@ def damage_analytics():
             .order_by(func.strftime('%H:00', DamageLog.timestamp))\
             .all()
 
+        volume_data = [{"day": v.label, "trucks": v[1]} for v in volume_raw]
+
     elif range_type == 'week':
         day_order = func.strftime('%w', DamageLog.timestamp)
         volume_raw = db.session.query(
@@ -529,7 +677,6 @@ def damage_analytics():
          .order_by(func.strftime('%m/%d', DamageLog.timestamp))\
          .all()
 
-    if range_type != 'week':
         volume_data = [{"day": v.label, "trucks": v[1]} for v in volume_raw]
     
     # ---- ALERTS ----
@@ -598,12 +745,11 @@ def damage_analytics():
         key = log.trailer_number
         if key in prev:
             gap = (log.timestamp - prev[key]).total_seconds()
-            if gap < 3600:  # ignore gaps > 1 hr (different sessions)
+            if gap < 3600:
                 gaps.append(gap)
         prev[key] = log.timestamp
 
     avg_detection_time = round(sum(gaps) / len(gaps), 1) if gaps else 0.0
-
 
     total_logs = DamageLog.query.filter(DamageLog.timestamp >= start).count()
     confident_logs = DamageLog.query.filter(
@@ -626,21 +772,228 @@ def damage_analytics():
         "vitals": vitals
     })
 
-@app.route("/api/me")
-def me():
-    if current_user.is_authenticated:
-        return jsonify({
-            "authenticated": True,
-            "user": {
-                "id": current_user.id,
-                "username": current_user.username,
-                "is_admin": current_user.is_admin
-            }
-        })
-    return jsonify({
-        "authenticated": False,
-        "user": None
-    })
+
+@app.route("/api/camera/<int:camera_id>/live-processed") #process live footage route
+@login_required #login required
+def camera_live_processed(camera_id): 
+    source = VIDEO_SOURCES.get(camera_id) #get camera source
+    if source is None:
+        return "Not found", 404
+
+    def generate():
+        cap = cv2.VideoCapture(source, cv2.CAP_AVFOUNDATION) # splice camera live into frames
+        print(f"[PROC] Trying camera source: {source}")
+        print(f"[PROC] isOpened: {cap.isOpened()}")
+
+        if not cap.isOpened():
+            return
+
+        prev_gray = None #gray frame for motion detection
+        frame_idx = 0 # frame we are currently on
+        motion_active = False # motion active initialization
+        frames_since_motion = 0 
+
+        last_processed = None # initialize last processed frame
+        last_has_damage = False # initialize last damage frame
+        last_data = {
+            "ocr_license_plates": [],
+            "ocr_trailer_numbers": []
+        }
+
+        last_infer_time = 0.0 #time for running model for motion
+
+        # two-mode system
+        tracking_active = False
+        tracking_miss_count = 0
+        tracking_miss_limit = 5
+
+        # timing
+        search_interval_seconds = 1.0     # while motion exists but nothing found yet
+        tracking_interval_seconds = 0.35  # faster once something is found
+        motion_reset_frames = 15
+
+        try:
+            while True:
+                ret, frame = cap.read() # run frames
+                if not ret:
+                    print(f"[PROC] Failed to read frame from source: {source}")
+                    break
+
+                frame_idx += 1 #update current frames
+                display_frame = frame.copy() # display frames
+
+                cv2.putText( #display frame number
+                    display_frame,
+                    f"Frame: {frame_idx}",
+                    (20, 130),
+                    cv2.FONT_HERSHEY_SIMPLEX,
+                    1.0,
+                    (255, 255, 255),
+                    2
+                )
+
+                # cheap motion detection every frame
+                current_gray, motion_found = detect_motion(prev_gray, frame) 
+                prev_gray = current_gray
+
+                if motion_found:
+                    if not motion_active: # if motion is not active 
+                        motion_active = True
+                        print(f"[PROC] Motion started at frame {frame_idx}")
+                    frames_since_motion = 0
+                else:
+                    if motion_active:
+                        frames_since_motion += 1 # detect if motion is active with comparing
+                        if frames_since_motion >= motion_reset_frames:
+                            motion_active = False
+                            tracking_active = False
+                            tracking_miss_count = 0
+                            print(f"[PROC] Motion ended near frame {frame_idx}")
+
+                # choose interval based on state
+                current_interval = (
+                    tracking_interval_seconds if tracking_active else search_interval_seconds
+                )
+
+                now = time.time()
+
+                # only run heavy pipeline when motion is active
+                if motion_active and (now - last_infer_time >= current_interval):
+                    try:
+                        # resize for speed
+                        small_frame = cv2.resize(frame, (960, 540)) # change config if you want to be faster
+
+                        processed, data, has_damage = process_frame_logic(small_frame) # run model
+
+                        # found something worth tracking
+                        found_target = (
+                            has_damage
+                            or len(data.get("ocr_license_plates", [])) > 0
+                            or len(data.get("ocr_trailer_numbers", [])) > 0
+                        )
+
+                        # tracking logic
+                        if found_target:
+                            if not tracking_active:
+                                print(f"[PROC] Tracking started at frame {frame_idx}")
+                            tracking_active = True
+                            tracking_miss_count = 0
+                        else:
+                            if tracking_active:
+                                tracking_miss_count += 1
+                                print(
+                                    f"[PROC] Tracking miss {tracking_miss_count}/"
+                                    f"{tracking_miss_limit} at frame {frame_idx}"
+                                )
+                                if tracking_miss_count >= tracking_miss_limit:
+                                    tracking_active = False
+                                    tracking_miss_count = 0
+                                    print(f"[PROC] Tracking stopped at frame {frame_idx}")
+
+                        processed = cv2.resize(
+                            processed,
+                            (frame.shape[1], frame.shape[0])
+                        )
+
+                        last_processed = processed
+                        last_has_damage = has_damage
+                        last_data = data
+                        last_infer_time = now
+
+                        print( #prints for debugging
+                            f"[PROC] frame={frame_idx} " 
+                            f"motion={motion_active} "
+                            f"tracking={tracking_active} "
+                            f"damage={has_damage} "
+                            f"plates={data.get('ocr_license_plates', [])} "
+                            f"trailers={data.get('ocr_trailer_numbers', [])}"
+                        )
+
+                    except Exception as e:
+                        print("[PROC] Processing error:", e)
+
+                # show latest processed frame only while tracking,
+                # otherwise show live raw frame
+                if tracking_active and last_processed is not None:
+                    display_frame = last_processed.copy()
+
+                # damage/clean banner from latest inference
+                status_text = "DAMAGE" if last_has_damage else "CLEAN"
+                status_color = (0, 0, 255) if last_has_damage else (0, 255, 0)
+
+                cv2.rectangle(display_frame, (20, 20), (260, 90), status_color, -1) #annotations
+                cv2.putText(
+                    display_frame,
+                    status_text,
+                    (40, 65),
+                    cv2.FONT_HERSHEY_SIMPLEX,
+                    1.2,
+                    (255, 255, 255),
+                    3
+                )
+
+                # small info overlay
+                mode_text = "TRACKING" if tracking_active else ("SEARCHING" if motion_active else "IDLE")
+                cv2.putText(
+                    display_frame,
+                    mode_text,
+                    (20, 170),
+                    cv2.FONT_HERSHEY_SIMPLEX,
+                    0.9,
+                    (255, 255, 255),
+                    2
+                )
+
+                trailer_text = (
+                    last_data["ocr_trailer_numbers"][0]
+                    if last_data.get("ocr_trailer_numbers")
+                    else "NONE"
+                )
+                plate_text = (
+                    last_data["ocr_license_plates"][0]
+                    if last_data.get("ocr_license_plates")
+                    else "NONE"
+                )
+
+                cv2.putText(
+                    display_frame,
+                    f"Trailer: {trailer_text}",
+                    (20, 210),
+                    cv2.FONT_HERSHEY_SIMPLEX,
+                    0.75,
+                    (255, 255, 255),
+                    2
+                )
+                cv2.putText(
+                    display_frame,
+                    f"Plate: {plate_text}",
+                    (20, 245),
+                    cv2.FONT_HERSHEY_SIMPLEX,
+                    0.75,
+                    (255, 255, 255),
+                    2
+                )
+
+                ok, buffer = cv2.imencode(".jpg", display_frame)
+                if not ok:
+                    continue
+
+                yield (
+                    b"--frame\r\n"
+                    b"Content-Type: image/jpeg\r\n\r\n" +
+                    buffer.tobytes() +
+                    b"\r\n"
+                )
+
+                time.sleep(0.02)
+
+        finally:
+            cap.release()
+
+    return Response(
+        generate(),
+        mimetype="multipart/x-mixed-replace; boundary=frame"
+    )
 
 
 # -------- INIT --------
@@ -655,5 +1008,11 @@ if __name__ == "__main__":
                 is_admin=True
             ))
             db.session.commit()
+
+    try: #warmup the model once
+        process_frame_logic(np.zeros((360, 640, 3), dtype=np.uint8))
+        print("[INIT] Model warmup complete")
+    except Exception as e:
+        print("[INIT] Model warmup failed:", e)
 
     app.run(debug=True)

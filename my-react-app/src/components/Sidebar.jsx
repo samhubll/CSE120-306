@@ -1,8 +1,6 @@
 import { useNavigate, useLocation } from "react-router-dom";
 import "./styles/Sidebar.css";
 
-
-
 const NAV_ITEMS = [
   {
     label: "Damage Monitor",
@@ -15,10 +13,19 @@ const NAV_ITEMS = [
   },
   {
     label: "Damage Logs",
-    path: "/damage-logs",
+    path: "/damage-logs", // Maps to <DamageLogs />
     icon: (
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         <path d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z"/>
+      </svg>
+    ),
+  },
+  {
+    label: "Reports Page",
+    path: "/reports-page", // Maps to <ReportsPage />
+    icon: (
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>
       </svg>
     ),
   },
@@ -74,7 +81,6 @@ export default function Sidebar({ onLogout, username }) {
 
   return (
     <aside className="sidebar">
-      {/* Logo */}
       <div className="sidebar__logo-container">
         <img
           src="/src/assets/USCS_Logo_Large.png"
@@ -90,7 +96,6 @@ export default function Sidebar({ onLogout, username }) {
 
       <div className="sidebar__divider" />
 
-      {/* Nav Items */}
       <nav className="sidebar__nav">
         {NAV_ITEMS.map((item) => (
           <button
@@ -106,7 +111,6 @@ export default function Sidebar({ onLogout, username }) {
 
       <div className="sidebar__spacer" />
 
-      {/* User + Logout at bottom */}
       <div className="sidebar__auth">
         <div className="sidebar__user">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
