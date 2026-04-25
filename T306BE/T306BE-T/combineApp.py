@@ -1,6 +1,6 @@
 # ================================
 
-# FULL COMBINED BACKEND 
+# FULL COMBINED BACKEND
 
 # ================================
 
@@ -18,9 +18,12 @@ from sqlalchemy import func
 from flask import Flask, request, jsonify, send_from_directory, Response
 from flask_cors import CORS
 from flask_login import (
-    LoginManager, UserMixin,
-    login_user, login_required,
-    logout_user, current_user
+    LoginManager,
+    UserMixin,
+    login_user,
+    login_required,
+    logout_user,
+    current_user,
 )
 from flask_sqlalchemy import SQLAlchemy
 from werkzeug.utils import secure_filename
@@ -34,16 +37,24 @@ os.environ["CORE_MODEL_YOLO_WORLD_ENABLED"] = "False"
 
 import cv2
 from inference import get_model
-from roboflow_services import process_frame_logic, detect_motion, run_video_analysis_for_file
+from roboflow_services import (
+    process_frame_logic,
+    detect_motion,
+    run_video_analysis_for_file,
+)
 
 # -------- APP --------
 app = Flask(__name__)
-CORS(app, supports_credentials=True, origins=[
-    "http://localhost:3000", 
-    "http://127.0.0.1:3000",
-    "http://localhost:5173",
-    "http://127.0.0.1:5173"
-])
+CORS(
+    app,
+    supports_credentials=True,
+    origins=[
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+    ],
+)
 
 app.secret_key = "super-secret-key"
 app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///app.db"
@@ -62,7 +73,13 @@ RECENT_IMAGES_DIR = os.path.join(BASE_DIR, "recent_images")
 DAMAGE_LOGS_FOLDER = os.path.join(BASE_DIR, "damage_logs")
 HISTORY_JSON_DIR = os.path.join(BASE_DIR, "history_json")  # ✅ NEW
 
-for p in [UPLOAD_FOLDER, VIDEO_UPLOAD_FOLDER, RECENT_IMAGES_DIR, DAMAGE_LOGS_FOLDER, HISTORY_JSON_DIR]:
+for p in [
+    UPLOAD_FOLDER,
+    VIDEO_UPLOAD_FOLDER,
+    RECENT_IMAGES_DIR,
+    DAMAGE_LOGS_FOLDER,
+    HISTORY_JSON_DIR,
+]:
     os.makedirs(p, exist_ok=True)
 
 app.config["UPLOAD_FOLDER"] = UPLOAD_FOLDER
@@ -79,7 +96,7 @@ login_manager.init_app(app)
 
 
 class User(UserMixin, db.Model):
-    __tablename__ = 'users'
+    __tablename__ = "users"
 
     id = db.Column(db.Integer, primary_key=True)
     username = db.Column(db.String(80), unique=True)
@@ -88,7 +105,7 @@ class User(UserMixin, db.Model):
 
 
 class Detection(db.Model):
-    __tablename__ = 'detections'
+    __tablename__ = "detections"
 
     id = db.Column(db.Integer, primary_key=True)
     timestamp = db.Column(db.DateTime, default=datetime.utcnow)
@@ -99,20 +116,20 @@ class Detection(db.Model):
 
 
 class DamageLog(db.Model):
-    __tablename__ = 'damage_logs'
-    id             = db.Column(db.Integer, primary_key=True)
-    timestamp      = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+    __tablename__ = "damage_logs"
+    id = db.Column(db.Integer, primary_key=True)
+    timestamp = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
     trailer_number = db.Column(db.String(50), nullable=True)
-    damaged        = db.Column(db.Boolean, default=False, nullable=False)
-    damage_type    = db.Column(db.String(100), nullable=True)
-    confidence     = db.Column(db.Float, nullable=True)
+    damaged = db.Column(db.Boolean, default=False, nullable=False)
+    damage_type = db.Column(db.String(100), nullable=True)
+    confidence = db.Column(db.Float, nullable=True)
     image_filename = db.Column(db.String(200), nullable=True)
-    bbox_x         = db.Column(db.Float, nullable=True)
-    bbox_y         = db.Column(db.Float, nullable=True)
-    bbox_width     = db.Column(db.Float, nullable=True)
-    bbox_height    = db.Column(db.Float, nullable=True)
-    uploaded_by    = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=True)
-    user = db.relationship('User', backref='damage_logs')
+    bbox_x = db.Column(db.Float, nullable=True)
+    bbox_y = db.Column(db.Float, nullable=True)
+    bbox_width = db.Column(db.Float, nullable=True)
+    bbox_height = db.Column(db.Float, nullable=True)
+    uploaded_by = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=True)
+    user = db.relationship("User", backref="damage_logs")
 
 
 @login_manager.user_loader
@@ -122,6 +139,7 @@ def load_user(user_id):
 
 # -------- MODELS --------
 from dotenv import load_dotenv
+
 load_dotenv()
 
 ROBOFLOW_API_KEY = os.getenv("ROBOFLOW_API_KEY")
@@ -135,7 +153,7 @@ license_model = None
 def get_damage_model():
     global damage_model
     if damage_model is None:
-        try: 
+        try:
             damage_model = get_model("trailer-damage-cf1wf/4", api_key=ROBOFLOW_API_KEY)
         except Exception as e:
             print(f"[ERROR] Failed to load damage model: {e}")
@@ -146,7 +164,7 @@ def get_damage_model():
 def get_license_model():
     global license_model
     if license_model is None:
-        try: 
+        try:
             license_model = get_model("trailer-l9vad-7qr6p/2", api_key=ROBOFLOW_API_KEY)
         except Exception as e:
             print(f"[ERROR] Failed to load license model: {e}")
@@ -159,7 +177,7 @@ def draw_boxes(image_path, predictions, output_path):
     img = cv2.imread(image_path)
     if img is None:
         return
-    
+
     height, width, _ = img.shape
 
     for pred in predictions:
@@ -177,17 +195,23 @@ def draw_boxes(image_path, predictions, output_path):
         cv2.rectangle(img, (x1, y1), (x2, y2), (0, 0, 255), 1)
 
         conf = pred.get("confidence", 0)
-        label = f"{pred.get('class_name', 'Damage')}: {int(conf * 100)}%" if conf > 0 else "DAMAGE"
+        label = (
+            f"{pred.get('class_name', 'Damage')}: {int(conf * 100)}%"
+            if conf > 0
+            else "DAMAGE"
+        )
 
         font = cv2.FONT_HERSHEY_SIMPLEX
         font_scale = 0.5
         font_thickness = 1
-        
+
         (tw, th), baseline = cv2.getTextSize(label, font, font_scale, font_thickness)
 
         label_y1 = y1 if y1 - th - 10 < 0 else y1 - 5
-        
-        cv2.rectangle(img, (x1, label_y1 - th - 5), (x1 + tw + 4, label_y1), (0, 0, 255), -1)
+
+        cv2.rectangle(
+            img, (x1, label_y1 - th - 5), (x1 + tw + 4, label_y1), (0, 0, 255), -1
+        )
 
         cv2.putText(
             img,
@@ -197,21 +221,30 @@ def draw_boxes(image_path, predictions, output_path):
             font_scale,
             (255, 255, 255),
             font_thickness,
-            lineType=cv2.LINE_AA
+            lineType=cv2.LINE_AA,
         )
 
     cv2.imwrite(output_path, img)
 
+
 def get_enhanced_metadata(box, img_w, img_h):
-    x_center = box['x'] + (box['w'] / 2)
-    y_center = box['y'] + (box['h'] / 2)
-    
-    horizontal = "Left" if x_center < img_w/3 else "Right" if x_center > 2*img_w/3 else "Center"
-    vertical = "Top" if y_center < img_h/3 else "Bottom" if y_center > 2*img_h/3 else "Middle"
-    
+    x_center = box["x"] + (box["w"] / 2)
+    y_center = box["y"] + (box["h"] / 2)
+
+    horizontal = (
+        "Left"
+        if x_center < img_w / 3
+        else "Right" if x_center > 2 * img_w / 3 else "Center"
+    )
+    vertical = (
+        "Top"
+        if y_center < img_h / 3
+        else "Bottom" if y_center > 2 * img_h / 3 else "Middle"
+    )
+
     location_context = f"{vertical} {horizontal}"
 
-    box_area = box['w'] * box['h']
+    box_area = box["w"] * box["h"]
     img_area = img_w * img_h
     impact_ratio = (box_area / img_area) * 100
 
@@ -224,18 +257,19 @@ def get_enhanced_metadata(box, img_w, img_h):
 
     return location_context, severity
 
+
 # -------- HISTORY SAVE --------
 def save_to_recent_images(src_path, filename):
     try:
         dst = os.path.join(RECENT_IMAGES_DIR, filename)
-        
-        # 1. Flexible de-duplication: 
+
+        # 1. Flexible de-duplication:
         # Instead of fixed underscores, we look for the UUID pattern.
         # This prevents "Index out of range" errors.
-        name_parts = filename.split('_')
+        name_parts = filename.split("_")
         if len(name_parts) >= 3:
             # Matches: annotated + UUID + original_name.jpg
-            original_suffix = "_".join(name_parts[2:]) 
+            original_suffix = "_".join(name_parts[2:])
         else:
             original_suffix = filename
 
@@ -244,7 +278,7 @@ def save_to_recent_images(src_path, filename):
             if existing_file.endswith(original_suffix) and existing_file != filename:
                 old_path = os.path.join(RECENT_IMAGES_DIR, existing_file)
                 old_json = os.path.join(HISTORY_JSON_DIR, f"{existing_file}.json")
-                
+
                 # Use a try-block for each file to prevent one failure from stopping the app
                 try:
                     if os.path.exists(old_path):
@@ -259,11 +293,18 @@ def save_to_recent_images(src_path, filename):
         shutil.copy(src_path, dst)
 
         # 4. Limit History to 50 items (Keep a larger buffer for the "View All" feature)
-        all_entries = [f for f in os.listdir(RECENT_IMAGES_DIR) if os.path.isfile(os.path.join(RECENT_IMAGES_DIR, f))]
-        all_entries.sort(key=lambda x: os.path.getmtime(os.path.join(RECENT_IMAGES_DIR, x)), reverse=True)
+        all_entries = [
+            f
+            for f in os.listdir(RECENT_IMAGES_DIR)
+            if os.path.isfile(os.path.join(RECENT_IMAGES_DIR, f))
+        ]
+        all_entries.sort(
+            key=lambda x: os.path.getmtime(os.path.join(RECENT_IMAGES_DIR, x)),
+            reverse=True,
+        )
 
         # Only delete if we exceed 50 images
-        for extra_file in all_entries[50:]: 
+        for extra_file in all_entries[50:]:
             try:
                 os.remove(os.path.join(RECENT_IMAGES_DIR, extra_file))
                 j_path = os.path.join(HISTORY_JSON_DIR, f"{extra_file}.json")
@@ -303,7 +344,10 @@ def analyze_image():
     try:
         damage_results = get_damage_model().infer(path)
     except Exception as e:
-        return jsonify({"success": False, "message": f"Damage model error: {str(e)}"}), 500
+        return (
+            jsonify({"success": False, "message": f"Damage model error: {str(e)}"}),
+            500,
+        )
 
     try:
         license_results = get_license_model().infer(path)
@@ -330,21 +374,27 @@ def analyze_image():
     for p in damage_preds:
         # Standardize the box format for the helper
         box = {
-            "x": p.get("x"), "y": p.get("y"), 
-            "w": p.get("width"), "h": p.get("height")
+            "x": p.get("x"),
+            "y": p.get("y"),
+            "w": p.get("width"),
+            "h": p.get("height"),
         }
-        
+
         # Get semantic location and severity
         loc_context, severity = get_enhanced_metadata(box, img_w, img_h)
-        
-        enhanced_details.append({
-            "type": p.get("class_name") or p.get("class") or "damage",
-            "confidence": round(p.get("confidence", 0), 2),
-            "severity": severity,
-            "location_context": loc_context,
-            "location": box,
-            "remediation": "Requires Inspection" if severity != "Minor" else "Surface Repair"
-        })
+
+        enhanced_details.append(
+            {
+                "type": p.get("class_name") or p.get("class") or "damage",
+                "confidence": round(p.get("confidence", 0), 2),
+                "severity": severity,
+                "location_context": loc_context,
+                "location": box,
+                "remediation": (
+                    "Requires Inspection" if severity != "Minor" else "Surface Repair"
+                ),
+            }
+        )
 
     annotated_name = f"annotated_{unique}"
     annotated_path = os.path.join(UPLOAD_FOLDER, annotated_name)
@@ -358,21 +408,35 @@ def analyze_image():
         "summary": {
             "total_incidents": len(enhanced_details),
             "damage_types": list(set([d["type"] for d in enhanced_details])),
-            "highest_confidence": round(
-                max([d["confidence"] for d in enhanced_details]), 2
-            ) if enhanced_details else 0,
-            "primary_location": ", ".join(set(d["location_context"] for d in enhanced_details)) if enhanced_details else "N/A",
-            "max_severity": "None" if not enhanced_details else (
-                "Critical" if any(d["severity"] == "Critical" for d in enhanced_details) else
-                "Moderate" if any(d["severity"] == "Moderate" for d in enhanced_details) else
-                "Minor"
-            )
+            "highest_confidence": (
+                round(max([d["confidence"] for d in enhanced_details]), 2)
+                if enhanced_details
+                else 0
+            ),
+            "primary_location": (
+                ", ".join(set(d["location_context"] for d in enhanced_details))
+                if enhanced_details
+                else "N/A"
+            ),
+            "max_severity": (
+                "None"
+                if not enhanced_details
+                else (
+                    "Critical"
+                    if any(d["severity"] == "Critical" for d in enhanced_details)
+                    else (
+                        "Moderate"
+                        if any(d["severity"] == "Moderate" for d in enhanced_details)
+                        else "Minor"
+                    )
+                )
+            ),
         },
         "details": enhanced_details,
         "license_plate_raw": license_preds,
         "processing_time": round(time.time() - start, 2),
         "annotated_image_name": annotated_name,
-        "timestamp": datetime.now().isoformat()
+        "timestamp": datetime.now().isoformat(),
     }
 
     # ✅ SAVE JSON
@@ -384,44 +448,33 @@ def analyze_image():
         filename=unique,
         damage_found=len(damage_preds) > 0,
         processing_time=time.time() - start,
-        license_plate=str(license_preds)
+        license_plate=str(license_preds),
     )
     db.session.add(detection)
 
     try:
         trailer_number = None
         if license_preds:
-            trailer_number = license_preds[0].get("class") or license_preds[0].get("label")
-
-        log_entry = DamageLog(
-            timestamp=datetime.utcnow(),
-            trailer_number=trailer_number,
-            damaged=len(damage_preds) > 0,
-            damage_type=damage_preds[0].get("class") if damage_preds else None,
-            confidence=damage_preds[0].get("confidence") if damage_preds else None,
-            image_filename=annotated_name,
-            uploaded_by=current_user.id if current_user.is_authenticated else None
-        )
-        db.session.add(log_entry)
+            trailer_number = license_preds[0].get("class") or license_preds[0].get(
+                "label"
+            )
     except Exception as e:
         print(f"[WARN] Failed to build DamageLog entry: {e}")
 
     # ✅ SAVE TO DATABASE (So it shows up in DamageLogs/ReportsPage)
     new_log = DamageLog(
+        timestamp=datetime.utcnow(),
         trailer_number=license_preds[0].get("class") if license_preds else None,
         damaged=len(enhanced_details) > 0,
         damage_type=result_payload["summary"]["max_severity"],
         confidence=result_payload["summary"]["highest_confidence"],
         image_filename=annotated_name,
-        uploaded_by=current_user.id
+        uploaded_by=current_user.id,
     )
     db.session.add(new_log)
     db.session.commit()
 
-    return jsonify({
-        "success": True,
-        "result": result_payload
-    })  
+    return jsonify({"success": True, "result": result_payload})
 
 
 # -------- VIDEO PIPELINE --------
@@ -441,15 +494,13 @@ def analyze_video():
     os.makedirs(run_folder, exist_ok=True)
 
     with jobs_lock:
-        jobs[job_id] = {
-            "processing_done": False,
-            "summary": None,
-            "error": None
-        }
+        jobs[job_id] = {"processing_done": False, "summary": None, "error": None}
 
     def run():
         try:
-            summary = run_video_analysis_for_file(path, run_folder, job_id, jobs, jobs_lock)
+            summary = run_video_analysis_for_file(
+                path, run_folder, job_id, jobs, jobs_lock
+            )
             with jobs_lock:
                 jobs[job_id]["summary"] = summary
                 jobs[job_id]["processing_done"] = True
@@ -462,11 +513,9 @@ def analyze_video():
     jobs[job_id]["processing_done"] = True
     jobs[job_id]["summary"] = {"message": "video processing started"}
 
-    return jsonify({
-        "success": True,
-        "job_id": job_id,
-        "message": "Video is being processed"
-    })
+    return jsonify(
+        {"success": True, "job_id": job_id, "message": "Video is being processed"}
+    )
 
 
 # -------- Job Status --------
@@ -484,13 +533,13 @@ def job_status(job_id):
 @login_required
 def history():
     files = [
-        f for f in os.listdir(RECENT_IMAGES_DIR)
+        f
+        for f in os.listdir(RECENT_IMAGES_DIR)
         if os.path.isfile(os.path.join(RECENT_IMAGES_DIR, f))
     ]
 
     files.sort(
-        key=lambda x: os.path.getmtime(os.path.join(RECENT_IMAGES_DIR, x)),
-        reverse=True
+        key=lambda x: os.path.getmtime(os.path.join(RECENT_IMAGES_DIR, x)), reverse=True
     )
 
     return jsonify({"history": files})
@@ -503,18 +552,15 @@ def get_history_item(filename):
     json_file = os.path.join(HISTORY_JSON_DIR, f"{filename}.json")
 
     if not os.path.exists(json_file):
-        return jsonify({
-            "success": False,
-            "message": "No stored data for this image"
-        }), 404
+        return (
+            jsonify({"success": False, "message": "No stored data for this image"}),
+            404,
+        )
 
     with open(json_file, "r") as f:
         data = json.load(f)
 
-    return jsonify({
-        "success": True,
-        "result": data
-    })
+    return jsonify({"success": True, "result": data})
 
 
 @app.route("/history_images/<filename>")
@@ -522,10 +568,10 @@ def serve_history(filename):
     return send_from_directory(RECENT_IMAGES_DIR, filename)
 
 
-@app.route('/uploads/<filename>')
+@app.route("/uploads/<filename>")
 @login_required
 def uploaded_file(filename):
-    return send_from_directory(app.config['UPLOAD_FOLDER'], filename)
+    return send_from_directory(app.config["UPLOAD_FOLDER"], filename)
 
 
 # -------- AUTH --------
@@ -536,14 +582,16 @@ def login():
 
     if user and check_password_hash(user.password, data.get("password")):
         login_user(user)
-        return jsonify({
-            "success": True,
-            "user": {
-                "id": user.id,
-                "username": user.username,
-                "is_admin": user.is_admin
+        return jsonify(
+            {
+                "success": True,
+                "user": {
+                    "id": user.id,
+                    "username": user.username,
+                    "is_admin": user.is_admin,
+                },
             }
-        })
+        )
 
     return jsonify({"success": False}), 401
 
@@ -558,197 +606,273 @@ def logout():
 @app.route("/api/me")
 def me():
     if current_user.is_authenticated:
-        return jsonify({
-            "authenticated": True,
-            "user": {
-                "id": current_user.id,
-                "username": current_user.username,
-                "is_admin": current_user.is_admin
+        return jsonify(
+            {
+                "authenticated": True,
+                "user": {
+                    "id": current_user.id,
+                    "username": current_user.username,
+                    "is_admin": current_user.is_admin,
+                },
             }
-        })
+        )
     return jsonify({"authenticated": False, "user": None})
 
 
 # -------- DAMAGE LOG ROUTES --------
-@app.route('/api/damage-logs', methods=['GET'])
+@app.route("/api/damage-logs", methods=["GET"])
 @login_required
 def get_damage_logs():
     logs = DamageLog.query.order_by(DamageLog.timestamp.desc()).all()
-    return jsonify({"logs": [{
-        "id":             l.id,
-        "timestamp":      l.timestamp.isoformat(),
-        "trailer_number": l.trailer_number,
-        "damaged":        l.damaged,
-        "damage_type":    l.damage_type,
-        "confidence":     l.confidence,
-        "image_filename": l.image_filename,
-        "uploaded_by":    l.uploaded_by,
-    } for l in logs]}), 200
+    return (
+        jsonify(
+            {
+                "logs": [
+                    {
+                        "id": l.id,
+                        "timestamp": l.timestamp.isoformat(),
+                        "trailer_number": l.trailer_number,
+                        "damaged": l.damaged,
+                        "damage_type": l.damage_type,
+                        "confidence": l.confidence,
+                        "image_filename": l.image_filename,
+                        "uploaded_by": l.uploaded_by,
+                    }
+                    for l in logs
+                ]
+            }
+        ),
+        200,
+    )
 
 
-@app.route('/api/damage-logs', methods=['POST'])
+@app.route("/api/damage-logs", methods=["POST"])
 @login_required
 def create_damage_log():
     data = request.get_json()
     if not data:
         return jsonify({"message": "No data provided"}), 400
 
-    if not data.get('trailer_number'):
+    if not data.get("trailer_number"):
         return jsonify({"message": "trailer_number is required"}), 400
 
     log = DamageLog(
-        trailer_number = data['trailer_number'],
-        damage_type    = data.get('damage_type', ''),
-        damaged        = data.get('damaged', False),
-        confidence     = data.get('confidence', 1.0),
-        uploaded_by = current_user.id if current_user.is_authenticated else None,
-        timestamp      = datetime.utcnow(),
+        trailer_number=data["trailer_number"],
+        damage_type=data.get("damage_type", ""),
+        damaged=data.get("damaged", False),
+        confidence=data.get("confidence", 1.0),
+        uploaded_by=current_user.id if current_user.is_authenticated else None,
+        timestamp=datetime.utcnow(),
     )
 
     db.session.add(log)
     db.session.commit()
 
-    return jsonify({
-        "id":             log.id,
-        "timestamp":      log.timestamp.isoformat(),
-        "trailer_number": log.trailer_number,
-        "damaged":        log.damaged,
-        "damage_type":    log.damage_type,
-        "confidence":     log.confidence,
-        "image_filename": log.image_filename,
-        "uploaded_by":    log.uploaded_by,
-    }), 201
+    return (
+        jsonify(
+            {
+                "id": log.id,
+                "timestamp": log.timestamp.isoformat(),
+                "trailer_number": log.trailer_number,
+                "damaged": log.damaged,
+                "damage_type": log.damage_type,
+                "confidence": log.confidence,
+                "image_filename": log.image_filename,
+                "uploaded_by": log.uploaded_by,
+            }
+        ),
+        201,
+    )
+
+
+@app.route("/api/damage-logs/<int:log_id>", methods=["DELETE"])
+@login_required
+def delete_damage_log(log_id):
+    log = DamageLog.query.get(log_id)
+
+    if not log:
+        return jsonify({"message": "Log not found"}), 404
+
+    try:
+        # Optional: delete image file too
+        if log.image_filename:
+            img_path = os.path.join(UPLOAD_FOLDER, log.image_filename)
+            if os.path.exists(img_path):
+                os.remove(img_path)
+
+        db.session.delete(log)
+        db.session.commit()
+        return jsonify({"message": "Deleted successfully"}), 200
+
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({"message": str(e)}), 500
 
 
 # -------- REPORTS & LOGGING --------
-@app.route('/api/logs', methods=['GET'])
+@app.route("/api/logs", methods=["GET"])
 @login_required
 def get_reports_logs():
     """Fetches all damage records from the SQL database for the ReportsPage."""
     logs = DamageLog.query.order_by(DamageLog.timestamp.desc()).all()
-    
+
     result = []
     for log in logs:
-        result.append({
-            "id": log.id,
-            "date": log.timestamp.isoformat(),
-            "plate": log.trailer_number or "Unknown",
-            "type": log.damage_type or "General",
-            "location": "Main Chassis", # Or pull from your metadata logic
-            "img": f"/history_images/{log.image_filename}" if log.image_filename else None,
-            "description": f"Damage detected with {int((log.confidence or 0) * 100)}% confidence."
-        })
-    
+        result.append(
+            {
+                "id": log.id,
+                "date": log.timestamp.isoformat(),
+                "plate": log.trailer_number or "Unknown",
+                "type": log.damage_type or "General",
+                "location": "Main Chassis",  # Or pull from your metadata logic
+                "img": (
+                    f"/history_images/{log.image_filename}"
+                    if log.image_filename
+                    else None
+                ),
+                "description": f"Damage detected with {int((log.confidence or 0) * 100)}% confidence.",
+            }
+        )
+
     return jsonify(result)
 
 
-@app.route('/api/stats/summary', methods=['GET'])
+@app.route("/api/stats/summary", methods=["GET"])
 @login_required
 def get_stats_summary():
     """Provides high-level stats for the top of the ReportsPage."""
     total_incidents = DamageLog.query.count()
     critical_count = DamageLog.query.filter_by(damage_type="Critical").count()
-    
+
     # Simple daily distribution for the bar chart
     # (In a real app, you'd use a func.count and group_by here)
-    return jsonify({
-        "unresolved_critical": critical_count,
-        "total_history": total_incidents,
-        "daily_avg": round(total_incidents / 30, 1) if total_incidents > 0 else 0
-    })
+    return jsonify(
+        {
+            "unresolved_critical": critical_count,
+            "total_history": total_incidents,
+            "daily_avg": round(total_incidents / 30, 1) if total_incidents > 0 else 0,
+        }
+    )
 
-@app.route('/api/analytics/damage', methods=['GET'])
+
+@app.route("/api/analytics/damage", methods=["GET"])
 @login_required
 def damage_analytics():
-    range_type = request.args.get('range', 'week')
+    range_type = request.args.get("range", "week")
     now = datetime.utcnow()
 
-    if range_type == 'day':
+    if range_type == "day":
         start = now - timedelta(days=1)
-    elif range_type == 'week':
+    elif range_type == "week":
         start = now - timedelta(days=7)
     else:
         start = now - timedelta(days=30)
 
-    if range_type == 'day':
-        volume_raw = db.session.query(
-            func.strftime('%H:00', DamageLog.timestamp).label("label"),
-            func.count(DamageLog.id)
-        ).filter(DamageLog.timestamp >= start)\
-            .group_by(func.strftime('%H:00', DamageLog.timestamp))\
-            .order_by(func.strftime('%H:00', DamageLog.timestamp))\
+    if range_type == "day":
+        volume_raw = (
+            db.session.query(
+                func.strftime("%H:00", DamageLog.timestamp).label("label"),
+                func.count(DamageLog.id),
+            )
+            .filter(DamageLog.timestamp >= start)
+            .group_by(func.strftime("%H:00", DamageLog.timestamp))
+            .order_by(func.strftime("%H:00", DamageLog.timestamp))
             .all()
+        )
 
         volume_data = [{"day": v.label, "trucks": v[1]} for v in volume_raw]
 
-    elif range_type == 'week':
-        day_order = func.strftime('%w', DamageLog.timestamp)
-        volume_raw = db.session.query(
-            func.strftime('%w', DamageLog.timestamp).label("label"),
-            func.count(DamageLog.id)
-        ).filter(DamageLog.timestamp >= start)\
-         .group_by(func.strftime('%w', DamageLog.timestamp))\
-         .order_by(day_order)\
-         .all()
-        
-        day_names = {'0':'Sun','1':'Mon','2':'Tue','3':'Wed','4':'Thu','5':'Fri','6':'Sat'}
-        volume_data = [{"day": day_names.get(v.label, v.label), "trucks": v[1]} for v in volume_raw]
+    elif range_type == "week":
+        day_order = func.strftime("%w", DamageLog.timestamp)
+        volume_raw = (
+            db.session.query(
+                func.strftime("%w", DamageLog.timestamp).label("label"),
+                func.count(DamageLog.id),
+            )
+            .filter(DamageLog.timestamp >= start)
+            .group_by(func.strftime("%w", DamageLog.timestamp))
+            .order_by(day_order)
+            .all()
+        )
 
-    else:  
-        volume_raw = db.session.query(
-            func.strftime('%m/%d', DamageLog.timestamp).label("label"),
-            func.count(DamageLog.id)
-        ).filter(DamageLog.timestamp >= start)\
-         .group_by(func.strftime('%m/%d', DamageLog.timestamp))\
-         .order_by(func.strftime('%m/%d', DamageLog.timestamp))\
-         .all()
+        day_names = {
+            "0": "Sun",
+            "1": "Mon",
+            "2": "Tue",
+            "3": "Wed",
+            "4": "Thu",
+            "5": "Fri",
+            "6": "Sat",
+        }
+        volume_data = [
+            {"day": day_names.get(v.label, v.label), "trucks": v[1]} for v in volume_raw
+        ]
+
+    else:
+        volume_raw = (
+            db.session.query(
+                func.strftime("%m/%d", DamageLog.timestamp).label("label"),
+                func.count(DamageLog.id),
+            )
+            .filter(DamageLog.timestamp >= start)
+            .group_by(func.strftime("%m/%d", DamageLog.timestamp))
+            .order_by(func.strftime("%m/%d", DamageLog.timestamp))
+            .all()
+        )
 
         volume_data = [{"day": v.label, "trucks": v[1]} for v in volume_raw]
-    
+
     # ---- ALERTS ----
-    alerts = DamageLog.query\
-        .filter(DamageLog.timestamp >= start, DamageLog.damaged == True)\
-        .order_by(DamageLog.timestamp.desc())\
-        .limit(10).all()
+    alerts = (
+        DamageLog.query.filter(DamageLog.timestamp >= start, DamageLog.damaged == True)
+        .order_by(DamageLog.timestamp.desc())
+        .limit(10)
+        .all()
+    )
 
-    alerts_data = [{
-        "id": a.id,
-        "plate": a.trailer_number,
-        "type": "Critical" if a.confidence and a.confidence > 0.8 else "Moderate",
-        "time": a.timestamp.strftime("%I:%M %p")
-    } for a in alerts]
+    alerts_data = [
+        {
+            "id": a.id,
+            "plate": a.trailer_number,
+            "type": "Critical" if a.confidence and a.confidence > 0.8 else "Moderate",
+            "time": a.timestamp.strftime("%I:%M %p"),
+        }
+        for a in alerts
+    ]
 
     # ---- BREAKDOWN ----
     critical_count = DamageLog.query.filter(
         DamageLog.timestamp >= start,
         DamageLog.damaged == True,
-        DamageLog.confidence >= 0.75
+        DamageLog.confidence >= 0.75,
     ).count()
 
     moderate_count = DamageLog.query.filter(
         DamageLog.timestamp >= start,
         DamageLog.damaged == True,
-        DamageLog.confidence < 0.75
+        DamageLog.confidence < 0.75,
     ).count()
 
     clean_count = DamageLog.query.filter(
-        DamageLog.timestamp >= start,
-        DamageLog.damaged == False
+        DamageLog.timestamp >= start, DamageLog.damaged == False
     ).count()
 
     breakdown_data = [
         {"name": "Critical", "value": critical_count},
         {"name": "Moderate", "value": moderate_count},
-        {"name": "Clean",    "value": clean_count},
+        {"name": "Clean", "value": clean_count},
     ]
 
-    peak_hour_row = db.session.query(
-        func.strftime('%H', DamageLog.timestamp).label("hour"),
-        func.count(DamageLog.id).label("cnt")
-    ).filter(DamageLog.timestamp >= start)\
-     .group_by(func.strftime('%H', DamageLog.timestamp))\
-     .order_by(func.count(DamageLog.id).desc())\
-     .first()
+    peak_hour_row = (
+        db.session.query(
+            func.strftime("%H", DamageLog.timestamp).label("hour"),
+            func.count(DamageLog.id).label("cnt"),
+        )
+        .filter(DamageLog.timestamp >= start)
+        .group_by(func.strftime("%H", DamageLog.timestamp))
+        .order_by(func.count(DamageLog.id).desc())
+        .first()
+    )
 
     if peak_hour_row:
         hour_int = int(peak_hour_row.hour)
@@ -758,12 +882,12 @@ def damage_analytics():
     else:
         peak = "N/A"
 
-    all_logs = db.session.query(
-        DamageLog.trailer_number,
-        DamageLog.timestamp
-    ).filter(DamageLog.timestamp >= start)\
-     .order_by(DamageLog.trailer_number, DamageLog.timestamp)\
-     .all()
+    all_logs = (
+        db.session.query(DamageLog.trailer_number, DamageLog.timestamp)
+        .filter(DamageLog.timestamp >= start)
+        .order_by(DamageLog.trailer_number, DamageLog.timestamp)
+        .all()
+    )
 
     gaps = []
     prev = {}
@@ -779,8 +903,7 @@ def damage_analytics():
 
     total_logs = DamageLog.query.filter(DamageLog.timestamp >= start).count()
     confident_logs = DamageLog.query.filter(
-        DamageLog.timestamp >= start,
-        DamageLog.confidence >= 0.5
+        DamageLog.timestamp >= start, DamageLog.confidence >= 0.5
     ).count()
 
     accuracy = round((confident_logs / total_logs * 100), 1) if total_logs else 0.0
@@ -788,45 +911,46 @@ def damage_analytics():
     vitals = {
         "peak": peak,
         "avg_detection_time": avg_detection_time,
-        "accuracy": accuracy
+        "accuracy": accuracy,
     }
 
-    return jsonify({
-        "volume": volume_data,
-        "alerts": alerts_data,
-        "breakdown": breakdown_data,
-        "vitals": vitals
-    })
+    return jsonify(
+        {
+            "volume": volume_data,
+            "alerts": alerts_data,
+            "breakdown": breakdown_data,
+            "vitals": vitals,
+        }
+    )
 
 
-@app.route("/api/camera/<int:camera_id>/live-processed") #process live footage route
-@login_required #login required
-def camera_live_processed(camera_id): 
-    source = VIDEO_SOURCES.get(camera_id) #get camera source
+@app.route("/api/camera/<int:camera_id>/live-processed")  # process live footage route
+@login_required  # login required
+def camera_live_processed(camera_id):
+    source = VIDEO_SOURCES.get(camera_id)  # get camera source
     if source is None:
         return "Not found", 404
 
     def generate():
-        cap = cv2.VideoCapture(source, cv2.CAP_AVFOUNDATION) # splice camera live into frames
+        cap = cv2.VideoCapture(
+            source, cv2.CAP_AVFOUNDATION
+        )  # splice camera live into frames
         print(f"[PROC] Trying camera source: {source}")
         print(f"[PROC] isOpened: {cap.isOpened()}")
 
         if not cap.isOpened():
             return
 
-        prev_gray = None #gray frame for motion detection
-        frame_idx = 0 # frame we are currently on
-        motion_active = False # motion active initialization
-        frames_since_motion = 0 
+        prev_gray = None  # gray frame for motion detection
+        frame_idx = 0  # frame we are currently on
+        motion_active = False  # motion active initialization
+        frames_since_motion = 0
 
-        last_processed = None # initialize last processed frame
-        last_has_damage = False # initialize last damage frame
-        last_data = {
-            "ocr_license_plates": [],
-            "ocr_trailer_numbers": []
-        }
+        last_processed = None  # initialize last processed frame
+        last_has_damage = False  # initialize last damage frame
+        last_data = {"ocr_license_plates": [], "ocr_trailer_numbers": []}
 
-        last_infer_time = 0.0 #time for running model for motion
+        last_infer_time = 0.0  # time for running model for motion
 
         # two-mode system
         tracking_active = False
@@ -834,42 +958,44 @@ def camera_live_processed(camera_id):
         tracking_miss_limit = 5
 
         # timing
-        search_interval_seconds = 1.0     # while motion exists but nothing found yet
+        search_interval_seconds = 1.0  # while motion exists but nothing found yet
         tracking_interval_seconds = 0.35  # faster once something is found
         motion_reset_frames = 15
 
         try:
             while True:
-                ret, frame = cap.read() # run frames
+                ret, frame = cap.read()  # run frames
                 if not ret:
                     print(f"[PROC] Failed to read frame from source: {source}")
                     break
 
-                frame_idx += 1 #update current frames
-                display_frame = frame.copy() # display frames
+                frame_idx += 1  # update current frames
+                display_frame = frame.copy()  # display frames
 
-                cv2.putText( #display frame number
+                cv2.putText(  # display frame number
                     display_frame,
                     f"Frame: {frame_idx}",
                     (20, 130),
                     cv2.FONT_HERSHEY_SIMPLEX,
                     1.0,
                     (255, 255, 255),
-                    2
+                    2,
                 )
 
                 # cheap motion detection every frame
-                current_gray, motion_found = detect_motion(prev_gray, frame) 
+                current_gray, motion_found = detect_motion(prev_gray, frame)
                 prev_gray = current_gray
 
                 if motion_found:
-                    if not motion_active: # if motion is not active 
+                    if not motion_active:  # if motion is not active
                         motion_active = True
                         print(f"[PROC] Motion started at frame {frame_idx}")
                     frames_since_motion = 0
                 else:
                     if motion_active:
-                        frames_since_motion += 1 # detect if motion is active with comparing
+                        frames_since_motion += (
+                            1  # detect if motion is active with comparing
+                        )
                         if frames_since_motion >= motion_reset_frames:
                             motion_active = False
                             tracking_active = False
@@ -878,7 +1004,9 @@ def camera_live_processed(camera_id):
 
                 # choose interval based on state
                 current_interval = (
-                    tracking_interval_seconds if tracking_active else search_interval_seconds
+                    tracking_interval_seconds
+                    if tracking_active
+                    else search_interval_seconds
                 )
 
                 now = time.time()
@@ -887,9 +1015,13 @@ def camera_live_processed(camera_id):
                 if motion_active and (now - last_infer_time >= current_interval):
                     try:
                         # resize for speed
-                        small_frame = cv2.resize(frame, (960, 540)) # change config if you want to be faster
+                        small_frame = cv2.resize(
+                            frame, (960, 540)
+                        )  # change config if you want to be faster
 
-                        processed, data, has_damage = process_frame_logic(small_frame) # run model
+                        processed, data, has_damage = process_frame_logic(
+                            small_frame
+                        )  # run model
 
                         # found something worth tracking
                         found_target = (
@@ -914,11 +1046,12 @@ def camera_live_processed(camera_id):
                                 if tracking_miss_count >= tracking_miss_limit:
                                     tracking_active = False
                                     tracking_miss_count = 0
-                                    print(f"[PROC] Tracking stopped at frame {frame_idx}")
+                                    print(
+                                        f"[PROC] Tracking stopped at frame {frame_idx}"
+                                    )
 
                         processed = cv2.resize(
-                            processed,
-                            (frame.shape[1], frame.shape[0])
+                            processed, (frame.shape[1], frame.shape[0])
                         )
 
                         last_processed = processed
@@ -926,8 +1059,8 @@ def camera_live_processed(camera_id):
                         last_data = data
                         last_infer_time = now
 
-                        print( #prints for debugging
-                            f"[PROC] frame={frame_idx} " 
+                        print(  # prints for debugging
+                            f"[PROC] frame={frame_idx} "
                             f"motion={motion_active} "
                             f"tracking={tracking_active} "
                             f"damage={has_damage} "
@@ -947,7 +1080,9 @@ def camera_live_processed(camera_id):
                 status_text = "DAMAGE" if last_has_damage else "CLEAN"
                 status_color = (0, 0, 255) if last_has_damage else (0, 255, 0)
 
-                cv2.rectangle(display_frame, (20, 20), (260, 90), status_color, -1) #annotations
+                cv2.rectangle(
+                    display_frame, (20, 20), (260, 90), status_color, -1
+                )  # annotations
                 cv2.putText(
                     display_frame,
                     status_text,
@@ -955,11 +1090,15 @@ def camera_live_processed(camera_id):
                     cv2.FONT_HERSHEY_SIMPLEX,
                     1.2,
                     (255, 255, 255),
-                    3
+                    3,
                 )
 
                 # small info overlay
-                mode_text = "TRACKING" if tracking_active else ("SEARCHING" if motion_active else "IDLE")
+                mode_text = (
+                    "TRACKING"
+                    if tracking_active
+                    else ("SEARCHING" if motion_active else "IDLE")
+                )
                 cv2.putText(
                     display_frame,
                     mode_text,
@@ -967,7 +1106,7 @@ def camera_live_processed(camera_id):
                     cv2.FONT_HERSHEY_SIMPLEX,
                     0.9,
                     (255, 255, 255),
-                    2
+                    2,
                 )
 
                 trailer_text = (
@@ -988,7 +1127,7 @@ def camera_live_processed(camera_id):
                     cv2.FONT_HERSHEY_SIMPLEX,
                     0.75,
                     (255, 255, 255),
-                    2
+                    2,
                 )
                 cv2.putText(
                     display_frame,
@@ -997,7 +1136,7 @@ def camera_live_processed(camera_id):
                     cv2.FONT_HERSHEY_SIMPLEX,
                     0.75,
                     (255, 255, 255),
-                    2
+                    2,
                 )
 
                 ok, buffer = cv2.imencode(".jpg", display_frame)
@@ -1006,9 +1145,7 @@ def camera_live_processed(camera_id):
 
                 yield (
                     b"--frame\r\n"
-                    b"Content-Type: image/jpeg\r\n\r\n" +
-                    buffer.tobytes() +
-                    b"\r\n"
+                    b"Content-Type: image/jpeg\r\n\r\n" + buffer.tobytes() + b"\r\n"
                 )
 
                 time.sleep(0.02)
@@ -1016,10 +1153,7 @@ def camera_live_processed(camera_id):
         finally:
             cap.release()
 
-    return Response(
-        generate(),
-        mimetype="multipart/x-mixed-replace; boundary=frame"
-    )
+    return Response(generate(), mimetype="multipart/x-mixed-replace; boundary=frame")
 
 
 # -------- INIT --------
@@ -1028,14 +1162,16 @@ if __name__ == "__main__":
         db.create_all()
 
         if User.query.count() == 0:
-            db.session.add(User(
-                username="admin",
-                password=generate_password_hash("admin123"),
-                is_admin=True
-            ))
+            db.session.add(
+                User(
+                    username="admin",
+                    password=generate_password_hash("admin123"),
+                    is_admin=True,
+                )
+            )
             db.session.commit()
 
-    try: #warmup the model once
+    try:  # warmup the model once
         process_frame_logic(np.zeros((360, 640, 3), dtype=np.uint8))
         print("[INIT] Model warmup complete")
     except Exception as e:

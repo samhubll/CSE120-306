@@ -1,8 +1,15 @@
-import React, { useState, useMemo, useEffect } from 'react';
-import { 
-  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell 
-} from 'recharts';
-import './styles/DamageLogs.css';
+import React, { useState, useMemo, useEffect } from "react";
+import {
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
+  Cell,
+} from "recharts";
+import "./styles/DamageLogs.css";
 
 export default function DamageLogPage({ darkMode }) {
   const [logs, setLogs] = useState([]);
@@ -12,53 +19,56 @@ export default function DamageLogPage({ darkMode }) {
   const [severityFilter, setSeverityFilter] = useState("All");
   const [reportModalLog, setReportModalLog] = useState(null);
   const [showAddModal, setShowAddModal] = useState(false);
-  const [startDate, setStartDate] = useState('');
-  const [endDate, setEndDate] = useState('');
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
 
   useEffect(() => {
-    fetch('api/damage-logs', { credentials: 'include'})
-      .then(r => r.json())
-      .then(data => {
+    fetch("api/damage-logs", { credentials: "include" })
+      .then((r) => r.json())
+      .then((data) => {
         if (data.logs) setLogs(data.logs);
-        else setError(data.message || 'Failed to load logs');
+        else setError(data.message || "Failed to load logs");
       })
-      .catch(() => setError('Could not connect to server'))
+      .catch(() => setError("Could not connect to server"))
       .finally(() => setLoading(false));
   }, []);
 
-  const colors = useMemo(() => ({
-    text: darkMode ? '#f8fafc' : '#1e293b',
-    subText: darkMode ? '#94a3b8' : '#64748b',
-    cardBg: darkMode ? '#1e293b' : '#ffffff',
-    border: darkMode ? '#334155' : '#e2e8f0',
-    accent: '#6366f1',
-    bg: darkMode ? '#0f172a' : '#f8fafc',
-    grid: darkMode ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.05)',
-  }), [darkMode]);
+  const colors = useMemo(
+    () => ({
+      text: darkMode ? "#f8fafc" : "#1e293b",
+      subText: darkMode ? "#94a3b8" : "#64748b",
+      cardBg: darkMode ? "#1e293b" : "#ffffff",
+      border: darkMode ? "#334155" : "#e2e8f0",
+      accent: "#6366f1",
+      bg: darkMode ? "#0f172a" : "#f8fafc",
+      grid: darkMode ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.05)",
+    }),
+    [darkMode],
+  );
 
   const dailySummary = useMemo(() => {
-    const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    const days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
     const counts = {};
-    logs.forEach(log => {
-      const day = days[new Date(log.timestamp + 'Z').getDay()];
+    logs.forEach((log) => {
+      const day = days[new Date(log.timestamp + "Z").getDay()];
       counts[day] = (counts[day] || 0) + 1;
     });
-    return days.map(day => ({ day, count: counts[day] || 0}));
+    return days.map((day) => ({ day, count: counts[day] || 0 }));
   }, [logs]);
 
   const filteredLogs = useMemo(() => {
     const priority = { Critical: 1, Moderate: 2, Minor: 3 };
 
     return logs
-      .filter(log => {
-        if (severityFilter === 'Archived') return log.isArchived;
-        if (log.isArchived) return false; 
+      .filter((log) => {
+        if (severityFilter === "Archived") return log.isArchived;
+        if (log.isArchived) return false;
 
         // if (severityFilter === 'All') return true;
-        if (severityFilter === 'Damaged') return log.damaged;
-        if (severityFilter === 'No Damage') return !log.damaged;
+        if (severityFilter === "Damaged") return log.damaged;
+        if (severityFilter === "No Damage") return !log.damaged;
 
-        if (startDate || endDate){
+        if (startDate || endDate) {
           const logDate = new Date(log.timestamp);
           if (startDate && logDate < new Date(startDate)) return false;
           // if (endDate && logDate > endDate) return false;
@@ -69,11 +79,11 @@ export default function DamageLogPage({ darkMode }) {
           }
         }
         return true;
-    })
-    .sort((a, b) => (priority[a.type] ?? 99) - (priority[b.type] ?? 99));
+      })
+      .sort((a, b) => (priority[a.type] ?? 99) - (priority[b.type] ?? 99));
   }, [logs, severityFilter, startDate, endDate]);
 
-  const criticalCount = logs.filter(l => l.damaged && !l.isArchived).length;
+  const criticalCount = logs.filter((l) => l.damaged && !l.isArchived).length;
   const toggleExpand = (id) => setExpandedId(expandedId === id ? null : id);
 
   const handleArchive = (e, id) => {
@@ -86,59 +96,99 @@ export default function DamageLogPage({ darkMode }) {
     if (expandedId === id) setExpandedId(null);
   };
 
+  const handleDelete = async (e, id) => {
+    e.stopPropagation();
+
+    const confirmDelete = window.confirm(
+      "Are you sure you want to delete this record?",
+    );
+    if (!confirmDelete) return;
+
+    try {
+      const res = await fetch(`/api/damage-logs/${id}`, {
+        method: "DELETE",
+        credentials: "include",
+      });
+
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        alert(err.message || "Failed to delete");
+        return;
+      }
+
+      // remove from UI
+      setLogs((current) => current.filter((log) => log.id !== id));
+
+      if (expandedId === id) setExpandedId(null);
+    } catch (err) {
+      console.error(err);
+      alert("Could not connect to server");
+    }
+  };
+
   //manual record
   const handleAddSubmit = async (e) => {
-      e.preventDefault();
-      const fd = new FormData(e.target);
+    e.preventDefault();
+    const fd = new FormData(e.target);
 
-      //match existing db schema
-      const payload = {
-        trailer_number: fd.get('trailer_number'),
-        damage_type:    fd.get('damage_type'),
-        damaged:        fd.get('damaged') === 'true',
-        confidence:     parseFloat(fd.get('confidence')) || 1.0,
-        // uploaded_by:    fd.get('uploaded_by') || 'manual',
-      };
-
-      try {
-        const res = await fetch('/api/damage-logs', {
-          method:      'POST',
-          credentials: 'include',
-          headers:     { 'Content-Type': 'application/json' },
-          body:        JSON.stringify(payload),
-        });
-
-        if (!res.ok) {
-          const err = await res.json().catch(() => ({}));
-          alert(err.message || `Server error: ${res.status}`);
-          return;
-        }
-
-        const created = await res.json();
-        setLogs(cur => [created, ...cur]);
-        setShowAddModal(false);
-      } catch (err) {
-        alert('Could not connect to server. Record was not saved.');
-        console.error(err);
-      }
-      // setShowAddModal(false);
+    //match existing db schema
+    const payload = {
+      trailer_number: fd.get("trailer_number"),
+      damage_type: fd.get("damage_type"),
+      damaged: fd.get("damaged") === "true",
+      confidence: parseFloat(fd.get("confidence")) || 1.0,
+      // uploaded_by:    fd.get('uploaded_by') || 'manual',
     };
 
-  if (loading) return <div style={{ padding: 40, color: colors.text }}>Loading damage logs...</div>;
-  if (error)   return <div style={{ padding: 40, color: '#ef4444' }}>{error}</div>;
+    try {
+      const res = await fetch("/api/damage-logs", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        alert(err.message || `Server error: ${res.status}`);
+        return;
+      }
+
+      const created = await res.json();
+      setLogs((cur) => [created, ...cur]);
+      setShowAddModal(false);
+    } catch (err) {
+      alert("Could not connect to server. Record was not saved.");
+      console.error(err);
+    }
+    // setShowAddModal(false);
+  };
+
+  if (loading)
+    return (
+      <div style={{ padding: 40, color: colors.text }}>
+        Loading damage logs...
+      </div>
+    );
+  if (error)
+    return <div style={{ padding: 40, color: "#ef4444" }}>{error}</div>;
 
   // const closeReport = () => setReportModalLog(null);
 
   return (
-    <div className={`damage-page-container ${darkMode ? 'dark' : ''}`}>
-      
+    <div className={`damage-page-container ${darkMode ? "dark" : ""}`}>
       <div className="header-area">
         <div className="title-section">
           <div>
             <h1>Damage Evidence Log</h1>
-            <p className="subtext">Visual record of all structural anomalies detected</p>
+            <p className="subtext">
+              Visual record of all structural anomalies detected
+            </p>
           </div>
-          <button className="action-btn manual-record" onClick={() => setShowAddModal(true)}>
+          <button
+            className="action-btn manual-record"
+            onClick={() => setShowAddModal(true)}
+          >
             + Add Manual Record
           </button>
         </div>
@@ -155,11 +205,30 @@ export default function DamageLogPage({ darkMode }) {
             <div className="chart-container">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={dailySummary}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={colors.grid} />
-                  <XAxis dataKey="day" stroke={colors.text} fontSize={12} tickLine={false} axisLine={false} />
-                  <YAxis stroke={colors.text} fontSize={10} tickLine={false} axisLine={false} />
+                  <CartesianGrid
+                    strokeDasharray="3 3"
+                    vertical={false}
+                    stroke={colors.grid}
+                  />
+                  <XAxis
+                    dataKey="day"
+                    stroke={colors.text}
+                    fontSize={12}
+                    tickLine={false}
+                    axisLine={false}
+                  />
+                  <YAxis
+                    stroke={colors.text}
+                    fontSize={10}
+                    tickLine={false}
+                    axisLine={false}
+                  />
                   <Tooltip />
-                  <Bar dataKey="count" radius={[4, 4, 0, 0]} fill={colors.accent} />
+                  <Bar
+                    dataKey="count"
+                    radius={[4, 4, 0, 0]}
+                    fill={colors.accent}
+                  />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -175,7 +244,7 @@ export default function DamageLogPage({ darkMode }) {
               type="date"
               className="filter-input date"
               value={startDate}
-              onChange={e => setStartDate(e.target.value)}
+              onChange={(e) => setStartDate(e.target.value)}
             />
             <span className="">to</span>
             <input
@@ -183,44 +252,58 @@ export default function DamageLogPage({ darkMode }) {
               className="filter-input date"
               value={endDate}
               min={startDate}
-              onChange={e => setEndDate(e.target.value)}
+              onChange={(e) => setEndDate(e.target.value)}
             />
           </div>
 
           <div className="type-filter-group">
             <span className="filter-label"> TYPE:</span>
-            <select className= "filter-input type" value={severityFilter} onChange={(e) => setSeverityFilter(e.target.value)}>
+            <select
+              className="filter-input type"
+              value={severityFilter}
+              onChange={(e) => setSeverityFilter(e.target.value)}
+            >
               <option value="All">All</option>
               <option value="Damaged">Damaged</option>
               <option value="No Damage">No Damage</option>
               <option value="Archived">Archived</option>
-          </select>
+            </select>
           </div>
-          
         </div>
       </div>
 
       <div className="scrollable-feed">
-        {filteredLogs.map(log => (
-          <div 
-            key={log.id} 
-            className={`log-card ${expandedId === log.id ? 'expanded' : ''} ${log.isArchived ? 'archived' : ''}`}
+        {filteredLogs.map((log) => (
+          <div
+            key={log.id}
+            className={`log-card ${expandedId === log.id ? "expanded" : ""} ${log.isArchived ? "archived" : ""}`}
             onClick={() => toggleExpand(log.id)}
           >
             <div className="log-row-main">
               <div className="log-time-block">
-                <div className="date">{new Date(log.timestamp).toLocaleDateString()}</div>
+                <div className="date">
+                  {new Date(log.timestamp).toLocaleDateString()}
+                </div>
                 <div className="time">
-                  {new Date(log.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                  </div>
+                  {new Date(log.timestamp).toLocaleTimeString([], {
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  })}
+                </div>
               </div>
               <div className="log-info-block">
-                <div className="trailer-num">{log.trailer_number || 'Unknown'}</div>
-                <div className="damage-type">{log.damage_type || 'No Type'}</div>
+                <div className="trailer-num">
+                  {log.trailer_number || "Unknown"}
+                </div>
+                <div className="damage-type">
+                  {log.damage_type || "No Type"}
+                </div>
               </div>
               <div className="log-status-block">
-                <span className={`status-tag ${log.damaged ? 'is-damaged' : 'is-clear'}`}>
-                  {log.damaged ? 'DAMAGED' : 'CLEAR'}
+                <span
+                  className={`status-tag ${log.damaged ? "is-damaged" : "is-clear"}`}
+                >
+                  {log.damaged ? "DAMAGED" : "CLEAR"}
                 </span>
               </div>
             </div>
@@ -229,19 +312,42 @@ export default function DamageLogPage({ darkMode }) {
               <div className="log-details-expanded">
                 <div className="details-text">
                   <h4>Incident Analysis</h4>
-                  
+
                   <div className="details-text-info">
-                    <p>Confidence Score: {(log.confidence * 100).toFixed(1)}%</p>
+                    <p>
+                      Confidence Score: {(log.confidence * 100).toFixed(1)}%
+                    </p>
                     <p>Inspector ID: {log.uploaded_by}</p>
                     {log.image_filename && (
-                      <img src={`/api/uploads/${log.image_filename}`} alt="Evidence" className="evidence-img" />
+                      <img
+                        src={`/api/uploads/${log.image_filename}`}
+                        alt="Evidence"
+                        className="evidence-img"
+                      />
                     )}
                   </div>
 
                   <div className="btn-group">
-                    <button className="action-btn" onClick={(e) => { e.stopPropagation(); setReportModalLog(log); }}>Generate Report</button>
-                    <button className={`action-btn-outline ${log.isArchived ? 'unarchived' : 'archived'}`} onClick={(e) => handleArchive(e, log.id)}>
-                      {log.isArchived ? 'Unarchive' : 'Archive'} Record
+                    <button
+                      className="action-btn"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setReportModalLog(log);
+                      }}
+                    >
+                      Generate Report
+                    </button>
+                    <button
+                      className={`action-btn-outline ${log.isArchived ? "unarchived" : "archived"}`}
+                      onClick={(e) => handleArchive(e, log.id)}
+                    >
+                      {log.isArchived ? "Unarchive" : "Archive"} Record
+                    </button>
+                    <button
+                      className="action-btn-outline danger"
+                      onClick={(e) => handleDelete(e, log.id)}
+                    >
+                      Delete
                     </button>
                   </div>
                 </div>
@@ -253,31 +359,52 @@ export default function DamageLogPage({ darkMode }) {
 
       {showAddModal && (
         <div className="modal-overlay" onClick={() => setShowAddModal(false)}>
-          <div className="modal-card" onClick={e => e.stopPropagation()}>
+          <div className="modal-card" onClick={(e) => e.stopPropagation()}>
             <h2 className="modal-title">Add Manual Record</h2>
-            <p className="modal-subtitle">Manually log a damage incident to the system.</p>
- 
+            <p className="modal-subtitle">
+              Manually log a damage incident to the system.
+            </p>
+
             <form onSubmit={handleAddSubmit} className="modal-form">
               <div className="modal-field">
                 <label className="modal-label">TRAILER NUMBER</label>
-                <input className="modal-input" name="trailer_number" type="text" placeholder="e.g. CA-7729" required />
+                <input
+                  className="modal-input"
+                  name="trailer_number"
+                  type="text"
+                  placeholder="e.g. CA-7729"
+                  required
+                />
               </div>
- 
+
               <div className="modal-field">
                 <label className="modal-label">DAMAGE TYPE</label>
-                <input className="modal-input" name="damage_type" type="text" placeholder="e.g. Rear Panel, Side Skirt" />
+                <input
+                  className="modal-input"
+                  name="damage_type"
+                  type="text"
+                  placeholder="e.g. Rear Panel, Side Skirt"
+                />
               </div>
- 
+
               <div className="modal-field">
                 <label className="modal-label">CONFIDENCE (0–1)</label>
-                <input className="modal-input" name="confidence" type="number" placeholder="1.0" step="0.01" min="0" max="1" />
+                <input
+                  className="modal-input"
+                  name="confidence"
+                  type="number"
+                  placeholder="1.0"
+                  step="0.01"
+                  min="0"
+                  max="1"
+                />
               </div>
- 
+
               {/* <div className="modal-field">
                 <label className="modal-label">INSPECTOR ID</label>
                 <input className="modal-input" name="uploaded_by" type="text" placeholder="Your name or ID" />
               </div> */}
- 
+
               <div className="modal-field">
                 <label className="modal-label">STATUS</label>
                 <select className="modal-input" name="damaged">
@@ -285,10 +412,16 @@ export default function DamageLogPage({ darkMode }) {
                   <option value="false">Clear</option>
                 </select>
               </div>
- 
+
               <div className="modal-actions">
-                <button type="submit" className="action-btn">Save Record</button>
-                <button type="button" className="action-btn-outline archived" onClick={() => setShowAddModal(false)}>
+                <button type="submit" className="action-btn">
+                  Save Record
+                </button>
+                <button
+                  type="button"
+                  className="action-btn-outline archived"
+                  onClick={() => setShowAddModal(false)}
+                >
                   Cancel
                 </button>
               </div>
