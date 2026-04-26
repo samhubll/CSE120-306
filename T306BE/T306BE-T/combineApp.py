@@ -817,6 +817,30 @@ def get_reports_logs():
 
     return jsonify(result)
 
+# Route to delete a report
+@app.route('/api/reports/<int:report_id>', methods=['DELETE'])
+def delete_report(report_id):
+    report = Report.query.get_or_404(report_id)
+    try:
+        db.session.delete(report)
+        db.session.commit()
+        return jsonify({"message": "Report deleted successfully"}), 200
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({"error": str(e)}), 500
+
+# Route to mark inspection as complete
+@app.route('/api/reports/<int:report_id>/complete', methods=['PATCH'])
+def complete_report(report_id):
+    report = Report.query.get_or_404(report_id)
+    try:
+        # Assuming your Report model has a 'status' or 'action_taken' field
+        report.action_taken = "Inspection Completed" 
+        db.session.commit()
+        return jsonify({"message": "Report marked as completed"}), 200
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({"error": str(e)}), 500
 
 @app.route("/api/stats/summary", methods=["GET"])
 @login_required

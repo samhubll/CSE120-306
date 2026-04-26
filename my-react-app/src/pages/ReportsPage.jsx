@@ -7,6 +7,19 @@ export default function ReportsPage({ darkMode }) {
   const [startDate, setStartDate] = useState(null);
   const [endDate, setEndDate] = useState(null);
   const [reports, setReports] = useState([]);
+  const [notification, setNotification] = useState({
+    show: false,
+    message: "",
+    type: "",
+  });
+
+  const showToast = (message, type = "success") => {
+    setNotification({ show: true, message, type });
+    setTimeout(
+      () => setNotification({ show: false, message: "", type: "" }),
+      3000,
+    );
+  };
 
   useEffect(() => {
     fetch("http://127.0.0.1:5000/api/reports", { credentials: "include" })
@@ -32,29 +45,68 @@ export default function ReportsPage({ darkMode }) {
   // The logic that makes the filters actually work
   const filteredReports = useMemo(() => {
     return reports.filter((report) => {
-      const reportDate = new Date(report.date);
+      // Check if this specific report is marked as completed
+      const isCompleted = report.action_taken === "Inspection Completed";
 
-      // 1. Severity Filter logic
+      // 1. Severity/Status Filter Logic
       const matchesSeverity =
-        severityFilter === "All Severity" || report.type === severityFilter;
+        severityFilter === "Completed"
+          ? isCompleted // If filter is 'Completed', only show completed reports
+          : !isCompleted &&
+            (severityFilter === "All Severity" ||
+              report.severity === severityFilter);
+      // If filter is NOT 'Completed', hide completed reports and match severity
 
-      // 2. Date Range Filter logic
+      // 2. Date Filter Logic
       let matchesDate = true;
-      if (startDate && endDate) {
-        // Clear time components for accurate day-to-day comparison
-        const d = new Date(reportDate.setHours(0, 0, 0, 0));
-        const s = new Date(startDate.setHours(0, 0, 0, 0));
-        const e = new Date(endDate.setHours(0, 0, 0, 0));
-        matchesDate = d >= s && d <= e;
-      } else if (startDate) {
-        const d = new Date(reportDate.setHours(0, 0, 0, 0));
-        const s = new Date(startDate.setHours(0, 0, 0, 0));
-        matchesDate = d >= s;
+      if (startDate || endDate) {
+        const reportDate = new Date(report.timestamp);
+        if (startDate && reportDate < startDate) matchesDate = false;
+        if (endDate && reportDate > endDate) matchesDate = false;
       }
 
       return matchesSeverity && matchesDate;
     });
   }, [reports, severityFilter, startDate, endDate]);
+
+  const handleDelete = async (id) => {
+    if (!window.confirm("Are you sure you want to delete this report?")) return;
+
+    try {
+      const res = await fetch(`http://127.0.0.1:5000/api/reports/${id}`, {
+        method: "DELETE",
+        credentials: "include",
+      });
+      if (res.ok) {
+        setReports(reports.filter((r) => r.id !== id));
+        showToast("Report permanently deleted", "error"); // Shows error-style toast
+      }
+    } catch (err) {
+      console.error("Delete failed", err);
+    }
+  };
+
+  const handleComplete = async (id) => {
+    try {
+      const res = await fetch(
+        `http://127.0.0.1:5000/api/reports/${id}/complete`,
+        {
+          method: "PATCH",
+          credentials: "include",
+        },
+      );
+      if (res.ok) {
+        setReports(
+          reports.map((r) =>
+            r.id === id ? { ...r, action_taken: "Inspection Completed" } : r,
+          ),
+        );
+        showToast("Inspection Completed! Congrats! 🎉", "success"); // Celebratory toast
+      }
+    } catch (err) {
+      console.error("Completion failed", err);
+    }
+  };
 
   return (
     <div
@@ -207,6 +259,7 @@ export default function ReportsPage({ darkMode }) {
             <option value="Critical">Critical</option>
             <option value="Moderate">Moderate</option>
             <option value="Minor">Minor</option>
+            <option value="Completed">Completed</option>
           </select>
         </div>
       </div>
@@ -285,10 +338,18 @@ export default function ReportsPage({ darkMode }) {
                 </p>
 
                 <div style={{ display: "flex", gap: "12px" }}>
-                  <button className="btn-inspection">
+                  <button
+                    className="btn-inspection"
+                    onClick={() => handleComplete(report.id)} // ADD THIS
+                  >
                     Complete Inspection
                   </button>
-                  <button className="btn-delete">Delete</button>
+                  <button
+                    className="btn-delete"
+                    onClick={() => handleDelete(report.id)} // ADD THIS
+                  >
+                    Delete
+                  </button>
                 </div>
               </div>
             </div>
@@ -326,6 +387,19 @@ export default function ReportsPage({ darkMode }) {
           </div>
         )}
       </div>
+      {notification.show && (
+        <div
+          className={`toast-notification ${notification.type} ${darkMode ? "" : "light"}`}
+        >
+          <div className="toast-content">
+            <span className="toast-icon">
+              {notification.type === "success" ? "✅" : "🗑️"}
+            </span>
+            <p>{notification.message}</p>
+          </div>
+          <div className="toast-progress"></div>
+        </div>
+      )}
     </div>
   );
 }
