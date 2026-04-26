@@ -67,6 +67,19 @@ db = SQLAlchemy(app)
 # -------- PATHS --------
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
+# Get the directory where combineApp.py is located
+BASE_DIR = os.path.abspath(os.path.dirname(__file__))
+
+# Define the uploads folder relative to this script
+# This assumes the 'uploads' folder is in the same directory as combineApp.py
+UPLOAD_FOLDER = os.path.join(BASE_DIR, 'uploads')
+
+app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
+
+# Create the directory if it doesn't exist
+if not os.path.exists(UPLOAD_FOLDER):
+    os.makedirs(UPLOAD_FOLDER)
+
 UPLOAD_FOLDER = os.path.join(BASE_DIR, "uploads")
 VIDEO_UPLOAD_FOLDER = os.path.join(BASE_DIR, "uploaded_videos")
 RECENT_IMAGES_DIR = os.path.join(BASE_DIR, "recent_images")
@@ -684,6 +697,10 @@ def me():
 
 
 # -------- DAMAGE LOG ROUTES --------
+@app.route('/api/uploads/<filename>')
+def serve_upload(filename):
+    return send_from_directory(app.config['UPLOAD_FOLDER'], filename)
+
 @app.route("/api/damage-logs", methods=["GET"])
 @login_required
 def get_damage_logs():
