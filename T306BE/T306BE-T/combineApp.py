@@ -72,9 +72,9 @@ BASE_DIR = os.path.abspath(os.path.dirname(__file__))
 
 # Define the uploads folder relative to this script
 # This assumes the 'uploads' folder is in the same directory as combineApp.py
-UPLOAD_FOLDER = os.path.join(BASE_DIR, 'uploads')
+UPLOAD_FOLDER = os.path.join(BASE_DIR, "uploads")
 
-app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
+app.config["UPLOAD_FOLDER"] = UPLOAD_FOLDER
 
 # Create the directory if it doesn't exist
 if not os.path.exists(UPLOAD_FOLDER):
@@ -143,7 +143,8 @@ class DamageLog(db.Model):
     bbox_height = db.Column(db.Float, nullable=True)
     uploaded_by = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=True)
     user = db.relationship("User", backref="damage_logs")
-    
+
+
 class Report(db.Model):
     __tablename__ = "reports"
 
@@ -370,34 +371,48 @@ def create_report():
     db.session.add(report)
     db.session.commit()
 
-    return jsonify({"success": True, "report": {
-        "id": report.id,
-        "plate": report.trailer_number,
-        "type": report.severity,
-        "date": report.timestamp.isoformat(),
-        "location": report.damage_type,
-        "img": f"/history_images/{report.image_filename}" if report.image_filename else None,
-        "desc": report.notes
-    }})
-    
+    return jsonify(
+        {
+            "success": True,
+            "report": {
+                "id": report.id,
+                "plate": report.trailer_number,
+                "type": report.severity,
+                "date": report.timestamp.isoformat(),
+                "location": report.damage_type,
+                "img": (
+                    f"/history_images/{report.image_filename}"
+                    if report.image_filename
+                    else None
+                ),
+                "desc": report.notes,
+            },
+        }
+    )
+
+
 @app.route("/api/reports", methods=["GET"])
 @login_required
 def get_reports():
     reports = Report.query.order_by(Report.timestamp.desc()).all()
-
     result = []
     for r in reports:
-        result.append({
-            "id": r.id,
-            "plate": r.trailer_number,
-            "type": r.severity,
-            "date": r.timestamp.isoformat(),
-            "location": r.damage_type,
-            "img": f"/history_images/{r.image_filename}" if r.image_filename else None,
-            "desc": r.notes
-        })
-
+        result.append(
+            {
+                "id": r.id,
+                "plate": r.trailer_number,
+                "type": r.severity,
+                "date": r.timestamp.isoformat(),
+                "location": r.damage_type,
+                "img": (
+                    f"/history_images/{r.image_filename}" if r.image_filename else None
+                ),
+                "desc": r.notes,
+                "action_taken": r.action_taken,  # <--- MAKE SURE THIS LINE IS HERE
+            }
+        )
     return jsonify(result)
+
 
 # -------- IMAGE ANALYSIS --------
 @app.route("/api/analyze-image", methods=["POST"])
@@ -697,9 +712,10 @@ def me():
 
 
 # -------- DAMAGE LOG ROUTES --------
-@app.route('/api/uploads/<filename>')
+@app.route("/api/uploads/<filename>")
 def serve_upload(filename):
-    return send_from_directory(app.config['UPLOAD_FOLDER'], filename)
+    return send_from_directory(app.config["UPLOAD_FOLDER"], filename)
+
 
 @app.route("/api/damage-logs", methods=["GET"])
 @login_required
@@ -817,8 +833,9 @@ def get_reports_logs():
 
     return jsonify(result)
 
+
 # Route to delete a report
-@app.route('/api/reports/<int:report_id>', methods=['DELETE'])
+@app.route("/api/reports/<int:report_id>", methods=["DELETE"])
 def delete_report(report_id):
     report = Report.query.get_or_404(report_id)
     try:
@@ -829,18 +846,38 @@ def delete_report(report_id):
         db.session.rollback()
         return jsonify({"error": str(e)}), 500
 
+
 # Route to mark inspection as complete
-@app.route('/api/reports/<int:report_id>/complete', methods=['PATCH'])
+# In combineApp.py
+# --- ADD THESE TO combineApp.py ---
+
+
+@app.route("/api/reports/<int:report_id>/complete", methods=["PATCH"])
+@login_required
 def complete_report(report_id):
     report = Report.query.get_or_404(report_id)
     try:
-        # Assuming your Report model has a 'status' or 'action_taken' field
-        report.action_taken = "Inspection Completed" 
-        db.session.commit()
-        return jsonify({"message": "Report marked as completed"}), 200
+        report.action_taken = "Inspection Completed"
+        db.session.commit()  # This saves it permanently to app.db
+        return jsonify({"success": True, "message": "Marked as completed"}), 200
     except Exception as e:
         db.session.rollback()
-        return jsonify({"error": str(e)}), 500
+        return jsonify({"success": False, "error": str(e)}), 500
+
+
+@app.route("/api/reports/<int:report_id>/reopen", methods=["PATCH"])
+@login_required
+def reopen_report(report_id):
+    report = Report.query.get_or_404(report_id)
+    try:
+        # Changes status back so it leaves the "Completed" filter
+        report.action_taken = "Under Review"
+        db.session.commit()  # This saves it permanently to app.db
+        return jsonify({"success": True, "message": "Report reopened"}), 200
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({"success": False, "error": str(e)}), 500
+
 
 @app.route("/api/stats/summary", methods=["GET"])
 @login_required

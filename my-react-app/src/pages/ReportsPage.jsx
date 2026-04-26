@@ -1,12 +1,14 @@
 import React, { useState, useMemo, useEffect } from "react";
 import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
+import "./styles/ReportsPage.css";
 
 export default function ReportsPage({ darkMode }) {
   const [severityFilter, setSeverityFilter] = useState("All Severity");
   const [startDate, setStartDate] = useState(null);
   const [endDate, setEndDate] = useState(null);
   const [reports, setReports] = useState([]);
+
   const [notification, setNotification] = useState({
     show: false,
     message: "",
@@ -21,48 +23,93 @@ export default function ReportsPage({ darkMode }) {
     );
   };
 
+  const handleToggleComplete = async (id, currentStatus) => {
+    const isCurrentlyCompleted = currentStatus === "Inspection Completed";
+    const newStatus = isCurrentlyCompleted
+      ? "Under Review"
+      : "Inspection Completed";
+    const endpoint = isCurrentlyCompleted ? "reopen" : "complete";
+
+    try {
+      const res = await fetch(
+        `http://127.0.0.1:5000/api/reports/${id}/${endpoint}`,
+        {
+          method: "PATCH",
+          credentials: "include",
+        },
+      );
+
+      if (res.ok) {
+        setReports(
+          reports.map((r) =>
+            r.id === id ? { ...r, action_taken: newStatus } : r,
+          ),
+        );
+
+        showToast(
+          isCurrentlyCompleted
+            ? "Inspection Reopened"
+            : "Inspection Completed! Congrats! 🎉",
+          isCurrentlyCompleted ? "info" : "success",
+        );
+      }
+    } catch (err) {
+      console.error("Operation failed", err);
+    }
+  };
+
   useEffect(() => {
-    fetch("http://127.0.0.1:5000/api/reports", { credentials: "include" })
+    fetch("http://127.0.0.1:5000/api/reports", {
+      credentials: "include",
+    })
       .then((r) => r.json())
       .then((data) => setReports(data))
       .catch(() => console.error("Failed to load reports"));
   }, []);
 
-  // Syncing with your Settings.jsx palette
   const colors = {
     pageBg: darkMode ? "#0f172a" : "#f8fafc",
     cardBg: darkMode ? "#1e293b" : "#ffffff",
     text: darkMode ? "#f8fafc" : "#1e293b",
     subText: darkMode ? "#94a3b8" : "#64748b",
     grid: darkMode ? "#334155" : "#e2e8f0",
-    accent: "#6366f1", // Indigo
-    danger: "#ef4444", // Red for delete
+    accent: "#6366f1",
+    danger: "#ef4444",
     critical: "#ef4444",
     moderate: "#f59e0b",
     minor: "#10b981",
   };
 
-  // The logic that makes the filters actually work
   const filteredReports = useMemo(() => {
     return reports.filter((report) => {
-      // Check if this specific report is marked as completed
       const isCompleted = report.action_taken === "Inspection Completed";
 
-      // 1. Severity/Status Filter Logic
+      // 1. Severity/Status Filter
+      // Note: Mapping severityFilter to report.type if that's what your DB uses
       const matchesSeverity =
         severityFilter === "Completed"
-          ? isCompleted // If filter is 'Completed', only show completed reports
+          ? isCompleted
           : !isCompleted &&
             (severityFilter === "All Severity" ||
+              report.type === severityFilter || // Changed from report.severity
               report.severity === severityFilter);
-      // If filter is NOT 'Completed', hide completed reports and match severity
 
       // 2. Date Filter Logic
       let matchesDate = true;
       if (startDate || endDate) {
-        const reportDate = new Date(report.timestamp);
-        if (startDate && reportDate < startDate) matchesDate = false;
-        if (endDate && reportDate > endDate) matchesDate = false;
+        // Use report.date or report.timestamp depending on your API
+        const reportDate = new Date(report.date || report.timestamp);
+
+        if (startDate) {
+          const s = new Date(startDate);
+          s.setHours(0, 0, 0, 0);
+          if (reportDate < s) matchesDate = false;
+        }
+        if (endDate) {
+          const e = new Date(endDate);
+          e.setHours(23, 59, 59, 999);
+          if (reportDate > e) matchesDate = false;
+        }
       }
 
       return matchesSeverity && matchesDate;
@@ -77,145 +124,34 @@ export default function ReportsPage({ darkMode }) {
         method: "DELETE",
         credentials: "include",
       });
+
       if (res.ok) {
         setReports(reports.filter((r) => r.id !== id));
-        showToast("Report permanently deleted", "error"); // Shows error-style toast
+        showToast("Report permanently deleted", "error");
       }
     } catch (err) {
       console.error("Delete failed", err);
     }
   };
 
-  const handleComplete = async (id) => {
-    try {
-      const res = await fetch(
-        `http://127.0.0.1:5000/api/reports/${id}/complete`,
-        {
-          method: "PATCH",
-          credentials: "include",
-        },
-      );
-      if (res.ok) {
-        setReports(
-          reports.map((r) =>
-            r.id === id ? { ...r, action_taken: "Inspection Completed" } : r,
-          ),
-        );
-        showToast("Inspection Completed! Congrats! 🎉", "success"); // Celebratory toast
-      }
-    } catch (err) {
-      console.error("Completion failed", err);
-    }
-  };
-
   return (
     <div
+      className="reports-page"
       style={{
-        padding: "40px",
-        backgroundColor: colors.pageBg,
-        minHeight: "100vh",
-        color: colors.text,
-        transition: "background-color 0.3s ease",
-        boxSizing: "border-box",
+        "--pageBg": colors.pageBg,
+        "--cardBg": colors.cardBg,
+        "--text": colors.text,
+        "--subText": colors.subText,
+        "--grid": colors.grid,
+        "--accent": colors.accent,
+        "--danger": colors.danger,
       }}
     >
-      <style>{`
-        .filter-bar {
-          display: flex;
-          gap: 15px;
-          align-items: center;
-          background-color: ${colors.cardBg};
-          padding: 10px 20px;
-          border-radius: 15px;
-          border: 1px solid ${colors.grid};
-        }
-        .reports-datepicker-input {
-          background: transparent;
-          border: none;
-          color: ${colors.text};
-          width: 110px;
-          outline: none;
-          cursor: pointer;
-          font-size: 0.85rem;
-        }
-        .custom-select {
-          background: transparent;
-          border: none;
-          color: ${colors.text};
-          outline: none;
-          cursor: pointer;
-          font-weight: 600;
-        }
-        .custom-select option {
-          background-color: ${colors.cardBg};
-          color: ${colors.text};
-        }
-        .report-card {
-          background-color: ${colors.cardBg};
-          border: 1px solid ${colors.grid};
-          border-radius: 24px;
-          overflow: hidden;
-          transition: transform 0.2s;
-          display: flex;
-          flex-direction: column;
-        }
-        .report-card:hover {
-          transform: translateY(-5px);
-          border-color: ${colors.accent};
-        }
-        .btn-inspection {
-          flex: 2;
-          padding: 12px;
-          background-color: ${colors.accent};
-          border: none;
-          color: white;
-          border-radius: 12px;
-          font-weight: 700;
-          cursor: pointer;
-        }
-        .btn-delete {
-          flex: 1;
-          padding: 12px;
-          background-color: transparent;
-          border: 1px solid ${colors.grid};
-          color: ${colors.subText};
-          border-radius: 12px;
-          font-weight: 600;
-          cursor: pointer;
-          transition: all 0.2s;
-        }
-        .btn-delete:hover {
-          background-color: ${colors.danger};
-          color: white;
-          border-color: ${colors.danger};
-        }
-        .severity-badge {
-          position: absolute;
-          top: 15px;
-          right: 15px;
-          background-color: rgba(15, 23, 42, 0.8);
-          backdrop-filter: blur(4px);
-          padding: 5px 12px;
-          border-radius: 20px;
-          font-size: 0.7rem;
-          font-weight: 900;
-          border: 1px solid currentColor;
-        }
-      `}</style>
-
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          marginBottom: "40px",
-        }}
-      >
+      {/* Header */}
+      <div className="reports-header">
         <div>
-          <h1 style={{ fontSize: "2.5rem", fontWeight: "700", margin: 0 }}>
-            Reports Archive
-          </h1>
-          <p style={{ color: colors.subText, margin: "5px 0 0 0" }}>
+          <h1 className="reports-title">Reports Archive</h1>
+          <p className="reports-subtitle">
             Official documentation generated from damage logs.
           </p>
         </div>
@@ -230,7 +166,9 @@ export default function ReportsPage({ darkMode }) {
             placeholderText="Start Date"
             className="reports-datepicker-input"
           />
-          <span style={{ color: colors.subText }}>→</span>
+
+          <span className="reports-subtitle">→</span>
+
           <DatePicker
             selected={endDate}
             onChange={(d) => setEndDate(d)}
@@ -241,14 +179,8 @@ export default function ReportsPage({ darkMode }) {
             placeholderText="End Date"
             className="reports-datepicker-input"
           />
-          <div
-            style={{
-              width: "1px",
-              height: "20px",
-              backgroundColor: colors.grid,
-              margin: "0 10px",
-            }}
-          />
+
+          <div className="divider" />
 
           <select
             value={severityFilter}
@@ -264,89 +196,64 @@ export default function ReportsPage({ darkMode }) {
         </div>
       </div>
 
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fill, minmax(340px, 1fr))",
-          gap: "30px",
-        }}
-      >
+      {/* Grid */}
+      <div className="reports-grid">
         {filteredReports.length > 0 ? (
           filteredReports.map((report) => (
             <div key={report.id} className="report-card">
-              <div style={{ position: "relative", height: "200px" }}>
-                <img
-                  src={report.img}
-                  style={{ width: "100%", height: "100%", objectFit: "cover" }}
-                  alt="damage"
-                />
+              {/* Image */}
+              <div className="report-image-wrapper">
+                <img src={report.img} alt="damage" className="report-image" />
+
                 <div
                   className="severity-badge"
-                  style={{ color: colors[report.type.toLowerCase()] }}
+                  style={{
+                    color: colors[report.type.toLowerCase()],
+                  }}
                 >
                   {report.type.toUpperCase()}
                 </div>
               </div>
 
-              <div
-                style={{
-                  padding: "25px",
-                  display: "flex",
-                  flexDirection: "column",
-                  flexGrow: 1,
-                }}
-              >
-                <div
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    marginBottom: "10px",
-                  }}
-                >
-                  <h3
-                    style={{ margin: 0, fontSize: "1.4rem", fontWeight: 700 }}
-                  >
-                    {report.plate}
-                  </h3>
-                  <span style={{ color: colors.subText, fontSize: "0.8rem" }}>
+              {/* Content */}
+              <div className="report-content">
+                <div className="report-header-row">
+                  <h3 className="report-plate">{report.plate}</h3>
+                  <span className="report-date">
                     {new Date(report.date).toLocaleDateString()}
                   </span>
                 </div>
 
-                <div
-                  style={{
-                    fontSize: "0.75rem",
-                    color: colors.accent,
-                    marginBottom: "12px",
-                    fontWeight: "800",
-                    letterSpacing: "0.5px",
-                  }}
-                >
+                <div className="report-location">
                   LOCATION: {report.location.toUpperCase()}
                 </div>
 
-                <p
-                  style={{
-                    color: colors.subText,
-                    fontSize: "0.9rem",
-                    lineHeight: "1.6",
-                    margin: "0 0 25px 0",
-                    flexGrow: 1,
-                  }}
-                >
-                  {report.desc}
-                </p>
+                <p className="report-desc">{report.desc}</p>
 
-                <div style={{ display: "flex", gap: "12px" }}>
-                  <button
-                    className="btn-inspection"
-                    onClick={() => handleComplete(report.id)} // ADD THIS
-                  >
-                    Complete Inspection
-                  </button>
+                <div className="button-row">
+                  {report.action_taken === "Inspection Completed" ? (
+                    <button
+                      className="btn-reopen"
+                      onClick={() =>
+                        handleToggleComplete(report.id, report.action_taken)
+                      }
+                    >
+                      Reopen Inspection
+                    </button>
+                  ) : (
+                    <button
+                      className="btn-inspection"
+                      onClick={() =>
+                        handleToggleComplete(report.id, report.action_taken)
+                      }
+                    >
+                      Complete Inspection
+                    </button>
+                  )}
+
                   <button
                     className="btn-delete"
-                    onClick={() => handleDelete(report.id)} // ADD THIS
+                    onClick={() => handleDelete(report.id)}
                   >
                     Delete
                   </button>
@@ -355,31 +262,16 @@ export default function ReportsPage({ darkMode }) {
             </div>
           ))
         ) : (
-          <div
-            style={{
-              gridColumn: "1 / -1",
-              textAlign: "center",
-              padding: "80px 0",
-              color: colors.subText,
-              border: `2px dashed ${colors.grid}`,
-              borderRadius: "24px",
-            }}
-          >
-            <h2 style={{ marginBottom: "10px" }}>No matching reports</h2>
+          <div className="empty-state">
+            <h2>No matching reports</h2>
             <p>Try adjusting your severity filter or date range.</p>
+
             <button
+              className="clear-btn"
               onClick={() => {
                 setStartDate(null);
                 setEndDate(null);
                 setSeverityFilter("All Severity");
-              }}
-              style={{
-                background: "none",
-                border: "none",
-                color: colors.accent,
-                cursor: "pointer",
-                fontWeight: 700,
-                marginTop: "10px",
               }}
             >
               Clear all filters
@@ -387,9 +279,13 @@ export default function ReportsPage({ darkMode }) {
           </div>
         )}
       </div>
+
+      {/* Toast */}
       {notification.show && (
         <div
-          className={`toast-notification ${notification.type} ${darkMode ? "" : "light"}`}
+          className={`toast-notification ${notification.type} ${
+            darkMode ? "" : "light"
+          }`}
         >
           <div className="toast-content">
             <span className="toast-icon">
