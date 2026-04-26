@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
 
@@ -6,6 +6,14 @@ export default function ReportsPage({ darkMode }) {
   const [severityFilter, setSeverityFilter] = useState("All Severity");
   const [startDate, setStartDate] = useState(null);
   const [endDate, setEndDate] = useState(null);
+  const [reports, setReports] = useState([]);
+
+  useEffect(() => {
+    fetch("http://127.0.0.1:5000/api/reports", { credentials: "include" })
+      .then((r) => r.json())
+      .then((data) => setReports(data))
+      .catch(() => console.error("Failed to load reports"));
+  }, []);
 
   // Syncing with your Settings.jsx palette
   const colors = {
@@ -20,36 +28,6 @@ export default function ReportsPage({ darkMode }) {
     moderate: "#f59e0b",
     minor: "#10b981",
   };
-
-  const reports = [
-    {
-      id: 1,
-      plate: "CA-7729",
-      location: "Rear Panel",
-      type: "Critical",
-      date: "4/7/2026",
-      img: "https://images.unsplash.com/photo-1597328290883-50c5787b7c7e",
-      desc: "Deep structural puncture on left rear door. Exposure to internal cargo area.",
-    },
-    {
-      id: 2,
-      plate: "TX-9910",
-      location: "Side Skirt",
-      type: "Moderate",
-      date: "4/12/2026",
-      img: "https://images.unsplash.com/photo-1591511210926-7f4158145450",
-      desc: "Scraping and indentation along the passenger side lower rail.",
-    },
-    {
-      id: 3,
-      plate: "NY-4401",
-      location: "Roof",
-      type: "Minor",
-      date: "4/20/2026",
-      img: "https://images.unsplash.com/photo-1593122285514-61c0f1606d5c",
-      desc: "Minor scratching detected on roof surface.",
-    },
-  ];
 
   // The logic that makes the filters actually work
   const filteredReports = useMemo(() => {
@@ -76,7 +54,7 @@ export default function ReportsPage({ darkMode }) {
 
       return matchesSeverity && matchesDate;
     });
-  }, [severityFilter, startDate, endDate]);
+  }, [reports, severityFilter, startDate, endDate]);
 
   return (
     <div
@@ -278,7 +256,7 @@ export default function ReportsPage({ darkMode }) {
                     {report.plate}
                   </h3>
                   <span style={{ color: colors.subText, fontSize: "0.8rem" }}>
-                    {report.date}
+                    {new Date(report.date).toLocaleDateString()}
                   </span>
                 </div>
 

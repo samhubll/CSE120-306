@@ -130,6 +130,22 @@ class DamageLog(db.Model):
     bbox_height = db.Column(db.Float, nullable=True)
     uploaded_by = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=True)
     user = db.relationship("User", backref="damage_logs")
+    
+class Report(db.Model):
+    __tablename__ = "reports"
+
+    id = db.Column(db.Integer, primary_key=True)
+    timestamp = db.Column(db.DateTime, default=datetime.utcnow)
+
+    trailer_number = db.Column(db.String(50))
+    damage_type = db.Column(db.String(100))
+    severity = db.Column(db.String(50))
+
+    inspector = db.Column(db.String(100))
+    notes = db.Column(db.Text)
+    action_taken = db.Column(db.String(200))
+
+    image_filename = db.Column(db.String(200))
 
 
 @login_manager.user_loader
@@ -321,6 +337,54 @@ def save_to_recent_images(src_path, filename):
 jobs = {}
 jobs_lock = threading.Lock()
 
+
+# -------- Report Page --------
+@app.route("/api/reports", methods=["POST"])
+@login_required
+def create_report():
+    data = request.get_json()
+
+    report = Report(
+        trailer_number=data.get("trailer_number"),
+        damage_type=data.get("damage_type"),
+        severity=data.get("severity"),
+        inspector=data.get("inspector"),
+        notes=data.get("notes"),
+        action_taken=data.get("action_taken"),
+        image_filename=data.get("image_filename"),
+    )
+
+    db.session.add(report)
+    db.session.commit()
+
+    return jsonify({"success": True, "report": {
+        "id": report.id,
+        "plate": report.trailer_number,
+        "type": report.severity,
+        "date": report.timestamp.isoformat(),
+        "location": report.damage_type,
+        "img": f"/history_images/{report.image_filename}" if report.image_filename else None,
+        "desc": report.notes
+    }})
+    
+@app.route("/api/reports", methods=["GET"])
+@login_required
+def get_reports():
+    reports = Report.query.order_by(Report.timestamp.desc()).all()
+
+    result = []
+    for r in reports:
+        result.append({
+            "id": r.id,
+            "plate": r.trailer_number,
+            "type": r.severity,
+            "date": r.timestamp.isoformat(),
+            "location": r.damage_type,
+            "img": f"/history_images/{r.image_filename}" if r.image_filename else None,
+            "desc": r.notes
+        })
+
+    return jsonify(result)
 
 # -------- IMAGE ANALYSIS --------
 @app.route("/api/analyze-image", methods=["POST"])

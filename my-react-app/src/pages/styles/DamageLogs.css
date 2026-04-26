@@ -277,3 +277,225 @@
   color: var(--subtext-color);
   line-height: 1.5;
 }
+
+/* Darkens the background behind the modal */
+.modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.75); /* Darken effect */
+  backdrop-filter: blur(4px);      /* Glass effect */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  animation: fadeIn 0.2s ease-out;
+}
+
+/* Modal styling */
+.modal-card {
+  background: #1e293b; /* Match your cardBg variable */
+  border: 1px solid #334155;
+  border-radius: 12px;
+  padding: 2rem;
+  width: 100%;
+  max-width: 500px;
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.3);
+}
+
+/* Reference section for pre-filled info */
+.modal-reference-section {
+  background: rgba(255, 255, 255, 0.03);
+  padding: 12px;
+  border-radius: 8px;
+  margin-bottom: 20px;
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.85rem;
+  border: 1px dashed #334155;
+}
+
+.ref-item span {
+  color: #94a3b8;
+  margin-right: 5px;
+}
+
+.modal-textarea {
+  resize: none;
+  font-family: inherit;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Update these specific classes in your DamageLogs.css */
+
+.modal-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem; /* Space between fields */
+  margin-top: 1.5rem;
+}
+
+.modal-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.modal-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #94a3b8; /* Slate-400 */
+  letter-spacing: 0.05em;
+}
+
+/* This is the magic for the inputs */
+.modal-input {
+  background: rgba(255, 255, 255, 0.05); /* Slight glass tint */
+  border: 1px solid #334155; /* Slate-700 */
+  border-radius: 8px;
+  padding: 10px 14px;
+  color: #f8fafc;
+  font-size: 0.95rem;
+  transition: all 0.2s ease;
+  outline: none;
+}
+
+.modal-input:focus {
+  border-color: #6366f1; /* Your indigo accent color */
+  background: rgba(255, 255, 255, 0.08);
+  box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.2);
+}
+
+/* Fix for the dropdown/select appearance */
+select.modal-input {
+  appearance: none;
+  cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2394a3b8'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 16px;
+  padding-right: 40px;
+}
+
+.modal-textarea {
+  min-height: 100px;
+  resize: vertical;
+}
+
+.modal-actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 1rem;
+}
+
+/* Style the dropdown options for Dark Mode */
+.modal-input option {
+  background-color: #1e293b; /* Match your modal's dark background */
+  color: #f8fafc;            /* Ensure text is a bright white/off-white */
+  padding: 10px;
+}
+
+/* Optional: Targeted fix for Chrome/Safari which can be stubborn */
+.modal-input:focus option {
+  background-color: #1e293b;
+  color: #f8fafc;
+}
+
+/* Ensure the 'Select Action...' placeholder looks slightly muted if disabled */
+.modal-input option:disabled {
+  color: #64748b;
+}
+
+select.modal-input {
+  color-scheme: dark; /* Tells the browser to use dark-themed system UI for the dropdown */
+  color: #f8fafc;
+}
+
+/* ========================================= */
+/* Light Mode Specific Styles        */
+/* ========================================= */
+
+/* Main Card and Title (Matches your light mode color palette) */
+.modal-card.light {
+  background-color: #ffffff; /* pure white */
+  border: 1px solid #e2e8f0; /* slate-200 */
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.05);
+}
+
+.modal-card.light .modal-title {
+  color: #1e293b; /* slate-800 */
+}
+
+.modal-card.light .modal-subtitle {
+  color: #64748b; /* slate-500 */
+}
+
+/* Reference Section - Matches color palette */
+.modal-reference-section.light {
+  background: #f8fafc; /* slate-50 */
+  border-color: #e2e8f0; /* slate-200 */
+}
+
+.modal-reference-section.light .ref-item span {
+  color: #64748b; /* slate-500 */
+}
+
+.modal-reference-section.light .ref-item strong {
+  color: #1e293b; /* slate-800 */
+}
+
+/* Form Labels and Inputs */
+.modal-label.light {
+  color: #64748b; /* slate-500 */
+}
+
+.modal-input.light {
+  background: #ffffff;
+  border-color: #cbd5e1; /* slate-300 */
+  color: #1e293b; /* slate-800 */
+}
+
+.modal-input.light:focus {
+  border-color: #6366f1; /* Still use your indigo accent */
+  box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.1);
+}
+
+/* Specific styling for the drop-down menu options on white background */
+.modal-input.light option {
+  background-color: #ffffff;
+  color: #1e293b;
+}
+
+/* Placeholder color styling */
+.modal-input.light::placeholder {
+  color: #94a3b8; /* slate-400 */
+}
+
+/* Ensure buttons stand out against the white background */
+.modal-card.light .modal-actions .action-btn-outline {
+  color: #64748b;
+  border-color: #cbd5e1;
+}
+
+.modal-card.light .modal-actions .action-btn-outline.danger {
+  color: #ef4444; /* red-500 */
+  border-color: #fecaca; /* red-200 */
+}
+
+/* Specifically target the danger/discard button in light mode */
+.modal-card.light .action-btn-outline.danger {
+  transition: all 0.2s ease-in-out;
+}
+
+.modal-card.light .action-btn-outline.danger:hover {
+  background-color: #ef4444; /* The red background */
+  color: #ffffff !important;  /* Force the font to white */
+  border-color: #ef4444;
+  box-shadow: 0 4px 6px -1px rgba(239, 68, 68, 0.2); /* Optional: adds a soft red glow */
+}
