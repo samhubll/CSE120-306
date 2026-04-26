@@ -21,6 +21,19 @@ export default function DamageLogPage({ darkMode }) {
   const [showAddModal, setShowAddModal] = useState(false);
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
+  const [notification, setNotification] = useState({
+    show: false,
+    message: "",
+    type: "",
+  });
+
+  const showToast = (message, type = "success") => {
+    setNotification({ show: true, message, type });
+    setTimeout(
+      () => setNotification({ show: false, message: "", type: "" }),
+      3000,
+    );
+  };
 
   const [reportForm, setReportForm] = useState({
     inspector: "",
@@ -192,17 +205,17 @@ export default function DamageLogPage({ darkMode }) {
       });
 
       if (!res.ok) {
-        alert("Failed to save report");
+        showToast("Failed to save report", "error"); // <--- CHANGE HERE
         return;
       }
 
-      alert("Report generated successfully");
-
+      // SUCCESS ACTIONS
       setReportModalLog(null);
       setReportForm({ inspector: "", notes: "", action_taken: "" });
+      showToast("Report generated successfully!"); // <--- CHANGE HERE
     } catch (err) {
       console.error(err);
-      alert("Server error");
+      showToast("Server error occurred", "error"); // <--- CHANGE HERE
     }
   };
 
@@ -578,6 +591,20 @@ export default function DamageLogPage({ darkMode }) {
               </div>
             </form>
           </div>
+        </div>
+      )}
+      {/* ADD THIS TOAST COMPONENT HERE */}
+      {notification.show && (
+        <div
+          className={`toast-notification ${notification.type} ${darkMode ? "" : "light"}`}
+        >
+          <div className="toast-content">
+            <span className="toast-icon">
+              {notification.type === "success" ? "✓" : "✕"}
+            </span>
+            <p>{notification.message}</p>
+          </div>
+          <div className="toast-progress"></div>
         </div>
       )}
     </div>
