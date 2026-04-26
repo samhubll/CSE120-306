@@ -519,7 +519,7 @@ def analyze_video():
 
 
 # -------- Job Status --------
-@app.route("/api/history/<job_id>")
+@app.route("/api/jobs/<job_id>/status")
 @login_required
 def job_status(job_id):
     with jobs_lock:
