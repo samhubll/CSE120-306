@@ -554,6 +554,61 @@ def logout():
     logout_user()
     return {"success": True}
 
+@app.route("/api/register", methods=["POST"])
+def register():
+    data = request.get_json() or {}
+
+    username = data.get("username")
+    password = data.get("password")
+
+    if not username or not password:
+        return jsonify({"success": False, "message": "Username and password required"}), 400
+
+    existing_user = User.query.filter_by(username=username).first()
+    if existing_user:
+        return jsonify({"success": False, "message": "Username already exists"}), 409
+
+    new_user = User(
+        username=username,
+        password=generate_password_hash(password),
+        is_admin=False
+    )
+
+    db.session.add(new_user)
+    db.session.commit()
+
+    return jsonify({
+        "success": True,
+        "message": "Account created successfully",
+        "user": {
+            "id": new_user.id,
+            "username": new_user.username,
+            "is_admin": new_user.is_admin
+        }
+    }), 201
+
+@app.route("/api/users", methods=["GET"])
+@login_required
+def get_users():
+    if not current_user.is_admin:
+        return jsonify({
+            "success": False,
+            "message": "Admin access required"
+        }), 403
+
+    users = User.query.order_by(User.id.asc()).all()
+
+    return jsonify({
+        "success": True,
+        "users": [
+            {
+                "id": u.id,
+                "username": u.username,
+                "is_admin": u.is_admin
+            }
+            for u in users
+        ]
+    }), 200
 
 @app.route("/api/me")
 def me():
@@ -648,9 +703,7 @@ def get_stats_summary():
     """Provides high-level stats for the top of the ReportsPage."""
     total_incidents = DamageLog.query.count()
     critical_count = DamageLog.query.filter_by(damage_type="Critical").count()
-    
-    # Simple daily distribution for the bar chart
-    # (In a real app, you'd use a func.count and group_by here)
+
     return jsonify({
         "unresolved_critical": critical_count,
         "total_history": total_incidents,

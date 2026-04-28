@@ -79,13 +79,22 @@ export default function Sidebar({ onLogout, username, user }) {
     navigate("/login");
   };
 
-  const isGuest = user?.isGuest === true;
+  const isAdmin = user?.is_admin === true;
+const isGuest = user?.isGuest === true;
 
-  const visibleNavItems = isGuest
-    ? NAV_ITEMS.filter((item) =>
-        ["/live-footage", "/settings"].includes(item.path)
-      )
-    : NAV_ITEMS;
+const visibleNavItems = NAV_ITEMS.filter((item) => {
+  // Guest: ONLY allow live footage + settings
+  if (isGuest) {
+    return ["/live-footage", "/settings"].includes(item.path);
+  }
+
+  // Logged-in non-admin: hide Users tab
+  if (!isAdmin && item.path === "/users") {
+    return false;
+  }
+
+  return true;
+});
 
   return (
     <aside className="sidebar">

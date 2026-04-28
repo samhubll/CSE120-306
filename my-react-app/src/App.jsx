@@ -61,6 +61,12 @@ export default function App() {
 
   if (checking) return null;
 
+  const protectAdmin = (element) => {
+    if (!isLoggedIn) return <Navigate to="/login" replace />;
+    if (!user?.is_admin) return <Navigate to="/damage-monitor" replace />;
+    return element;
+};
+
   return (
     <BrowserRouter>
       <div className={`app-shell${darkMode ? " dark" : ""}`}>
@@ -130,7 +136,7 @@ export default function App() {
             />
             <Route
               path="/users"
-              element={protect(<Users user={user} darkMode={darkMode} />)}
+            element={protectAdmin(<Users user={user} darkMode={darkMode} />)}
             />
             <Route path="/register" element={<Register />} />
 
