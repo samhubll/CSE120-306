@@ -70,7 +70,7 @@ const NAV_ITEMS = [
   },
 ];
 
-export default function Sidebar({ onLogout, username }) {
+export default function Sidebar({ onLogout, username, user }) {
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -78,6 +78,14 @@ export default function Sidebar({ onLogout, username }) {
     onLogout();
     navigate("/login");
   };
+
+  const isGuest = user?.isGuest === true;
+
+  const visibleNavItems = isGuest
+    ? NAV_ITEMS.filter((item) =>
+        ["/live-footage", "/settings"].includes(item.path)
+      )
+    : NAV_ITEMS;
 
   return (
     <aside className="sidebar">
@@ -97,7 +105,7 @@ export default function Sidebar({ onLogout, username }) {
       <div className="sidebar__divider" />
 
       <nav className="sidebar__nav">
-        {NAV_ITEMS.map((item) => (
+        {visibleNavItems.map((item) => (
           <button
             key={item.path}
             onClick={() => navigate(item.path)}
@@ -116,7 +124,7 @@ export default function Sidebar({ onLogout, username }) {
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/>
           </svg>
-          <span>{username || "guest"}</span>
+          <span>{isGuest ? "Guest" : username}</span>
         </div>
 
         <button className="logout-btn" onClick={handleLogout}>

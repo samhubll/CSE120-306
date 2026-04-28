@@ -69,6 +69,7 @@ export default function App() {
             onLogout={handleLogout}
             darkMode={darkMode}
             username={user?.username}
+            user={user}
           />
         )}
 
@@ -78,7 +79,7 @@ export default function App() {
               path="/login"
               element={
                 isLoggedIn ? (
-                  <Navigate to="/damage-monitor" replace />
+                  <Navigate to={user?.isGuest ? "/live-footage" : "/damage-monitor"} replace />
                 ) : (
                   <Login onLogin={handleLogin} />
                 )
@@ -137,7 +138,7 @@ export default function App() {
               path="*"
               element={
                 <Navigate
-                  to={isLoggedIn ? "/damage-monitor" : "/login"}
+                  to={isLoggedIn ? (user?.isGuest ? "/live-footage" : "/damage-monitor") : "/login"}
                   replace
                 />
               }

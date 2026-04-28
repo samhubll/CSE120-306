@@ -42,8 +42,13 @@ export default function Login({ onLogin }) {
 
 
   const handleGuest = () => {
-    navigate("/damage-monitor");
-  };
+  onLogin({
+    username: "Guest",
+    isGuest: true,
+  });
+
+  navigate("/live-footage");
+};
 
   return (
     <div className="login-page">
