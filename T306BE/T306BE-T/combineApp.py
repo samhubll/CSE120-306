@@ -610,6 +610,49 @@ def get_users():
         ]
     }), 200
 
+@app.route("/api/user/update", methods=["POST"])
+@login_required
+def update_user():
+    data = request.get_json() or {}
+
+    new_username = data.get("username")
+    current_password = data.get("current_password")
+    new_password = data.get("new_password")
+
+    user = current_user
+
+    # ---- Update Username ----
+    if new_username and new_username != user.username:
+        existing = User.query.filter_by(username=new_username).first()
+        if existing:
+            return jsonify({
+                "success": False,
+                "message": "Username already taken"
+            }), 409
+        user.username = new_username
+
+    # ---- Update Password ----
+    if new_password:
+        if not current_password or not check_password_hash(user.password, current_password):
+            return jsonify({
+                "success": False,
+                "message": "Current password is incorrect"
+            }), 401
+
+        user.password = generate_password_hash(new_password)
+
+    db.session.commit()
+
+    return jsonify({
+        "success": True,
+        "message": "Account updated successfully",
+        "user": {
+            "id": user.id,
+            "username": user.username,
+            "is_admin": user.is_admin
+        }
+    })
+
 @app.route("/api/me")
 def me():
     if current_user.is_authenticated:

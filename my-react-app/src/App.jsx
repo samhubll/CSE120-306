@@ -131,7 +131,11 @@ export default function App() {
             <Route
               path="/settings"
               element={protect(
-                <Settings darkMode={darkMode} setDarkMode={setDarkMode} />
+                <Settings
+                  darkMode={darkMode}
+                  setDarkMode={setDarkMode}
+                  user={user}
+                />
               )}
             />
             <Route
