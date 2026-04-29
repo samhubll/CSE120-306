@@ -71,7 +71,7 @@ const NAV_ITEMS = [
   },
 ];
 
-export default function Sidebar({ onLogout, username }) {
+export default function Sidebar({ onLogout, username, user }) {
   const navigate = useNavigate();
   const location = useLocation();
   const [isOpen, setIsOpen] = useState(false);
@@ -81,10 +81,22 @@ export default function Sidebar({ onLogout, username }) {
     navigate("/login");
   };
 
-  const handleNavigation = (path) => {
-    navigate(path);
-    setIsOpen(false);
-  };
+  const isAdmin = user?.is_admin === true;
+const isGuest = user?.isGuest === true;
+
+const visibleNavItems = NAV_ITEMS.filter((item) => {
+  // Guest: ONLY allow live footage + settings
+  if (isGuest) {
+    return ["/live-footage", "/settings"].includes(item.path);
+  }
+
+  // Logged-in non-admin: hide Users tab
+  if (!isAdmin && item.path === "/users") {
+    return false;
+  }
+
+  return true;
+});
 
   return (
     <>
@@ -106,34 +118,28 @@ export default function Sidebar({ onLogout, username }) {
       {/* Overlay to close menu when clicking outside (mobile only) */}
       {isOpen && <div className="sidebar-overlay" onClick={() => setIsOpen(false)} />}
 
-      <aside className={`sidebar ${isOpen ? "is-open" : ""}`}>
-        <div className="sidebar__logo-container">
-          <img
-            src="/src/assets/USCS_Logo_Large.png"
-            alt="USCS Logo"
-            className="sidebar__logo"
-            onError={(e) => {
-              e.target.style.display = "none";
-              e.target.nextSibling.style.display = "block";
-            }}
-          />
-          <span className="sidebar__logo-fallback">USCS</span>
-        </div>
+      <nav className="sidebar__nav">
+        {visibleNavItems.map((item) => (
+          <button
+            key={item.path}
+            onClick={() => navigate(item.path)}
+            className={`nav-btn ${location.pathname === item.path ? "active" : ""}`}
+          >
+            <span className="nav-btn__icon">{item.icon}</span>
+            <span>{item.label}</span>
+          </button>
+        ))}
+      </nav>
 
         <div className="sidebar__divider" />
 
-        <nav className="sidebar__nav">
-          {NAV_ITEMS.map((item) => (
-            <button
-              key={item.path}
-              onClick={() => handleNavigation(item.path)} // Uses updated handler
-              className={`nav-btn ${location.pathname === item.path ? "active" : ""}`}
-            >
-              <span className="nav-btn__icon">{item.icon}</span>
-              <span>{item.label}</span>
-            </button>
-          ))}
-        </nav>
+      <div className="sidebar__auth">
+        <div className="sidebar__user">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/>
+          </svg>
+          <span>{isGuest ? "Guest" : username}</span>
+        </div>
 
         <div className="sidebar__spacer" />
 
