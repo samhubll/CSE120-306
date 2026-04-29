@@ -39,6 +39,7 @@ export default function DamageLogPage({ darkMode }) {
     inspector: "",
     notes: "",
     action_taken: "",
+    license_plate: "",
   });
 
   useEffect(() => {
@@ -148,23 +149,14 @@ export default function DamageLogPage({ darkMode }) {
   //manual record
   const handleAddSubmit = async (e) => {
     e.preventDefault();
-    const fd = new FormData(e.target);
 
-    //match existing db schema
-    const payload = {
-      trailer_number: fd.get("trailer_number"),
-      damage_type: fd.get("damage_type"),
-      damaged: fd.get("damaged") === "true",
-      confidence: parseFloat(fd.get("confidence")) || 1.0,
-      // uploaded_by:    fd.get('uploaded_by') || 'manual',
-    };
+    const fd = new FormData(e.target); // 🔥 includes file automatically
 
     try {
       const res = await fetch("/api/damage-logs", {
         method: "POST",
         credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
+        body: fd, // ❗ NO headers here
       });
 
       if (!res.ok) {
@@ -176,24 +168,32 @@ export default function DamageLogPage({ darkMode }) {
       const created = await res.json();
       setLogs((cur) => [created, ...cur]);
       setShowAddModal(false);
+      showToast("Manual record added successfully!");
     } catch (err) {
-      alert("Could not connect to server. Record was not saved.");
+      alert("Could not connect to server.");
       console.error(err);
     }
-    // setShowAddModal(false);
   };
 
   const handleReportSubmit = async (e) => {
     e.preventDefault();
 
+    if (!reportModalLog) {
+      showToast("No log selected for report", "error");
+      return;
+    }
+
     const payload = {
-      trailer_number: reportModalLog.trailer_number,
-      damage_type: reportModalLog.damage_type,
-      severity: reportModalLog.damage_type,
+      // Using ?. ensures that if reportModalLog is null, it returns undefined instead of crashing
+      trailer_number: reportModalLog?.trailer_number || "N/A",
+      license_plate: reportForm.license_plate, // From your new state
+      damage_type: reportModalLog?.damage_type || "Unknown",
+      severity: reportModalLog?.severity || "Moderate",
       inspector: reportForm.inspector,
       notes: reportForm.notes,
       action_taken: reportForm.action_taken,
-      image_filename: reportModalLog.image_filename,
+      // Image is optional
+      image_filename: reportModalLog?.image_filename || null,
     };
 
     try {
@@ -211,7 +211,12 @@ export default function DamageLogPage({ darkMode }) {
 
       // SUCCESS ACTIONS
       setReportModalLog(null);
-      setReportForm({ inspector: "", notes: "", action_taken: "" });
+      setReportForm({
+        inspector: "",
+        notes: "",
+        action_taken: "",
+        license_plate: "",
+      });
       showToast("Report generated successfully!"); // <--- CHANGE HERE
     } catch (err) {
       console.error(err);
@@ -374,11 +379,7 @@ export default function DamageLogPage({ darkMode }) {
                     </p>
                     <p>Inspector ID: {log.uploaded_by}</p>
                     {log.image_filename && (
-                      <img
-                        src={`/api/uploads/${log.image_filename}`}
-                        alt="Evidence"
-                        className="evidence-img"
-                      />
+                      <img src={`/uploads/${log.image_filename}`} />
                     )}
                   </div>
 
@@ -413,73 +414,72 @@ export default function DamageLogPage({ darkMode }) {
       </div>
 
       {showAddModal && (
-        <div className="modal-overlay" onClick={() => setShowAddModal(false)}>
+        <div
+          className="modal-overlay"
+          onMouseDown={(e) => {
+            // only close if user STARTS click on overlay
+            if (e.target === e.currentTarget) {
+              setShowAddModal(false);
+            }
+          }}
+        >
           <div className="modal-card" onClick={(e) => e.stopPropagation()}>
             <h2 className="modal-title">Add Manual Record</h2>
             <p className="modal-subtitle">
               Manually log a damage incident to the system.
             </p>
 
-            <form onSubmit={handleReportSubmit} className="modal-form">
+            <form onSubmit={handleAddSubmit} className="modal-form">
               <div className="modal-field">
-                <label className="modal-label">INSPECTOR NAME</label>
-                <input
-                  className="modal-input" // <--- Ensure this class is here
-                  name="inspector"
-                  placeholder="e.g. John Doe"
-                  value={reportForm.inspector}
-                  onChange={(e) =>
-                    setReportForm({ ...reportForm, inspector: e.target.value })
-                  }
-                  required
-                />
+                <label className="modal-label">TRAILER NUMBER</label>
+                <input name="trailer_number" className="modal-input" required />
               </div>
 
               <div className="modal-field">
-                <label className="modal-label">ACTION TAKEN</label>
-                <select
-                  className="modal-input"
-                  value={reportForm.action_taken}
-                  onChange={(e) =>
-                    setReportForm({
-                      ...reportForm,
-                      action_taken: e.target.value,
-                    })
-                  }
-                >
-                  <option value="" disabled>
-                    Select an action...
-                  </option>
-                  <option value="Maintenance Scheduled">
-                    Maintenance Scheduled
-                  </option>
-                  <option value="Repair Complete">Repair Complete</option>
-                  <option value="Under Review">Under Review</option>
+                <label className="modal-label">DAMAGE TYPE</label>
+                <input name="damage_type" className="modal-input" required />
+              </div>
+
+              <div className="modal-field">
+                <label className="modal-label">DAMAGED?</label>
+                <select name="damaged" className="modal-input" required>
+                  <option value="true">Damaged</option>
+                  <option value="false">No Damage</option>
                 </select>
               </div>
 
               <div className="modal-field">
-                <label className="modal-label">ADDITIONAL NOTES</label>
-                <textarea
-                  className="modal-input modal-textarea"
-                  placeholder="Describe the findings..."
-                  value={reportForm.notes}
-                  onChange={(e) =>
-                    setReportForm({ ...reportForm, notes: e.target.value })
-                  }
+                <label className="modal-label">CONFIDENCE</label>
+                <input
+                  name="confidence"
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  max="1"
+                  className="modal-input"
+                />
+              </div>
+
+              <div className="modal-field">
+                <label className="modal-label">UPLOAD IMAGE</label>
+                <input
+                  type="file"
+                  name="image"
+                  accept="image/*"
+                  className="modal-input"
                 />
               </div>
 
               <div className="modal-actions">
                 <button type="submit" className="action-btn">
-                  Save Report
+                  Save Record
                 </button>
                 <button
                   type="button"
                   className="action-btn-outline danger"
-                  onClick={() => setReportModalLog(null)}
+                  onClick={() => setShowAddModal(false)}
                 >
-                  Cancel
+                  Discard
                 </button>
               </div>
             </form>
@@ -487,7 +487,14 @@ export default function DamageLogPage({ darkMode }) {
         </div>
       )}
       {reportModalLog && (
-        <div className="modal-overlay" onClick={() => setReportModalLog(null)}>
+        <div
+          className="modal-overlay"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget) {
+              setReportModalLog(null);
+            }
+          }}
+        >
           {/* Apply 'light' class when darkMode is false */}
           <div
             className={`modal-card report-modal ${darkMode ? "" : "light"}`}
@@ -518,6 +525,26 @@ export default function DamageLogPage({ darkMode }) {
             </div>
 
             <form onSubmit={handleReportSubmit} className="modal-form">
+              {/* NEW: LICENSE PLATE FIELD */}
+              <div className="modal-field">
+                <label className={`modal-label ${darkMode ? "" : "light"}`}>
+                  LICENSE PLATE NUMBER
+                </label>
+                <input
+                  className={`modal-input ${darkMode ? "" : "light"}`}
+                  name="license_plate"
+                  placeholder="e.g. ABC-1234"
+                  value={reportForm.license_plate || ""}
+                  onChange={(e) =>
+                    setReportForm({
+                      ...reportForm,
+                      license_plate: e.target.value,
+                    })
+                  }
+                  required
+                />
+              </div>
+
               <div className="modal-field">
                 <label className={`modal-label ${darkMode ? "" : "light"}`}>
                   INSPECTOR NAME
@@ -548,8 +575,11 @@ export default function DamageLogPage({ darkMode }) {
                       action_taken: e.target.value,
                     })
                   }
+                  required
                 >
-                  <option value="">Select Action...</option>
+                  <option value="" disabled>
+                    Select Action...
+                  </option>
                   <option value="Maintenance Scheduled">
                     Maintenance Scheduled
                   </option>
@@ -568,7 +598,7 @@ export default function DamageLogPage({ darkMode }) {
                 <textarea
                   className={`modal-input modal-textarea ${darkMode ? "" : "light"}`}
                   name="notes"
-                  placeholder="Describe the severity or specific location of damage..."
+                  placeholder="Describe findings or specific location of damage..."
                   rows="4"
                   value={reportForm.notes}
                   onChange={(e) =>

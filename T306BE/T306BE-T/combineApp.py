@@ -147,19 +147,16 @@ class DamageLog(db.Model):
 
 class Report(db.Model):
     __tablename__ = "reports"
-
     id = db.Column(db.Integer, primary_key=True)
     timestamp = db.Column(db.DateTime, default=datetime.utcnow)
-
     trailer_number = db.Column(db.String(50))
+    license_plate = db.Column(db.String(50))  # ADD THIS LINE
     damage_type = db.Column(db.String(100))
     severity = db.Column(db.String(50))
-
     inspector = db.Column(db.String(100))
     notes = db.Column(db.Text)
     action_taken = db.Column(db.String(200))
-
-    image_filename = db.Column(db.String(200))
+    image_filename = db.Column(db.String(200), nullable=True)  # Ensure nullable
 
 
 @login_manager.user_loader
@@ -357,15 +354,15 @@ jobs_lock = threading.Lock()
 @login_required
 def create_report():
     data = request.get_json()
-
     report = Report(
         trailer_number=data.get("trailer_number"),
+        license_plate=data.get("license_plate"),  # ADD THIS
         damage_type=data.get("damage_type"),
         severity=data.get("severity"),
         inspector=data.get("inspector"),
         notes=data.get("notes"),
-        action_taken=data.get("action_taken"),
-        image_filename=data.get("image_filename"),
+        action_taken=data.get("action_taken", "Under Review"),
+        image_filename=data.get("image_filename"),  # Optional
     )
 
     db.session.add(report)
@@ -746,19 +743,30 @@ def get_damage_logs():
 @app.route("/api/damage-logs", methods=["POST"])
 @login_required
 def create_damage_log():
-    data = request.get_json()
-    if not data:
-        return jsonify({"message": "No data provided"}), 400
+    # ✅ Use form instead of JSON
+    form = request.form
+    file = request.files.get("image")
 
-    if not data.get("trailer_number"):
+    if not form.get("trailer_number"):
         return jsonify({"message": "trailer_number is required"}), 400
 
+    filename = None
+
+    # ✅ HANDLE IMAGE UPLOAD
+    if file:
+        safe_name = secure_filename(file.filename)
+        filename = f"{uuid.uuid4()}_{safe_name}"
+        file_path = os.path.join(app.config["UPLOAD_FOLDER"], filename)
+        file.save(file_path)
+
+    # ✅ CREATE LOG
     log = DamageLog(
-        trailer_number=data["trailer_number"],
-        damage_type=data.get("damage_type", ""),
-        damaged=data.get("damaged", False),
-        confidence=data.get("confidence", 1.0),
-        uploaded_by=current_user.id if current_user.is_authenticated else None,
+        trailer_number=form.get("trailer_number"),
+        damage_type=form.get("damage_type", ""),
+        damaged=form.get("damaged") == "true",
+        confidence=float(form.get("confidence") or 1.0),
+        image_filename=filename,  # 🔥 SAVE IMAGE NAME
+        uploaded_by=current_user.id,
         timestamp=datetime.utcnow(),
     )
 
