@@ -1,0 +1,242 @@
+/* Root variables (will be overridden inline from React) */
+.reports-page {
+  padding: 40px;
+  min-height: 100vh;
+  transition: background-color 0.3s ease;
+  box-sizing: border-box;
+  color: var(--text);
+  background-color: var(--pageBg);
+}
+
+/* Header */
+.reports-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 40px;
+}
+
+.reports-title {
+  font-size: 2.5rem;
+  font-weight: 700;
+  margin: 0;
+}
+
+.reports-subtitle {
+  color: var(--subText);
+  margin: 5px 0 0 0;
+}
+
+/* Filter bar */
+.filter-bar {
+  display: flex;
+  gap: 15px;
+  align-items: center;
+  background-color: var(--cardBg);
+  padding: 10px 20px;
+  border-radius: 15px;
+  border: 1px solid var(--grid);
+}
+
+.divider {
+  width: 1px;
+  height: 20px;
+  background-color: var(--grid);
+  margin: 0 10px;
+}
+
+/* Inputs */
+.reports-datepicker-input {
+  background: transparent;
+  border: none;
+  color: var(--text);
+  width: 110px;
+  outline: none;
+  cursor: pointer;
+  font-size: 0.85rem;
+}
+
+.custom-select {
+  background: transparent;
+  border: none;
+  color: var(--text);
+  outline: none;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.custom-select option {
+  background-color: var(--cardBg);
+  color: var(--text);
+}
+
+/* Grid */
+.reports-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: 30px;
+}
+
+/* Card */
+.report-card {
+  background-color: var(--cardBg);
+  border: 1px solid var(--grid);
+  border-radius: 24px;
+  overflow: hidden;
+  transition: transform 0.2s;
+  display: flex;
+  flex-direction: column;
+}
+
+.report-card:hover {
+  transform: translateY(-5px);
+  border-color: var(--accent);
+}
+
+/* Image */
+.report-image-wrapper {
+  position: relative;
+  height: 200px;
+}
+
+.report-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Severity badge */
+.severity-badge {
+  position: absolute;
+  top: 15px;
+  right: 15px;
+  background-color: rgba(15, 23, 42, 0.8);
+  backdrop-filter: blur(4px);
+  padding: 5px 12px;
+  border-radius: 20px;
+  font-size: 0.7rem;
+  font-weight: 900;
+  border: 1px solid currentColor;
+}
+
+/* Card content */
+.report-content {
+  padding: 25px;
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+}
+
+.report-header-row {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.report-plate {
+  margin: 0;
+  font-size: 1.4rem;
+  font-weight: 700;
+}
+
+.report-date {
+  color: var(--subText);
+  font-size: 0.8rem;
+}
+
+.report-location {
+  font-size: 0.75rem;
+  color: var(--accent);
+  margin-bottom: 12px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+}
+
+.report-desc {
+  color: var(--subText);
+  font-size: 0.9rem;
+  line-height: 1.6;
+  margin: 0 0 25px 0;
+  flex-grow: 1;
+}
+
+/* Buttons */
+.button-row {
+  display: flex;
+  gap: 12px;
+}
+
+.btn-inspection {
+  flex: 2;
+  padding: 12px;
+  background-color: var(--accent);
+  border: none;
+  color: white;
+  border-radius: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.btn-reopen {
+  flex: 2;
+  padding: 12px;
+  background-color: #eab308; /* Goldish Yellow */
+  border: none;
+  color: #000;
+  border-radius: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.btn-reopen:hover {
+  background-color: #ca8a04;
+}
+
+.btn-delete {
+  flex: 1;
+  padding: 12px;
+  background-color: transparent;
+  border: 1px solid var(--grid);
+  color: var(--subText);
+  border-radius: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.btn-delete:hover {
+  background-color: var(--danger);
+  color: white;
+  border-color: var(--danger);
+}
+
+/* Empty state */
+.empty-state {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: 80px 0;
+  color: var(--subText);
+  border: 2px dashed var(--grid);
+  border-radius: 24px;
+}
+
+.clear-btn {
+  background: none;
+  border: none;
+  color: var(--accent);
+  cursor: pointer;
+  font-weight: 700;
+  margin-top: 10px;
+}
+
+/* Toast */
+.toast-notification {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+}
+
+.toast-notification.info {
+  border-left-color: #eab308;
+}

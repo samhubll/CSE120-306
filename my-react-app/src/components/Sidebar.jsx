@@ -1,4 +1,5 @@
 import { useNavigate, useLocation } from "react-router-dom";
+import { useState, useEffect } from "react";
 import "./styles/Sidebar.css";
 
 const NAV_ITEMS = [
@@ -73,6 +74,7 @@ const NAV_ITEMS = [
 export default function Sidebar({ onLogout, username, user }) {
   const navigate = useNavigate();
   const location = useLocation();
+  const [isOpen, setIsOpen] = useState(false);
 
   const handleLogout = () => {
     onLogout();
@@ -97,21 +99,24 @@ const visibleNavItems = NAV_ITEMS.filter((item) => {
 });
 
   return (
-    <aside className="sidebar">
-      <div className="sidebar__logo-container">
-        <img
-          src="/src/assets/USCS_Logo_Large.png"
-          alt="USCS Logo"
-          className="sidebar__logo"
-          onError={(e) => {
-            e.target.style.display = "none";
-            e.target.nextSibling.style.display = "block";
-          }}
-        />
-        <span className="sidebar__logo-fallback">USCS</span>
-      </div>
+    <>
+      {/* Mobile Toggle Button (The Three Lines) */}
+      <button 
+        className="mobile-toggle" 
+        onClick={() => setIsOpen(!isOpen)}
+        aria-label="Toggle Menu"
+      >
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          {isOpen ? (
+            <path d="M18 6L6 18M6 6l12 12" /> // "X" icon
+          ) : (
+            <path d="M3 12h18M3 6h18M3 18h18" /> // Hamburger icon
+          )}
+        </svg>
+      </button>
 
-      <div className="sidebar__divider" />
+      {/* Overlay to close menu when clicking outside (mobile only) */}
+      {isOpen && <div className="sidebar-overlay" onClick={() => setIsOpen(false)} />}
 
       <nav className="sidebar__nav">
         {visibleNavItems.map((item) => (
@@ -126,7 +131,7 @@ const visibleNavItems = NAV_ITEMS.filter((item) => {
         ))}
       </nav>
 
-      <div className="sidebar__spacer" />
+        <div className="sidebar__divider" />
 
       <div className="sidebar__auth">
         <div className="sidebar__user">
@@ -136,15 +141,26 @@ const visibleNavItems = NAV_ITEMS.filter((item) => {
           <span>{isGuest ? "Guest" : username}</span>
         </div>
 
-        <button className="logout-btn" onClick={handleLogout}>
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/>
-            <polyline points="16 17 21 12 16 7"/>
-            <line x1="21" y1="12" x2="9" y2="12"/>
-          </svg>
-          <span>Log Out</span>
-        </button>
-      </div>
-    </aside>
+        <div className="sidebar__spacer" />
+
+        <div className="sidebar__auth">
+          <div className="sidebar__user">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/>
+            </svg>
+            <span>{username || "guest"}</span>
+          </div>
+
+          <button className="logout-btn" onClick={handleLogout}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/>
+              <polyline points="16 17 21 12 16 7"/>
+              <line x1="21" y1="12" x2="9" y2="12"/>
+            </svg>
+            <span>Log Out</span>
+          </button>
+        </div>
+      </aside>
+    </>
   );
 }

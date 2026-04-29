@@ -41,3 +41,48 @@ body {
   min-height: 100vh;
 }
 
+/* The wrapper for everything */
+.app-shell {
+  display: flex;
+  width: 100%;
+  min-height: 100vh;
+  overflow-x: hidden; /* Prevent horizontal scrolling during transitions */
+}
+
+/* The sidebar - Sidebar.css should handle the width (260px) */
+
+.page-content {
+  flex: 1; /* This is crucial: it tells the content to fill ALL remaining space */
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  transition: all 0.3s ease;
+  width: 100%; /* Default for mobile */
+}
+
+/* --- Responsive Logic --- */
+.app-shell {
+  display: flex;
+  position: relative; /* Container for the absolute toggle */
+  width: 100%;
+  min-height: 100vh;
+}
+
+/* Sidebar width must be explicit */
+.sidebar {
+  width: 260px;
+  flex-shrink: 0; /* Prevent the sidebar from squishing */
+}
+
+.page-content {
+  flex-grow: 1; /* Take up all remaining space */
+  width: auto;  /* Let flexbox handle the width */
+  margin-left: 0; /* REMOVE any fixed margin-left here */
+}
+
+/* On Desktop: If your sidebar is fixed, THEN use margin. 
+   If your sidebar is just a standard flex item, you don't need margin at all! */
+@media (min-width: 1024px) {
+  /* Only use this if Sidebar has "position: fixed" */
+  /* .page-content { margin-left: 260px; } */
+}
