@@ -231,28 +231,44 @@ export default function DamageMonitor({
   };
 
   const handleAnalyzeVideo = async () => {
+    console.log("[FRONTEND] handleAnalyzeVideo called");
+    console.log("[FRONTEND] mode =", mode);
+    console.log("[FRONTEND] videoFile =", videoFile);
+  
     if (!videoFile) {
+      console.log("[FRONTEND] no video file");
       setError("No video uploaded");
       return;
     }
+  
     setLoading(true);
     setError("");
     setVideoResult(null);
+  
     const formData = new FormData();
     formData.append("video", videoFile);
+  
     try {
+      console.log("[FRONTEND] sending /api/analyze-video request");
       const response = await fetch("/api/analyze-video", {
         method: "POST",
         credentials: "include",
         body: formData,
       });
+  
+      console.log("[FRONTEND] response status =", response.status);
+  
       const data = await response.json();
+      console.log("[FRONTEND] response data =", data);
+  
       if (response.ok && data.success) {
         setJobId(data.job_id);
         setLiveUrl(data.live_url);
-      } else setError(data.message || "Video analysis failed");
+      } else {
+        setError(data.message || "Video analysis failed");
+      }
     } catch (err) {
-      console.error(err);
+      console.error("[FRONTEND] video analyze error:", err);
       setError("Network/server error");
     } finally {
       setLoading(false);
@@ -566,6 +582,8 @@ export default function DamageMonitor({
                   accept={mode === "image" ? "image/*" : "video/*"}
                   onChange={(e) => {
                     const file = e.target.files?.[0];
+                    console.log("[FRONTEND] selected file =", file);
+                    console.log("[FRONTEND] current mode =", mode);
                     if (!file || file.size > MAX_FILE_SIZE) return;
                     if (mode === "image") {
                       setImageFile(file);
@@ -594,14 +612,14 @@ export default function DamageMonitor({
                 )}
                 <button
                   className="run-btn"
-                  onClick={
-                    mode === "image" ? handleAnalyzeImage : handleAnalyzeVideo
-                  }
-                  disabled={
-                    loading || (mode === "image" ? !imageFile : !videoFile)
-                  }
-                >
-                  {loading ? "PROCESSING..." : "EXECUTE INFERENCE"}
+                  onClick={() => {
+                    console.log("[FRONTEND] execute button clicked");
+                    console.log("[FRONTEND] mode at click =", mode);
+                  mode === "image" ? handleAnalyzeImage() : handleAnalyzeVideo();
+                }}
+                disabled={loading || (mode === "image" ? !imageFile : !videoFile)}
+              >
+                {loading ? "PROCESSING..." : "EXECUTE INFERENCE"}
                 </button>
               </div>
             </div>

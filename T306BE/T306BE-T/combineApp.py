@@ -583,7 +583,16 @@ def analyze_video():
     os.makedirs(run_folder, exist_ok=True)
 
     with jobs_lock:
-        jobs[job_id] = {"processing_done": False, "summary": None, "error": None}
+        jobs[job_id] = {
+            "processing_done": False,
+            "summary": None,
+            "error": None,
+            "latest_frame": None,
+            "run_id": job_id,
+        }
+
+    print(f"[ANALYZE_VIDEO] saved to {path}")
+    print(f"[ANALYZE_VIDEO] job_id={job_id}")
 
     def run():
         try:
@@ -598,13 +607,13 @@ def analyze_video():
                 jobs[job_id]["error"] = str(e)
                 jobs[job_id]["processing_done"] = True
 
-    # ✅ SAVE JSON
-    jobs[job_id]["processing_done"] = True
-    jobs[job_id]["summary"] = {"message": "video processing started"}
+    threading.Thread(target=run, daemon=True).start()
 
-    return jsonify(
-        {"success": True, "job_id": job_id, "message": "Video is being processed"}
-    )
+    return jsonify({
+        "success": True,
+        "job_id": job_id,
+        "live_url": f"/api/jobs/{job_id}/live"
+    })
 
 
 # -------- Job Status --------
@@ -615,6 +624,45 @@ def job_status(job_id):
         job = jobs.get(job_id, {})
 
     return jsonify({"success": True, **job})
+
+@app.route("/api/jobs/<job_id>/live")
+@login_required
+def job_live(job_id):
+    def generate():
+        
+        done_seen_at = None
+
+        while True:
+            with jobs_lock:
+                job = jobs.get(job_id)
+
+                if not job:
+                    break
+
+                latest_frame = job.get("latest_frame")
+                processing_done = job.get("processing_done", False)
+
+            print(f"[LIVE] latest_frame is None? {latest_frame is None}, processing_done={processing_done}")
+
+            if latest_frame is not None:
+                ok, buffer = cv2.imencode(".jpg", latest_frame)
+                if ok:
+                    yield (
+                        b"--frame\r\n"
+                        b"Content-Type: image/jpeg\r\n\r\n" +
+                        buffer.tobytes() +
+                        b"\r\n"
+                    )
+
+            if processing_done:
+                if done_seen_at is None:
+                    done_seen_at = time.time()
+                elif time.time() - done_seen_at > 2.0:
+                    break
+
+            time.sleep(0.1)
+
+    return Response(generate(), mimetype="multipart/x-mixed-replace; boundary=frame")
 
 
 # -------- HISTORY --------

@@ -20,6 +20,13 @@ body {
   --subtext: #8b949e;
 }
 
+.preview-content__stream {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
 .page {
   padding: 1vh;
 }

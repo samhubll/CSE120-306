@@ -442,6 +442,8 @@ def run_video_analysis_for_file(video_path, output_root, job_id=None, jobs=None,
     }
 
     cap = cv2.VideoCapture(video_path)
+    print(f"[VIDEO] opening file: {video_path}")
+    print(f"[VIDEO] cap opened: {cap.isOpened()}")
     if not cap.isOpened():
         raise RuntimeError("Could not open uploaded video.")
 
@@ -466,6 +468,8 @@ def run_video_analysis_for_file(video_path, output_root, job_id=None, jobs=None,
 
     while True:
         ret, frame = cap.read()
+        if frame_idx % 30 == 0:
+            print(f"[VIDEO] ret={ret}, frame_idx={frame_idx}")
         if not ret:
             break
 
@@ -485,6 +489,7 @@ def run_video_analysis_for_file(video_path, output_root, job_id=None, jobs=None,
             with jobs_lock:
                 if job_id in jobs:
                     jobs[job_id]["latest_frame"] = preview_frame.copy()
+                    print(f"[VIDEO] preview latest_frame updated frame_idx={frame_idx}")
 
         current_gray, motion_found = detect_motion(prev_gray, frame)
         prev_gray = current_gray
@@ -503,6 +508,7 @@ def run_video_analysis_for_file(video_path, output_root, job_id=None, jobs=None,
                     next_sample_frame = None
 
         if motion_active and next_sample_frame is not None and frame_idx >= next_sample_frame:
+            print(f"[VIDEO] processing triggered frame_idx={frame_idx}, motion_active={motion_active}")
             processed, data, has_damage = process_frame_logic(frame)
 
             time_seconds = frame_idx / fps
@@ -528,6 +534,7 @@ def run_video_analysis_for_file(video_path, output_root, job_id=None, jobs=None,
                 with jobs_lock:
                     if job_id in jobs:
                         jobs[job_id]["latest_frame"] = processed.copy()
+                        print(f"[VIDEO] processed latest_frame updated frame_idx={frame_idx}, has_damage={has_damage}")
 
             stamp = f"{time_seconds:.1f}s".replace(".", "_")
             safe_id = safe_filename_part(truck_id)
@@ -568,6 +575,7 @@ def run_video_analysis_for_file(video_path, output_root, job_id=None, jobs=None,
             next_sample_frame += sample_interval_frames
 
         frame_idx += 1
+        time.sleep(1 / max(fps, 1))
 
     cap.release()
 
