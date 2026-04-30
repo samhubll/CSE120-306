@@ -290,3 +290,14 @@
     display: none; /* Hide on desktop */
   }
 }
+
+
+.sidebar__inner {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.sidebar__bottom {
+  margin-top: auto;
+}

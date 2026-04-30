@@ -1,7 +1,45 @@
-import React from 'react';
+import React, { useState } from 'react';
 
-export default function Settings({ darkMode, setDarkMode }) {
-  // Shared color palette from Analytics/Users
+export default function Settings({ darkMode, setDarkMode, user }) {
+  const [username, setUsername] = useState(user?.username || "");
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [message, setMessage] = useState("");
+
+  const handleUpdate = async () => {
+    setMessage("");
+
+    if (newPassword && newPassword !== confirm) {
+      setMessage("Passwords do not match");
+      return;
+    }
+
+    try {
+      const response = await fetch("/api/user/update", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({
+          username,
+          current_password: currentPassword,
+          new_password: newPassword
+        })
+      });
+
+      const data = await response.json();
+
+      if (data.success) {
+        setMessage("Updated successfully");
+      } else {
+        setMessage(data.message || "Update failed");
+      }
+    } catch {
+      setMessage("Could not connect to server");
+    }
+  };
+
+  // Shared colors
   const colors = {
     pageBg: darkMode ? '#0f172a' : '#f8fafc',
     cardBg: darkMode ? '#1e293b' : '#ffffff',
@@ -27,6 +65,7 @@ export default function Settings({ darkMode, setDarkMode }) {
           padding: 30px;
           max-width: 600px;
           box-shadow: 0 10px 15px -3px rgba(0,0,0,0.05);
+          margin-bottom: 20px;
         }
 
         .settings-row {
@@ -48,7 +87,33 @@ export default function Settings({ darkMode, setDarkMode }) {
           font-size: 0.9rem;
         }
 
-        /* Toggle Switch Styling */
+        .settings-input {
+          width: 100%;
+          padding: 10px;
+          margin-top: 10px;
+          border-radius: 10px;
+          border: 1px solid ${colors.grid};
+          background: ${colors.cardBg};
+          color: ${colors.text};
+        }
+
+        .settings-btn {
+          margin-top: 15px;
+          padding: 10px 16px;
+          border-radius: 10px;
+          border: none;
+          background: ${colors.accent};
+          color: white;
+          cursor: pointer;
+          font-weight: 600;
+        }
+
+        .settings-message {
+          margin-top: 10px;
+          color: ${colors.subText};
+        }
+
+        /* Toggle */
         .toggle {
           width: 50px;
           height: 26px;
@@ -57,8 +122,6 @@ export default function Settings({ darkMode, setDarkMode }) {
           border: none;
           position: relative;
           cursor: pointer;
-          transition: background-color 0.3s;
-          padding: 0;
         }
 
         .toggle--on {
@@ -73,14 +136,11 @@ export default function Settings({ darkMode, setDarkMode }) {
           height: 20px;
           background-color: white;
           border-radius: 50%;
-          transition: transform 0.3s ease;
           transform: translateX(${darkMode ? '24px' : '0px'});
-          box-shadow: 0 2px 4px rgba(0,0,0,0.2);
         }
 
         .page__title {
           color: ${colors.text};
-          margin: 0 0 5px 0;
           font-size: 2rem;
           font-weight: 700;
         }
@@ -88,28 +148,70 @@ export default function Settings({ darkMode, setDarkMode }) {
         .page__subtitle {
           color: ${colors.subText};
           margin-bottom: 30px;
-          font-size: 0.9rem;
         }
       `}</style>
 
       <h1 className="page__title">Settings</h1>
       <p className="page__subtitle">Configure your workspace preferences</p>
-      
+
+      {/* 🌙 Dark Mode */}
       <div className="settings-card">
         <div className="settings-row">
-          <div className="settings-row__info">
+          <div>
             <span className="settings-row__label">Dark Mode</span>
-            <span className="settings-row__desc">Toggle dark or light theme across the app</span>
+            <span className="settings-row__desc">Toggle dark or light theme</span>
           </div>
-          
+
           <button
             className={`toggle${darkMode ? " toggle--on" : ""}`}
             onClick={() => setDarkMode(!darkMode)}
-            aria-label="Toggle dark mode"
           >
             <span className="toggle__knob" />
           </button>
         </div>
+      </div>
+
+      {/* 👤 Profile Settings */}
+      <div className="settings-card">
+        <span className="settings-row__label">Profile Settings</span>
+
+        <input
+          className="settings-input"
+          type="text"
+          value={username}
+          onChange={(e) => setUsername(e.target.value)}
+          placeholder="Username"
+        />
+
+        <input
+          className="settings-input"
+          type="password"
+          value={currentPassword}
+          onChange={(e) => setCurrentPassword(e.target.value)}
+          placeholder="Current Password"
+        />
+
+        <input
+          className="settings-input"
+          type="password"
+          value={newPassword}
+          onChange={(e) => setNewPassword(e.target.value)}
+          placeholder="New Password"
+        />
+
+        <input
+          className="settings-input"
+          type="password"
+          value={confirm}
+          onChange={(e) => setConfirm(e.target.value)}
+          placeholder="Confirm Password"
+        />
+
+        <button className="settings-btn" onClick={handleUpdate}>
+          Save Changes
+        </button>
+
+        {message && <p className="settings-message">{message}</p>}
       </div>
     </div>
   );
