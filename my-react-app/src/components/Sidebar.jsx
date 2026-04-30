@@ -98,9 +98,9 @@ const visibleNavItems = NAV_ITEMS.filter((item) => {
   return true;
 });
 
-  return (
+return (
     <>
-      {/* Mobile Toggle Button (The Three Lines) */}
+      {}
       <button 
         className="mobile-toggle" 
         onClick={() => setIsOpen(!isOpen)}
@@ -108,59 +108,52 @@ const visibleNavItems = NAV_ITEMS.filter((item) => {
       >
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
           {isOpen ? (
-            <path d="M18 6L6 18M6 6l12 12" /> // "X" icon
+            <path d="M18 6L6 18M6 6l12 12" />
           ) : (
-            <path d="M3 12h18M3 6h18M3 18h18" /> // Hamburger icon
+            <path d="M3 12h18M3 6h18M3 18h18" />
           )}
         </svg>
       </button>
 
-      {/* Overlay to close menu when clicking outside (mobile only) */}
       {isOpen && <div className="sidebar-overlay" onClick={() => setIsOpen(false)} />}
 
-      <nav className="sidebar__nav">
-        {visibleNavItems.map((item) => (
-          <button
-            key={item.path}
-            onClick={() => navigate(item.path)}
-            className={`nav-btn ${location.pathname === item.path ? "active" : ""}`}
-          >
-            <span className="nav-btn__icon">{item.icon}</span>
-            <span>{item.label}</span>
-          </button>
-        ))}
-      </nav>
+      <div className={`sidebar ${isOpen ? "is-open" : ""}`}>
+        <div className="sidebar__inner">
+          <nav className="sidebar__nav">
+            {visibleNavItems.map((item) => (
+              <button
+                key={item.path}
+                onClick={() => { navigate(item.path); setIsOpen(false); }}
+                className={`nav-btn ${location.pathname === item.path ? "active" : ""}`}
+              >
+                <span className="nav-btn__icon">{item.icon}</span>
+                <span>{item.label}</span>
+              </button>
+            ))}
+          </nav>
 
-        <div className="sidebar__divider" />
-
-      <div className="sidebar__auth">
-        <div className="sidebar__user">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/>
-          </svg>
-          <span>{isGuest ? "Guest" : username}</span>
-        </div>
-
-        <div className="sidebar__spacer" />
-
-        <div className="sidebar__auth">
-          <div className="sidebar__user">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/>
-            </svg>
-            <span>{username || "guest"}</span>
+          <div className="sidebar__bottom">
+            <div className="sidebar__divider" />
+            <aside className="sidebar__auth">
+              <div className="sidebar__user">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/>
+                </svg>
+                <span>{isGuest ? "Guest" : username}</span>
+              </div>
+              <button className="logout-btn" onClick={handleLogout}>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/>
+                  <polyline points="16 17 21 12 16 7"/>
+                  <line x1="21" y1="12" x2="9" y2="12"/>
+                </svg>
+                <span>Log Out</span>
+              </button>
+            </aside>
           </div>
-
-          <button className="logout-btn" onClick={handleLogout}>
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/>
-              <polyline points="16 17 21 12 16 7"/>
-              <line x1="21" y1="12" x2="9" y2="12"/>
-            </svg>
-            <span>Log Out</span>
-          </button>
         </div>
-      </aside>
+      </div>
     </>
   );
+
 }
