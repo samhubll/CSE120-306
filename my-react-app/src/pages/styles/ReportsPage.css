@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 /* Root variables (will be overridden inline from React) */
 .reports-page {
   padding: 40px;
@@ -9,10 +10,24 @@
 }
 
 /* Header */
+=======
+/* ── Page Wrapper ── */
+.reports-page {
+  padding: 20px 40px;
+  background-color: var(--bg-color);
+  min-height: 100vh;
+  color: var(--text-color);
+  transition: background-color 0.3s ease;
+  box-sizing: border-box;
+}
+
+/* ── Header ── */
+>>>>>>> 4b30902 (cleanups for frontend)
 .reports-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
+<<<<<<< HEAD
   margin-bottom: 40px;
 }
 
@@ -51,11 +66,56 @@
   border: none;
   color: var(--text);
   width: 110px;
+=======
+  margin-bottom: 30px;
+}
+
+.reports-title {
+  font-size: 2rem;
+  font-weight: 700;
+  margin: 0;
+  color: var(--text-color);
+}
+
+.reports-subtitle {
+  color: var(--subtext-color);
+  margin: 5px 0 0 0;
+  font-size: 0.9rem;
+}
+
+/* ── Filter Bar ── */
+.reports-filter-bar {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  background-color: var(--card-bg);
+  padding: 8px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--border-color);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+}
+
+.reports-filter-divider {
+  width: 1px;
+  height: 20px;
+  background-color: var(--border-color);
+  margin: 0 4px;
+}
+
+.reports-filter-arrow { color: var(--subtext-color); }
+
+.reports-datepicker-input {
+  background: transparent;
+  border: none;
+  color: var(--text-color);
+  width: 100px;
+>>>>>>> 4b30902 (cleanups for frontend)
   outline: none;
   cursor: pointer;
   font-size: 0.85rem;
 }
 
+<<<<<<< HEAD
 .custom-select {
   background: transparent;
   border: none;
@@ -95,16 +155,63 @@
 
 /* Image */
 .report-image-wrapper {
+=======
+.reports-select {
+  background: transparent;
+  border: none;
+  color: var(--text-color);
+  outline: none;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 0.85rem;
+}
+
+.reports-select option {
+  background-color: var(--card-bg);
+  color: var(--text-color);
+}
+
+/* ── Cards Grid ── */
+.reports-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: 25px;
+}
+
+/* ── Report Card ── */
+.report-card {
+  background-color: var(--card-bg);
+  border: 1px solid var(--border-color);
+  border-radius: 16px;
+  overflow: hidden;
+  transition: transform 0.2s, border-color 0.2s;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+}
+
+.report-card:hover {
+  transform: translateY(-4px);
+  border-color: var(--accent);
+}
+
+.report-card__image-wrapper {
+>>>>>>> 4b30902 (cleanups for frontend)
   position: relative;
   height: 200px;
 }
 
+<<<<<<< HEAD
 .report-image {
+=======
+.report-card__image {
+>>>>>>> 4b30902 (cleanups for frontend)
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
 
+<<<<<<< HEAD
 /* Severity badge */
 .severity-badge {
   position: absolute;
@@ -122,11 +229,16 @@
 /* Card content */
 .report-content {
   padding: 25px;
+=======
+.report-card__body {
+  padding: 24px;
+>>>>>>> 4b30902 (cleanups for frontend)
   display: flex;
   flex-direction: column;
   flex-grow: 1;
 }
 
+<<<<<<< HEAD
 .report-header-row {
   display: flex;
   justify-content: space-between;
@@ -146,10 +258,34 @@
 
 .report-location {
   font-size: 0.75rem;
+=======
+.report-card__meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 10px;
+}
+
+.report-card__plate {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--text-color);
+}
+
+.report-card__date {
+  color: var(--subtext-color);
+  font-size: 0.8rem;
+}
+
+.report-card__location {
+  font-size: 0.7rem;
+>>>>>>> 4b30902 (cleanups for frontend)
   color: var(--accent);
   margin-bottom: 12px;
   font-weight: 800;
   letter-spacing: 0.5px;
+<<<<<<< HEAD
 }
 
 .report-desc {
@@ -203,6 +339,79 @@
   font-weight: 600;
   cursor: pointer;
   transition: all 0.2s;
+=======
+  text-transform: uppercase;
+}
+
+.report-card__desc {
+  color: var(--subtext-color);
+  font-size: 0.9rem;
+  line-height: 1.6;
+  margin: 0 0 20px 0;
+  flex-grow: 1;
+}
+
+.report-card__actions {
+  display: flex;
+  gap: 10px;
+}
+
+/* ── Severity Badge (matches status-tag pattern) ── */
+.severity-badge {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  padding: 5px 12px;
+  border-radius: 30px;
+  font-size: 0.7rem;
+  font-weight: 900;
+  border: 1px solid currentColor;
+  backdrop-filter: blur(4px);
+}
+
+.severity-badge--critical {
+  color: var(--danger);
+  background-color: rgba(239, 68, 68, 0.15);
+}
+
+.severity-badge--moderate {
+  color: var(--warning);
+  background-color: rgba(245, 158, 11, 0.15);
+}
+
+.severity-badge--minor {
+  color: var(--success);
+  background-color: rgba(16, 185, 129, 0.15);
+}
+
+/* ── Buttons (match action-btn pattern) ── */
+.btn-inspection {
+  flex: 2;
+  padding: 10px 20px;
+  background-color: var(--accent);
+  border: none;
+  color: white;
+  border-radius: 10px;
+  font-weight: 700;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.btn-inspection:hover { filter: brightness(1.1); }
+
+.btn-delete {
+  flex: 1;
+  padding: 10px 20px;
+  background-color: transparent;
+  border: 1px solid var(--border-color);
+  color: var(--subtext-color);
+  border-radius: 10px;
+  font-weight: 600;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: 0.2s;
+>>>>>>> 4b30902 (cleanups for frontend)
 }
 
 .btn-delete:hover {
@@ -211,6 +420,7 @@
   border-color: var(--danger);
 }
 
+<<<<<<< HEAD
 /* Empty state */
 .empty-state {
   grid-column: 1 / -1;
@@ -222,12 +432,32 @@
 }
 
 .clear-btn {
+=======
+/* ── Empty State ── */
+.reports-empty {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: 80px 0;
+  color: var(--subtext-color);
+  border: 2px dashed var(--border-color);
+  border-radius: 16px;
+}
+
+.reports-empty__title {
+  margin-bottom: 10px;
+  color: var(--text-color);
+  font-size: 1.2rem;
+}
+
+.reports-empty__clear {
+>>>>>>> 4b30902 (cleanups for frontend)
   background: none;
   border: none;
   color: var(--accent);
   cursor: pointer;
   font-weight: 700;
   margin-top: 10px;
+<<<<<<< HEAD
 }
 
 /* Toast */
@@ -240,3 +470,9 @@
 .toast-notification.info {
   border-left-color: #eab308;
 }
+=======
+  font-size: 0.9rem;
+}
+
+.reports-empty__clear:hover { text-decoration: underline; }
+>>>>>>> 4b30902 (cleanups for frontend)

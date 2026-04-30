@@ -257,7 +257,7 @@ export default function DamageLogPage({ darkMode }) {
           <div className="glass-card">
             <span className="stat-label">DAMAGE DETECTED</span>
             <h2 className="stat-value">{criticalCount}</h2>
-            <div className="badge">Total logs: {logs.length}</div>
+            <div className="badge">TOTAL LOGS: {logs.length}</div>
           </div>
 
           <div className="glass-card chart-card">

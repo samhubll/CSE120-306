@@ -1,22 +1,3 @@
-/* ── Light Mode Variables (Default) ── */
-.analytics-page {
-  --bg-color: #f8fafc;
-  --text-color: #1e293b;
-  --subtext-color: #64748b;
-  --card-bg: #ffffff;
-  --border-color: #e2e8f0;
-  --accent: #6366f1;
-}
-
-/* ── Dark Mode Variables ── */
-.analytics-page.dark {
-  --bg-color: #0f172a;
-  --text-color: #f8fafc;
-  --subtext-color: #94a3b8;
-  --card-bg: #1e293b;
-  --border-color: #334155;
-}
-
 /* ── Page Wrapper ── */
 .analytics-page {
   box-sizing: border-box;
@@ -24,13 +5,12 @@
   min-height: 100vh;
   background-color: var(--bg-color);
   color: var(--text-color);
-  transition: 0.3s background-color ease;
+  transition: background-color 0.3s ease;
 }
 
 /* ── Header ── */
 .analytics-header {
   display: flex;
-  flex-direction: row;
   justify-content: space-between;
   align-items: center;
   margin-bottom: 30px;
@@ -39,12 +19,14 @@
 .analytics-title {
   margin: 0;
   font-size: 2rem;
+  font-weight: 700;
   color: var(--text-color);
 }
 
 .analytics-subtitle {
   margin: 5px 0 0 0;
   color: var(--subtext-color);
+  font-size: 0.9rem;
 }
 
 /* ── Time Range Toggle ── */
@@ -91,27 +73,31 @@
   background-color: var(--card-bg);
   border: 1px solid var(--border-color);
   box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
-  transition: 0.3s;
+  transition: background-color 0.3s ease;
 }
 
-.vitals-card.accent-indigo { border-left: 4px solid #6366f1; }
-.vitals-card.accent-amber  { border-left: 4px solid #f59e0b; }
+.vitals-card.accent-indigo { border-left: 4px solid var(--accent); }
+.vitals-card.accent-amber  { border-left: 4px solid var(--warning); }
 
 .vitals-card__label {
   font-size: 0.7rem;
   font-weight: bold;
   letter-spacing: 0.5px;
   color: var(--subtext-color);
+  text-transform: uppercase;
+  margin-bottom: 8px;
+  display: block;
 }
 
 .vitals-card__value {
   margin: 5px 0;
   font-size: 1.5rem;
+  font-weight: 700;
 }
 
 .vitals-card__value.color-default { color: var(--text-color); }
-.vitals-card__value.color-indigo  { color: #6366f1; }
-.vitals-card__value.color-amber   { color: #f59e0b; }
+.vitals-card__value.color-indigo  { color: var(--accent); }
+.vitals-card__value.color-amber   { color: var(--warning); }
 
 /* ── Charts Grid ── */
 .charts-grid {
@@ -120,19 +106,20 @@
   gap: 25px;
 }
 
-/* ── Chart Card (matches .glass-card / .log-card pattern) ── */
 .chart-card {
   padding: 30px;
-  border-radius: 20px;
-  /* background-color: var(--card-bg); */
-  /* border: 1px solid var(--border-color); */
-  /* box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.05); */
-  transition: 0.3s;
+  border-radius: 16px;
+  background-color: var(--card-bg);
+  border: 1px solid var(--border-color);
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+  transition: background-color 0.3s ease;
 }
 
 .chart-card__title {
   margin: 0 0 5px 0;
   color: var(--text-color);
+  font-size: 1.1rem;
+  font-weight: 700;
 }
 
 .chart-card__subtitle {
@@ -159,10 +146,13 @@
 }
 
 .incident-log__heading {
-  font-size: 0.75rem;
+  font-size: 0.7rem;
   font-weight: bold;
-  letter-spacing: 1px;
+  letter-spacing: 0.5px;
   color: var(--subtext-color);
+  text-transform: uppercase;
+  margin-bottom: 8px;
+  display: block;
 }
 
 .incident-row {
@@ -180,25 +170,25 @@
   color: var(--text-color);
 }
 
-/* ── Badges (matches .status-tag pattern) ── */
 .incident-row__badge {
   width: fit-content;
-  padding: 6px 12px;
+  padding: 5px 12px;
   border-radius: 30px;
   font-size: 0.7rem;
-  font-weight: bold;
+  font-weight: 900;
+  border: 1px solid currentColor;
 }
 
 .incident-row__badge--critical {
-  color: red;
-  background-color: rgb(255, 223, 223);
-  border: 1px solid red;
+  color: var(--danger);
+  background-color: rgba(239, 68, 68, 0.1);
+  border-color: var(--danger);
 }
 
 .incident-row__badge--moderate {
-  color: orange;
-  background-color: rgb(255, 243, 220);
-  border: 1px solid orange;
+  color: var(--warning);
+  background-color: rgba(245, 158, 11, 0.1);
+  border-color: var(--warning);
 }
 
 .incident-row__time {
@@ -206,7 +196,7 @@
   color: var(--subtext-color);
 }
 
-/* ── State Pages (loading / access denied) ── */
+/* ── State Pages ── */
 .state-page {
   padding: 40px;
   text-align: center;

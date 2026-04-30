@@ -4,11 +4,14 @@ import {
   XAxis, YAxis, CartesianGrid, Tooltip, 
   Legend, ResponsiveContainer 
 } from 'recharts';
-
 import './styles/Analytics.css';
 
+const STATUS_COLORS = {
+  Critical: '#ef4444',
+  Moderate: '#f59e0b',
+  Clean:    '#10b981',
+};
 
-const STATUS_COLORS = ['#10b981', '#f59e0b', '#ef4444'];
 
 function VitalsCard({ title, value, color, border, colors }) {
   return (
@@ -171,8 +174,8 @@ export default function DamageAnalytics({ user, darkMode }) {
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
                 <Pie data={analytics.breakdown} innerRadius={50} outerRadius={70} paddingAngle={8} dataKey="value" stroke="none">
-                  {analytics.breakdown.map((_, index) => (
-                    <Cell key={index} fill={STATUS_COLORS[index % STATUS_COLORS.length]} />
+                  {analytics.breakdown.map((entry, index) => (
+                    <Cell key={index} fill={STATUS_COLORS[entry.name] ?? '#94a3b8'} />
                   ))}
                 </Pie>
                 <Tooltip />
