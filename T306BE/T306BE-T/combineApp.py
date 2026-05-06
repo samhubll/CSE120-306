@@ -1,9 +1,3 @@
-# ================================
-
-# FULL COMBINED BACKEND
-
-# ================================
-
 import os
 import uuid
 import time
@@ -137,29 +131,6 @@ class DamageLog(db.Model):
     damage_type = db.Column(db.String(100), nullable=True)
     confidence = db.Column(db.Float, nullable=True)
     image_filename = db.Column(db.String(200), nullable=True)
-<<<<<<< HEAD
-    bbox_x = db.Column(db.Float, nullable=True)
-    bbox_y = db.Column(db.Float, nullable=True)
-    bbox_width = db.Column(db.Float, nullable=True)
-    bbox_height = db.Column(db.Float, nullable=True)
-    uploaded_by = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=True)
-    user = db.relationship("User", backref="damage_logs")
-
-
-class Report(db.Model):
-    __tablename__ = "reports"
-    id = db.Column(db.Integer, primary_key=True)
-    timestamp = db.Column(db.DateTime, default=datetime.utcnow)
-    trailer_number = db.Column(db.String(50))
-    license_plate = db.Column(db.String(50))  # ADD THIS LINE
-    damage_type = db.Column(db.String(100))
-    severity = db.Column(db.String(50))
-    inspector = db.Column(db.String(100))
-    notes = db.Column(db.Text)
-    action_taken = db.Column(db.String(200))
-    image_filename = db.Column(db.String(200), nullable=True)  # Ensure nullable
-
-=======
     bbox_x         = db.Column(db.Float, nullable=True)
     bbox_y         = db.Column(db.Float, nullable=True)
     bbox_width     = db.Column(db.Float, nullable=True)
@@ -167,7 +138,6 @@ class Report(db.Model):
     uploaded_by    = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=True)
     user = db.relationship('User', backref='damage_logs')
     report = db.Column(db.Boolean, default=False, nullable=False)
->>>>>>> 9f456a9 (Working Reports Page and updated styling)
 
 @login_manager.user_loader
 def load_user(user_id):
@@ -874,28 +844,6 @@ def serve_upload(filename):
 @login_required
 def get_damage_logs():
     logs = DamageLog.query.order_by(DamageLog.timestamp.desc()).all()
-<<<<<<< HEAD
-    return (
-        jsonify(
-            {
-                "logs": [
-                    {
-                        "id": l.id,
-                        "timestamp": l.timestamp.isoformat(),
-                        "trailer_number": l.trailer_number,
-                        "damaged": l.damaged,
-                        "damage_type": l.damage_type,
-                        "confidence": l.confidence,
-                        "image_filename": l.image_filename,
-                        "uploaded_by": l.uploaded_by,
-                    }
-                    for l in logs
-                ]
-            }
-        ),
-        200,
-    )
-=======
     return jsonify({"logs": [{
         "id":             l.id,
         "timestamp":      l.timestamp.isoformat(),
@@ -907,7 +855,6 @@ def get_damage_logs():
         "uploaded_by":    l.uploaded_by,
         "report":         l.report,   
     } for l in logs]}), 200
->>>>>>> 9f456a9 (Working Reports Page and updated styling)
 
 @app.route('/api/damage-logs/reported', methods=['GET'])
 @login_required

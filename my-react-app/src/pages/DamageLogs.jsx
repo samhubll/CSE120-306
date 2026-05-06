@@ -1,24 +1,9 @@
-<<<<<<< HEAD
-import React, { useState, useMemo, useEffect } from "react";
-import {
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-  Cell,
-} from "recharts";
-import "./styles/DamageLogs.css";
-=======
 import React, { useState, useMemo, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { 
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell 
 } from 'recharts';
 import './styles/DamageLogs.css';
->>>>>>> 9f456a9 (Working Reports Page and updated styling)
 
 export default function DamageLogPage({ darkMode }) {
   const navigate = useNavigate();
@@ -93,14 +78,8 @@ export default function DamageLogPage({ darkMode }) {
         if (severityFilter === "Archived") return log.isArchived;
         if (log.isArchived) return false;
 
-<<<<<<< HEAD
-        // if (severityFilter === 'All') return true;
-        if (severityFilter === "Damaged") return log.damaged;
-        if (severityFilter === "No Damage") return !log.damaged;
-=======
         if (severityFilter === 'Damaged') return log.damaged;
         if (severityFilter === 'No Damage') return !log.damaged;
->>>>>>> 9f456a9 (Working Reports Page and updated styling)
 
         if (startDate || endDate) {
           const logDate = new Date(log.timestamp);
@@ -129,7 +108,6 @@ export default function DamageLogPage({ darkMode }) {
     if (expandedId === id) setExpandedId(null);
   };
 
-<<<<<<< HEAD
   const handleDelete = async (e, id) => {
     e.stopPropagation();
 
@@ -161,33 +139,7 @@ export default function DamageLogPage({ darkMode }) {
   };
 
   //manual record
-  const handleAddSubmit = async (e) => {
-    e.preventDefault();
-
-    const fd = new FormData(e.target); // 🔥 includes file automatically
-
-    try {
-      const res = await fetch("/api/damage-logs", {
-        method: "POST",
-        credentials: "include",
-        body: fd, // ❗ NO headers here
-      });
-
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        alert(err.message || `Server error: ${res.status}`);
-        return;
-      }
-
-      const created = await res.json();
-      setLogs((cur) => [created, ...cur]);
-      setShowAddModal(false);
-      showToast("Manual record added successfully!");
-    } catch (err) {
-      alert("Could not connect to server.");
-      console.error(err);
-    }
-  };
+  
 
   const handleReportSubmit = async (e) => {
     e.preventDefault();
@@ -246,7 +198,6 @@ export default function DamageLogPage({ darkMode }) {
     );
   if (error)
     return <div style={{ padding: 40, color: "#ef4444" }}>{error}</div>;
-=======
   // Navigate to reports page and pass the log as state
   const handleGenerateReport = async (e, log) => {
     e.stopPropagation();
@@ -300,7 +251,6 @@ export default function DamageLogPage({ darkMode }) {
 
   if (loading) return <div style={{ padding: 40, color: colors.text }}>Loading damage logs...</div>;
   if (error)   return <div style={{ padding: 40, color: '#ef4444' }}>{error}</div>;
->>>>>>> 9f456a9 (Working Reports Page and updated styling)
 
   return (
     <div className={`damage-page-container ${darkMode ? "dark" : ""}`}>
@@ -383,15 +333,7 @@ export default function DamageLogPage({ darkMode }) {
 
           <div className="type-filter-group">
             <span className="filter-label"> TYPE:</span>
-<<<<<<< HEAD
-            <select
-              className="filter-input type"
-              value={severityFilter}
-              onChange={(e) => setSeverityFilter(e.target.value)}
-            >
-=======
             <select className="filter-input type" value={severityFilter} onChange={(e) => setSeverityFilter(e.target.value)}>
->>>>>>> 9f456a9 (Working Reports Page and updated styling)
               <option value="All">All</option>
               <option value="Damaged">Damaged</option>
               <option value="No Damage">No Damage</option>
@@ -414,14 +356,7 @@ export default function DamageLogPage({ darkMode }) {
                   {new Date(log.timestamp).toLocaleDateString()}
                 </div>
                 <div className="time">
-<<<<<<< HEAD
-                  {new Date(log.timestamp).toLocaleTimeString([], {
-                    hour: "2-digit",
-                    minute: "2-digit",
-                  })}
-=======
                   {new Date(log.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
->>>>>>> 9f456a9 (Working Reports Page and updated styling)
                 </div>
               </div>
               <div className="log-info-block">
@@ -457,24 +392,14 @@ export default function DamageLogPage({ darkMode }) {
                   </div>
 
                   <div className="btn-group">
-<<<<<<< HEAD
-                    <button
-                      className="action-btn"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setReportModalLog(log);
-                      }}
-=======
                     {/* Navigates to Reports page with this log's data */}
                     <button
                       className="action-btn"
                       onClick={(e) => handleGenerateReport(e, log)}
->>>>>>> 9f456a9 (Working Reports Page and updated styling)
                     >
                       Generate Report
                     </button>
                     <button
-<<<<<<< HEAD
                       className={`action-btn-outline ${log.isArchived ? "unarchived" : "archived"}`}
                       onClick={(e) => handleArchive(e, log.id)}
                     >
@@ -485,12 +410,9 @@ export default function DamageLogPage({ darkMode }) {
                       onClick={(e) => handleDelete(e, log.id)}
                     >
                       Delete
-=======
-                      className={`action-btn-outline ${log.isArchived ? 'unarchived' : 'archived'}`}
-                      onClick={(e) => handleArchive(e, log.id)}
-                    >
+
                       {log.isArchived ? 'Unarchive' : 'Archive'} Record
->>>>>>> 9f456a9 (Working Reports Page and updated styling)
+
                     </button>
                   </div>
                 </div>
@@ -528,10 +450,6 @@ export default function DamageLogPage({ darkMode }) {
               </div>
 
               <div className="modal-field">
-<<<<<<< HEAD
-                <label className="modal-label">DAMAGED?</label>
-                <select name="damaged" className="modal-input" required>
-=======
                 <label className="modal-label">CONFIDENCE (0–1)</label>
                 <input className="modal-input" name="confidence" type="number" placeholder="1.0" step="0.01" min="0" max="1" />
               </div>
@@ -539,7 +457,6 @@ export default function DamageLogPage({ darkMode }) {
               <div className="modal-field">
                 <label className="modal-label">STATUS</label>
                 <select className="modal-input" name="damaged">
->>>>>>> 9f456a9 (Working Reports Page and updated styling)
                   <option value="true">Damaged</option>
                   <option value="false">No Damage</option>
                 </select>

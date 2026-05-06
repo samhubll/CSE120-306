@@ -7,7 +7,7 @@ Backend README instructions
 
 ## install flask ##
 
-pip install flask flask_login opencv-python opencv-python-headless --break-system-packages flask_sqlalchemy flask_cors dotenv
+pip install flask flask_login opencv-python-headless --break-system-packages flask_sqlalchemy flask_cors dotenv pillow inference
 
 #update bash files
 

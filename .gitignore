@@ -8,10 +8,10 @@ __pycache__/
 venv/
 venv312/
 # Catches any venv or instance folder at any depth
-**/venv/
-**/.venv/
-**/instance/
-*.db
+#**/venv/
+#**/.venv/
+#**/instance/
+#*.db
 
 # --- Frontend ---
 node_modules/
