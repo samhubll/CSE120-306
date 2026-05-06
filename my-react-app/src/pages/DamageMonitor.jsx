@@ -400,13 +400,14 @@ export default function DamageMonitor({
   padding: 2px; 
 }
 
-  .history-item {
+.history-item {
   width: 100%;
-  aspect-ratio: 16 / 9;
   background: #000;
   border-radius: 8px;
   overflow: hidden;
   border: 1px solid ${colors.grid};
+  flex-shrink: 0;
+  box-sizing: border-box;
 }
 
   .history-item:hover { 
@@ -414,11 +415,12 @@ export default function DamageMonitor({
     border-color: ${colors.accent};
   }
 
-  .history-item img { 
-    width: 100%; 
-    height: 100%; 
-    object-fit: cover; /* Fills the box completely, no gaps */
-  }
+  .history-item img {
+  width: 100%;
+  height: 100%;       /* fills the parent box */
+  object-fit: cover;  
+  display: block;     
+}
 
   /* 3. UI Elements */
   .label { 
