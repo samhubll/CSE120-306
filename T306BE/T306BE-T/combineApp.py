@@ -1,9 +1,3 @@
-# ================================
-
-# FULL COMBINED BACKEND
-
-# ================================
-
 import os
 import uuid
 import time
@@ -137,27 +131,26 @@ class DamageLog(db.Model):
     damage_type = db.Column(db.String(100), nullable=True)
     confidence = db.Column(db.Float, nullable=True)
     image_filename = db.Column(db.String(200), nullable=True)
-    bbox_x = db.Column(db.Float, nullable=True)
-    bbox_y = db.Column(db.Float, nullable=True)
-    bbox_width = db.Column(db.Float, nullable=True)
-    bbox_height = db.Column(db.Float, nullable=True)
-    uploaded_by = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=True)
-    user = db.relationship("User", backref="damage_logs")
-
+    bbox_x         = db.Column(db.Float, nullable=True)
+    bbox_y         = db.Column(db.Float, nullable=True)
+    bbox_width     = db.Column(db.Float, nullable=True)
+    bbox_height    = db.Column(db.Float, nullable=True)
+    uploaded_by    = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=True)
+    user = db.relationship('User', backref='damage_logs')
+    report = db.Column(db.Boolean, default=False, nullable=False)
 
 class Report(db.Model):
     __tablename__ = "reports"
     id = db.Column(db.Integer, primary_key=True)
     timestamp = db.Column(db.DateTime, default=datetime.utcnow)
     trailer_number = db.Column(db.String(50))
-    license_plate = db.Column(db.String(50))  # ADD THIS LINE
+    license_plate = db.Column(db.String(50))
     damage_type = db.Column(db.String(100))
     severity = db.Column(db.String(50))
     inspector = db.Column(db.String(100))
     notes = db.Column(db.Text)
-    action_taken = db.Column(db.String(200))
-    image_filename = db.Column(db.String(200), nullable=True)  # Ensure nullable
-
+    action_taken = db.Column(db.String(100), default="Under Review")
+    image_filename = db.Column(db.String(200))
 
 @login_manager.user_loader
 def load_user(user_id):
@@ -348,6 +341,10 @@ def save_to_recent_images(src_path, filename):
 jobs = {}
 jobs_lock = threading.Lock()
 
+
+@app.route("/")
+def index():
+    return jsonify({"status": "Backend is running"})
 
 # -------- Report Page --------
 @app.route("/api/reports", methods=["POST"])
@@ -738,6 +735,143 @@ def logout():
     logout_user()
     return {"success": True}
 
+@app.route("/api/register", methods=["POST"])
+def register():
+    data = request.get_json() or {}
+
+    username = data.get("username")
+    password = data.get("password")
+
+    if not username or not password:
+        return jsonify({"success": False, "message": "Username and password required"}), 400
+
+    existing_user = User.query.filter_by(username=username).first()
+    if existing_user:
+        return jsonify({"success": False, "message": "Username already exists"}), 409
+
+    new_user = User(
+        username=username,
+        password=generate_password_hash(password),
+        is_admin=False
+    )
+
+    db.session.add(new_user)
+    db.session.commit()
+
+    return jsonify({
+        "success": True,
+        "message": "Account created successfully",
+        "user": {
+            "id": new_user.id,
+            "username": new_user.username,
+            "is_admin": new_user.is_admin
+        }
+    }), 201
+
+@app.route("/api/users", methods=["GET"])
+@login_required
+def get_users():
+    if not current_user.is_admin:
+        return jsonify({
+            "success": False,
+            "message": "Admin access required"
+        }), 403
+
+    users = User.query.order_by(User.id.asc()).all()
+
+    return jsonify({
+        "success": True,
+        "users": [
+            {
+                "id": u.id,
+                "username": u.username,
+                "is_admin": u.is_admin
+            }
+            for u in users
+        ]
+    }), 200
+
+@app.route("/api/users/<int:user_id>/toggle-admin", methods=["POST"])
+@login_required
+def toggle_admin(user_id):
+    if not current_user.is_admin:
+        return jsonify({"success": False, "message": "Admin access required"}), 403
+
+    user = db.session.get(User, user_id)
+    if not user:
+        return jsonify({"success": False, "message": "User not found"}), 404
+
+    # Prevent admin from demoting themselves
+    if user.id == current_user.id:
+        return jsonify({"success": False, "message": "Cannot change your own role"}), 400
+
+    user.is_admin = not user.is_admin
+    db.session.commit()
+
+    return jsonify({"success": True, "user": {"id": user.id, "is_admin": user.is_admin}})
+
+
+@app.route("/api/users/<int:user_id>", methods=["DELETE"])
+@login_required
+def delete_user(user_id):
+    if not current_user.is_admin:
+        return jsonify({"success": False, "message": "Admin access required"}), 403
+
+    user = db.session.get(User, user_id)
+    if not user:
+        return jsonify({"success": False, "message": "User not found"}), 404
+
+    # Prevent admin from deleting themselves
+    if user.id == current_user.id:
+        return jsonify({"success": False, "message": "Cannot delete your own account"}), 400
+
+    db.session.delete(user)
+    db.session.commit()
+
+    return jsonify({"success": True, "message": f"User {user.username} deleted"})
+
+@app.route("/api/user/update", methods=["POST"])
+@login_required
+def update_user():
+    data = request.get_json() or {}
+
+    new_username = data.get("username")
+    current_password = data.get("current_password")
+    new_password = data.get("new_password")
+
+    user = current_user
+
+    # ---- Update Username ----
+    if new_username and new_username != user.username:
+        existing = User.query.filter_by(username=new_username).first()
+        if existing:
+            return jsonify({
+                "success": False,
+                "message": "Username already taken"
+            }), 409
+        user.username = new_username
+
+    # ---- Update Password ----
+    if new_password:
+        if not current_password or not check_password_hash(user.password, current_password):
+            return jsonify({
+                "success": False,
+                "message": "Current password is incorrect"
+            }), 401
+
+        user.password = generate_password_hash(new_password)
+
+    db.session.commit()
+
+    return jsonify({
+        "success": True,
+        "message": "Account updated successfully",
+        "user": {
+            "id": user.id,
+            "username": user.username,
+            "is_admin": user.is_admin
+        }
+    })
 
 @app.route("/api/me")
 def me():
@@ -765,27 +899,41 @@ def serve_upload(filename):
 @login_required
 def get_damage_logs():
     logs = DamageLog.query.order_by(DamageLog.timestamp.desc()).all()
-    return (
-        jsonify(
-            {
-                "logs": [
-                    {
-                        "id": l.id,
-                        "timestamp": l.timestamp.isoformat(),
-                        "trailer_number": l.trailer_number,
-                        "damaged": l.damaged,
-                        "damage_type": l.damage_type,
-                        "confidence": l.confidence,
-                        "image_filename": l.image_filename,
-                        "uploaded_by": l.uploaded_by,
-                    }
-                    for l in logs
-                ]
-            }
-        ),
-        200,
-    )
+    return jsonify({"logs": [{
+        "id":             l.id,
+        "timestamp":      l.timestamp.isoformat(),
+        "trailer_number": l.trailer_number,
+        "damaged":        l.damaged,
+        "damage_type":    l.damage_type,
+        "confidence":     l.confidence,
+        "image_filename": l.image_filename,
+        "uploaded_by":    l.uploaded_by,
+        "report":         l.report,   
+    } for l in logs]}), 200
 
+@app.route('/api/damage-logs/reported', methods=['GET'])
+@login_required
+def get_reported_logs():
+    logs = DamageLog.query.filter_by(report=True).order_by(DamageLog.timestamp.desc()).all()
+    return jsonify({"logs": [{
+        "id":             l.id,
+        "timestamp":      l.timestamp.isoformat(),
+        "trailer_number": l.trailer_number,
+        "damaged":        l.damaged,
+        "damage_type":    l.damage_type,
+        "confidence":     l.confidence,
+        "image_filename": l.image_filename,
+        "uploaded_by":    l.uploaded_by,
+        "report":         l.report,
+    } for l in logs]}), 200
+
+@app.route('/api/damage-logs/<int:log_id>/report', methods=['PATCH'])
+@login_required
+def mark_log_reported(log_id):
+    log = DamageLog.query.get_or_404(log_id)
+    log.report = True
+    db.session.commit()
+    return jsonify({"id": log.id, "report": log.report}), 200
 
 @app.route("/api/damage-logs", methods=["POST"])
 @login_required
@@ -1345,19 +1493,18 @@ if __name__ == "__main__":
         db.create_all()
 
         if User.query.count() == 0:
-            db.session.add(
-                User(
-                    username="admin",
-                    password=generate_password_hash("admin123"),
-                    is_admin=True,
-                )
-            )
+            db.session.add_all([
+                User(username="admin", password=generate_password_hash("admin123"), is_admin=True),
+            ])
             db.session.commit()
+            print("[INIT] Default users created")
+        else:
+            print("[INIT] Database already exists, skipping seed")
 
-    try:  # warmup the model once
+    try:
         process_frame_logic(np.zeros((360, 640, 3), dtype=np.uint8))
         print("[INIT] Model warmup complete")
     except Exception as e:
         print("[INIT] Model warmup failed:", e)
 
-    app.run(debug=True)
+    app.run(debug=True, use_reloader=False)

@@ -1,208 +1,233 @@
-/* Root variables (will be overridden inline from React) */
+/* ── Page Wrapper ── */
 .reports-page {
-  padding: 40px;
+  padding: 20px 40px;
+  background-color: var(--bg-color);
   min-height: 100vh;
+  color: var(--text-color);
   transition: background-color 0.3s ease;
   box-sizing: border-box;
-  color: var(--text);
-  background-color: var(--pageBg);
 }
 
-/* Header */
+/* ── Header ── */
 .reports-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 40px;
+  margin-bottom: 30px;
 }
 
 .reports-title {
-  font-size: 2.5rem;
+  font-size: 2rem;
   font-weight: 700;
   margin: 0;
+  color: var(--text-color);
 }
 
 .reports-subtitle {
-  color: var(--subText);
+  color: var(--subtext-color);
   margin: 5px 0 0 0;
+  font-size: 0.9rem;
 }
 
-/* Filter bar */
-.filter-bar {
+/* ── Filter Bar ── */
+.reports-filter-bar {
   display: flex;
-  gap: 15px;
+  gap: 10px;
   align-items: center;
-  background-color: var(--cardBg);
-  padding: 10px 20px;
-  border-radius: 15px;
-  border: 1px solid var(--grid);
+  background-color: var(--card-bg);
+  padding: 8px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--border-color);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
 }
 
-.divider {
+.reports-filter-divider {
   width: 1px;
   height: 20px;
-  background-color: var(--grid);
-  margin: 0 10px;
+  background-color: var(--border-color);
+  margin: 0 4px;
 }
 
-/* Inputs */
+.reports-filter-arrow { color: var(--subtext-color); }
+
 .reports-datepicker-input {
   background: transparent;
   border: none;
-  color: var(--text);
-  width: 110px;
+  color: var(--text-color);
+  width: 100px;
   outline: none;
   cursor: pointer;
   font-size: 0.85rem;
 }
 
-.custom-select {
+.reports-select {
   background: transparent;
   border: none;
-  color: var(--text);
+  color: var(--text-color);
   outline: none;
   cursor: pointer;
   font-weight: 600;
+  font-size: 0.85rem;
 }
 
-.custom-select option {
-  background-color: var(--cardBg);
-  color: var(--text);
+.reports-select option {
+  background-color: var(--card-bg);
+  color: var(--text-color);
 }
 
-/* Grid */
+/* ── Cards Grid ── */
 .reports-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
-  gap: 30px;
+  gap: 25px;
 }
 
-/* Card */
+/* ── Report Card ── */
 .report-card {
-  background-color: var(--cardBg);
-  border: 1px solid var(--grid);
-  border-radius: 24px;
+  background-color: var(--card-bg);
+  border: 1px solid var(--border-color);
+  border-radius: 16px;
   overflow: hidden;
-  transition: transform 0.2s;
+  transition: transform 0.2s, border-color 0.2s;
   display: flex;
   flex-direction: column;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
 }
 
 .report-card:hover {
-  transform: translateY(-5px);
+  transform: translateY(-4px);
   border-color: var(--accent);
 }
 
-/* Image */
-.report-image-wrapper {
+.report-card__image-wrapper {
   position: relative;
   height: 200px;
 }
 
-.report-image {
+.report-card__image {
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
 
-/* Severity badge */
-.severity-badge {
-  position: absolute;
-  top: 15px;
-  right: 15px;
-  background-color: rgba(15, 23, 42, 0.8);
-  backdrop-filter: blur(4px);
-  padding: 5px 12px;
-  border-radius: 20px;
-  font-size: 0.7rem;
-  font-weight: 900;
-  border: 1px solid currentColor;
-}
-
-/* Card content */
-.report-content {
-  padding: 25px;
+.report-card__body {
+  padding: 24px;
   display: flex;
   flex-direction: column;
   flex-grow: 1;
 }
 
-.report-header-row {
+.report-card__meta {
   display: flex;
   justify-content: space-between;
+  align-items: flex-start;
   margin-bottom: 10px;
 }
 
-.report-plate {
+.report-card__plate {
   margin: 0;
-  font-size: 1.4rem;
+  font-size: 1.25rem;
   font-weight: 700;
+  color: var(--text-color);
 }
 
-.report-date {
-  color: var(--subText);
+.report-card__date {
+  color: var(--subtext-color);
   font-size: 0.8rem;
 }
 
-.report-location {
-  font-size: 0.75rem;
+.report-card__location {
+  font-size: 0.7rem;
   color: var(--accent);
   margin-bottom: 12px;
   font-weight: 800;
   letter-spacing: 0.5px;
+  text-transform: uppercase;
 }
 
-.report-desc {
-  color: var(--subText);
+.report-card__desc {
+  color: var(--subtext-color);
   font-size: 0.9rem;
   line-height: 1.6;
-  margin: 0 0 25px 0;
+  margin: 0 0 20px 0;
   flex-grow: 1;
 }
 
-/* Buttons */
-.button-row {
+/* ── Severity Badge ── */
+.severity-badge {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  padding: 5px 12px;
+  border-radius: 30px;
+  font-size: 0.7rem;
+  font-weight: 900;
+  border: 1px solid currentColor;
+  backdrop-filter: blur(4px);
+}
+
+.severity-badge--critical {
+  color: var(--danger);
+  background-color: rgba(239, 68, 68, 0.15);
+}
+
+.severity-badge--moderate {
+  color: var(--warning);
+  background-color: rgba(245, 158, 11, 0.15);
+}
+
+.severity-badge--minor {
+  color: var(--success);
+  background-color: rgba(16, 185, 129, 0.15);
+}
+
+/* ── Buttons ── */
+.report-card__actions {
   display: flex;
-  gap: 12px;
+  gap: 10px;
 }
 
 .btn-inspection {
   flex: 2;
-  padding: 12px;
+  padding: 10px 20px;
   background-color: var(--accent);
   border: none;
   color: white;
-  border-radius: 12px;
+  border-radius: 10px;
   font-weight: 700;
+  font-size: 0.85rem;
   cursor: pointer;
+  transition: 0.2s;
 }
+
+.btn-inspection:hover { filter: brightness(1.1); }
 
 .btn-reopen {
   flex: 2;
-  padding: 12px;
-  background-color: #eab308; /* Goldish Yellow */
+  padding: 10px 20px;
+  background-color: var(--warning);
   border: none;
   color: #000;
-  border-radius: 12px;
+  border-radius: 10px;
   font-weight: 700;
+  font-size: 0.85rem;
   cursor: pointer;
-  transition: background 0.2s;
+  transition: 0.2s;
 }
 
-.btn-reopen:hover {
-  background-color: #ca8a04;
-}
+.btn-reopen:hover { filter: brightness(0.9); }
 
 .btn-delete {
   flex: 1;
-  padding: 12px;
+  padding: 10px 20px;
   background-color: transparent;
-  border: 1px solid var(--grid);
-  color: var(--subText);
-  border-radius: 12px;
+  border: 1px solid var(--border-color);
+  color: var(--subtext-color);
+  border-radius: 10px;
   font-weight: 600;
+  font-size: 0.85rem;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: 0.2s;
 }
 
 .btn-delete:hover {
@@ -211,32 +236,30 @@
   border-color: var(--danger);
 }
 
-/* Empty state */
-.empty-state {
+/* ── Empty State ── */
+.reports-empty {
   grid-column: 1 / -1;
   text-align: center;
   padding: 80px 0;
-  color: var(--subText);
-  border: 2px dashed var(--grid);
-  border-radius: 24px;
+  color: var(--subtext-color);
+  border: 2px dashed var(--border-color);
+  border-radius: 16px;
 }
 
-.clear-btn {
+.reports-empty__title {
+  margin-bottom: 10px;
+  color: var(--text-color);
+  font-size: 1.2rem;
+}
+
+.reports-empty__clear {
   background: none;
   border: none;
   color: var(--accent);
   cursor: pointer;
   font-weight: 700;
   margin-top: 10px;
+  font-size: 0.9rem;
 }
 
-/* Toast */
-.toast-notification {
-  position: fixed;
-  bottom: 20px;
-  right: 20px;
-}
-
-.toast-notification.info {
-  border-left-color: #eab308;
-}
+.reports-empty__clear:hover { text-decoration: underline; }

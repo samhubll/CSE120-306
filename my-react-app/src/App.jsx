@@ -41,7 +41,7 @@ export default function App() {
 
   useEffect(() => {
     localStorage.setItem("darkMode", darkMode);
-    document.body.classList.toggle("dark", darkMode);
+    document.documentElement.classList.toggle("dark", darkMode);
   }, [darkMode]);
 
   const handleLogin = (userData) => setUser(userData);
