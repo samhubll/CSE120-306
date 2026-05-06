@@ -618,15 +618,15 @@ def analyze_video():
 @login_required
 def job_status(job_id):
     with jobs_lock:
-        job = jobs.get(job_id, {})
+        job = jobs.get(job_id, {}).copy()
 
+    job.pop("latest_frame", None)
     return jsonify({"success": True, **job})
 
 @app.route("/api/jobs/<job_id>/live")
 @login_required
 def job_live(job_id):
     def generate():
-        
         done_seen_at = None
 
         while True:
@@ -639,16 +639,15 @@ def job_live(job_id):
                 latest_frame = job.get("latest_frame")
                 processing_done = job.get("processing_done", False)
 
-            print(f"[LIVE] latest_frame is None? {latest_frame is None}, processing_done={processing_done}")
-
             if latest_frame is not None:
-                ok, buffer = cv2.imencode(".jpg", latest_frame)
+                encode_params = [int(cv2.IMWRITE_JPEG_QUALITY), 60]
+                ok, buffer = cv2.imencode(".jpg", latest_frame, encode_params)
                 if ok:
                     yield (
                         b"--frame\r\n"
-                        b"Content-Type: image/jpeg\r\n\r\n" +
-                        buffer.tobytes() +
-                        b"\r\n"
+                        b"Content-Type: image/jpeg\r\n\r\n"
+                        + buffer.tobytes()
+                        + b"\r\n"
                     )
 
             if processing_done:
@@ -657,7 +656,7 @@ def job_live(job_id):
                 elif time.time() - done_seen_at > 2.0:
                     break
 
-            time.sleep(0.1)
+            time.sleep(0.05)
 
     return Response(generate(), mimetype="multipart/x-mixed-replace; boundary=frame")
 
@@ -1090,11 +1089,15 @@ def get_stats_summary():
     total_incidents = DamageLog.query.count()
     critical_count = DamageLog.query.filter_by(damage_type="Critical").count()
 
-    return jsonify({
-        "unresolved_critical": critical_count,
-        "total_history": total_incidents,
-        "daily_avg": round(total_incidents / 30, 1) if total_incidents > 0 else 0
-    })
+    # Simple daily distribution for the bar chart
+    # (In a real app, you'd use a func.count and group_by here)
+    return jsonify(
+        {
+            "unresolved_critical": critical_count,
+            "total_history": total_incidents,
+            "daily_avg": round(total_incidents / 30, 1) if total_incidents > 0 else 0,
+        }
+    )
 
 
 @app.route("/api/analytics/damage", methods=["GET"])
@@ -1266,55 +1269,55 @@ def damage_analytics():
     )
 
 
-@app.route("/api/camera/<int:camera_id>/live-processed")  # process live footage route
-@login_required  # login required
+@app.route("/api/camera/<int:camera_id>/live-processed")
+@login_required
 def camera_live_processed(camera_id):
-    source = VIDEO_SOURCES.get(camera_id)  # get camera source
+    source = VIDEO_SOURCES.get(camera_id)
     if source is None:
         return "Not found", 404
 
+    search_every_n_frames = 12
+    tracking_every_n_frames = 4
+
+    search_size = (416, 234)
+    tracking_size = (640, 360)
+
     def generate():
-        cap = cv2.VideoCapture(
-            source, cv2.CAP_AVFOUNDATION
-        )  # splice camera live into frames
-        print(f"[PROC] Trying camera source: {source}")
-        print(f"[PROC] isOpened: {cap.isOpened()}")
+        cap = cv2.VideoCapture(source, cv2.CAP_AVFOUNDATION)
 
         if not cap.isOpened():
             return
 
-        prev_gray = None  # gray frame for motion detection
-        frame_idx = 0  # frame we are currently on
-        motion_active = False  # motion active initialization
+        prev_gray = None
+        frame_idx = 0
+        motion_active = False
         frames_since_motion = 0
 
-        last_processed = None  # initialize last processed frame
-        last_has_damage = False  # initialize last damage frame
+        last_processed = None
+        last_has_damage = False
         last_data = {"ocr_license_plates": [], "ocr_trailer_numbers": []}
 
-        last_infer_time = 0.0  # time for running model for motion
+        last_infer_time = 0.0
 
-        # two-mode system
         tracking_active = False
         tracking_miss_count = 0
         tracking_miss_limit = 5
 
-        # timing
-        search_interval_seconds = 1.0  # while motion exists but nothing found yet
-        tracking_interval_seconds = 0.35  # faster once something is found
+        search_interval_seconds = 1.0
+        tracking_interval_seconds = 0.35
         motion_reset_frames = 15
 
         try:
             while True:
-                ret, frame = cap.read()  # run frames
+                ret, frame = cap.read()
                 if not ret:
                     print(f"[PROC] Failed to read frame from source: {source}")
                     break
 
-                frame_idx += 1  # update current frames
-                display_frame = frame.copy()  # display frames
+                frame_idx += 1
+                display_frame = frame.copy()
 
-                cv2.putText(  # display frame number
+                cv2.putText(
                     display_frame,
                     f"Frame: {frame_idx}",
                     (20, 130),
@@ -1324,55 +1327,50 @@ def camera_live_processed(camera_id):
                     2,
                 )
 
-                # cheap motion detection every frame
                 current_gray, motion_found = detect_motion(prev_gray, frame)
                 prev_gray = current_gray
 
                 if motion_found:
-                    if not motion_active:  # if motion is not active
+                    if not motion_active:
                         motion_active = True
                         print(f"[PROC] Motion started at frame {frame_idx}")
                     frames_since_motion = 0
                 else:
                     if motion_active:
-                        frames_since_motion += (
-                            1  # detect if motion is active with comparing
-                        )
+                        frames_since_motion += 1
                         if frames_since_motion >= motion_reset_frames:
                             motion_active = False
                             tracking_active = False
                             tracking_miss_count = 0
                             print(f"[PROC] Motion ended near frame {frame_idx}")
 
-                # choose interval based on state
                 current_interval = (
-                    tracking_interval_seconds
-                    if tracking_active
-                    else search_interval_seconds
+                    tracking_interval_seconds if tracking_active else search_interval_seconds
                 )
-
                 now = time.time()
 
-                # only run heavy pipeline when motion is active
-                if motion_active and (now - last_infer_time >= current_interval):
+                should_process = False
+                if motion_active:
+                    if tracking_active:
+                        should_process = (frame_idx % tracking_every_n_frames == 0)
+                    else:
+                        should_process = (frame_idx % search_every_n_frames == 0)
+
+                if should_process and (now - last_infer_time >= current_interval):
                     try:
-                        # resize for speed
                         small_frame = cv2.resize(
-                            frame, (960, 540)
-                        )  # change config if you want to be faster
+                            frame,
+                            tracking_size if tracking_active else search_size
+                        )
 
-                        processed, data, has_damage = process_frame_logic(
-                            small_frame
-                        )  # run model
+                        processed, data, has_damage = process_frame_logic(small_frame)
 
-                        # found something worth tracking
                         found_target = (
                             has_damage
                             or len(data.get("ocr_license_plates", [])) > 0
                             or len(data.get("ocr_trailer_numbers", [])) > 0
                         )
 
-                        # tracking logic
                         if found_target:
                             if not tracking_active:
                                 print(f"[PROC] Tracking started at frame {frame_idx}")
@@ -1382,26 +1380,21 @@ def camera_live_processed(camera_id):
                             if tracking_active:
                                 tracking_miss_count += 1
                                 print(
-                                    f"[PROC] Tracking miss {tracking_miss_count}/"
-                                    f"{tracking_miss_limit} at frame {frame_idx}"
+                                    f"[PROC] Tracking miss {tracking_miss_count}/{tracking_miss_limit} at frame {frame_idx}"
                                 )
                                 if tracking_miss_count >= tracking_miss_limit:
                                     tracking_active = False
                                     tracking_miss_count = 0
-                                    print(
-                                        f"[PROC] Tracking stopped at frame {frame_idx}"
-                                    )
+                                    print(f"[PROC] Tracking stopped at frame {frame_idx}")
 
-                        processed = cv2.resize(
-                            processed, (frame.shape[1], frame.shape[0])
-                        )
+                        processed = cv2.resize(processed, (frame.shape[1], frame.shape[0]))
 
                         last_processed = processed
                         last_has_damage = has_damage
                         last_data = data
                         last_infer_time = now
 
-                        print(  # prints for debugging
+                        print(
                             f"[PROC] frame={frame_idx} "
                             f"motion={motion_active} "
                             f"tracking={tracking_active} "
@@ -1413,18 +1406,13 @@ def camera_live_processed(camera_id):
                     except Exception as e:
                         print("[PROC] Processing error:", e)
 
-                # show latest processed frame only while tracking,
-                # otherwise show live raw frame
                 if tracking_active and last_processed is not None:
                     display_frame = last_processed.copy()
 
-                # damage/clean banner from latest inference
                 status_text = "DAMAGE" if last_has_damage else "CLEAN"
                 status_color = (0, 0, 255) if last_has_damage else (0, 255, 0)
 
-                cv2.rectangle(
-                    display_frame, (20, 20), (260, 90), status_color, -1
-                )  # annotations
+                cv2.rectangle(display_frame, (20, 20), (260, 90), status_color, -1)
                 cv2.putText(
                     display_frame,
                     status_text,
@@ -1435,11 +1423,9 @@ def camera_live_processed(camera_id):
                     3,
                 )
 
-                # small info overlay
                 mode_text = (
-                    "TRACKING"
-                    if tracking_active
-                    else ("SEARCHING" if motion_active else "IDLE")
+                    "TRACKING" if tracking_active else
+                    ("SEARCHING" if motion_active else "IDLE")
                 )
                 cv2.putText(
                     display_frame,
@@ -1481,16 +1467,19 @@ def camera_live_processed(camera_id):
                     2,
                 )
 
-                ok, buffer = cv2.imencode(".jpg", display_frame)
+                encode_params = [int(cv2.IMWRITE_JPEG_QUALITY), 60]
+                ok, buffer = cv2.imencode(".jpg", display_frame, encode_params)
                 if not ok:
                     continue
 
                 yield (
                     b"--frame\r\n"
-                    b"Content-Type: image/jpeg\r\n\r\n" + buffer.tobytes() + b"\r\n"
+                    b"Content-Type: image/jpeg\r\n\r\n"
+                    + buffer.tobytes()
+                    + b"\r\n"
                 )
 
-                time.sleep(0.02)
+                time.sleep(0.01)
 
         finally:
             cap.release()

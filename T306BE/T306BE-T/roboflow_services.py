@@ -29,8 +29,8 @@ DAMAGE_MODEL_ID = "trailer-damage-detection/1" # New model with higher F1 score
 LICENSE_MODEL_ID = "trailer-l9vad-7qr6p/2"
 ROBOFLOW_API_KEY = os.getenv("ROBOFLOW_API_KEY") # put your Roboflow API key in a .env file or set it as an environment variable
 
-CONFIDENCE_THRESHOLD = 0.20
-MOTION_MIN_AREA = 2500
+CONFIDENCE_THRESHOLD = 0.75
+MOTION_MIN_AREA = 8500
 SAMPLE_EVERY_SECONDS = 10
 MOTION_RESET_FRAMES = 15
 ENABLE_OCR = False
@@ -575,7 +575,6 @@ def run_video_analysis_for_file(video_path, output_root, job_id=None, jobs=None,
             next_sample_frame += sample_interval_frames
 
         frame_idx += 1
-        time.sleep(1 / max(fps, 1))
 
     cap.release()
 
