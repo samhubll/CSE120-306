@@ -49,7 +49,7 @@
 .panel-fill {
   flex: 1;
   min-height: 0;
-  overflow: hidden;
+  overflow-y: auto;
 }
 
 .panel-label {
@@ -62,24 +62,30 @@
   letter-spacing: 1px;
 }
 
-.history-grid {
-  display: grid;
+.history-grid { 
+  display: grid; 
   grid-template-columns: 1fr 1fr;
-  gap: 10px;
+  gap: 15px; 
+  padding: 2px;
+  grid-auto-rows: 120px;
 }
 
 .history-item {
-  aspect-ratio: 1;
+  width: 100%;
   background: #000;
   border: 1px solid var(--border-color);
   border-radius: 8px;
   overflow: hidden;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  display: block;
+  box-sizing: border-box;
 }
 
-.history-item img { width: 100%; height: 100%; object-fit: cover; }
+.history-item img { 
+  width: 100%; 
+  height: 100%; 
+  object-fit: cover;
+  display: block;
+}
 .history-item--empty { opacity: 0.2; font-size: 10px; color: var(--subtext-color); }
 
 .mode-toggle {

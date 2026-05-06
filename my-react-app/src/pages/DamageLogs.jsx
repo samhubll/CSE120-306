@@ -15,6 +15,7 @@ export default function DamageLogPage({ darkMode }) {
   const [showAddModal, setShowAddModal] = useState(false);
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
+  const [reportModalLog, setReportModalLog] = useState(null);
   const [notification, setNotification] = useState({
     show: false,
     message: "",
@@ -190,14 +191,6 @@ export default function DamageLogPage({ darkMode }) {
     }
   };
 
-  if (loading)
-    return (
-      <div style={{ padding: 40, color: colors.text }}>
-        Loading damage logs...
-      </div>
-    );
-  if (error)
-    return <div style={{ padding: 40, color: "#ef4444" }}>{error}</div>;
   // Navigate to reports page and pass the log as state
   const handleGenerateReport = async (e, log) => {
     e.stopPropagation();
@@ -263,7 +256,8 @@ export default function DamageLogPage({ darkMode }) {
             </p>
           </div>
           <button
-            className="action-btn manual-record"
+            className="action-btn"
+            style = {{ marginLeft: 'auto' }}
             onClick={() => setShowAddModal(true)}
           >
             + Add Manual Record
@@ -409,10 +403,7 @@ export default function DamageLogPage({ darkMode }) {
                       className="action-btn-outline danger"
                       onClick={(e) => handleDelete(e, log.id)}
                     >
-                      Delete
-
-                      {log.isArchived ? 'Unarchive' : 'Archive'} Record
-
+                      Delete Record
                     </button>
                   </div>
                 </div>
@@ -448,11 +439,6 @@ export default function DamageLogPage({ darkMode }) {
                 <label className="modal-label">DAMAGE TYPE</label>
                 <input name="damage_type" className="modal-input" required />
               </div>
-
-              <div className="modal-field">
-                <label className="modal-label">CONFIDENCE (0–1)</label>
-                <input className="modal-input" name="confidence" type="number" placeholder="1.0" step="0.01" min="0" max="1" />
-              </div>
  
               <div className="modal-field">
                 <label className="modal-label">STATUS</label>
@@ -483,6 +469,16 @@ export default function DamageLogPage({ darkMode }) {
                   className="modal-input"
                 />
               </div>
+
+            <div
+          className="history-grid"
+                style={{
+                  gridTemplateColumns: expanded ? "repeat(4, 1fr)" : "1fr 1fr",
+                  gridAutoRows: expanded ? "180px" : "120px",
+                      }}
+            >
+            </div>
+
 
               <div className="modal-actions">
                 <button type="submit" className="action-btn">

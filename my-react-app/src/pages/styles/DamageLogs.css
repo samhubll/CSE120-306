@@ -272,6 +272,7 @@ container {
   font-weight: bold;
   font-size: 0.85rem;
   transition: 0.2s;
+  margin-left: auto;
 }
 
 .action-btn:hover { filter: brightness(1.1); }
