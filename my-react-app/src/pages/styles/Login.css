@@ -1,18 +1,20 @@
 .login-page {
   position: fixed;
   inset: 0;
-  background-color: #044FA3;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
+
+  background: linear-gradient(135deg, #044fa3 0%, #062a5c 50%, #020617 100%);
+
   padding: 24px;
   box-sizing: border-box;
-  font-family: 'Segoe UI', sans-serif;
+  font-family: "Segoe UI", sans-serif;
 }
 
 /* ── White card ── */
-.login-card {
+/* .login-card {
   background: #ffffff;
   border-radius: 20px;
   padding: 40px 48px;
@@ -22,6 +24,24 @@
   flex-direction: column;
   align-items: center;
   box-shadow: 0 8px 40px rgba(0, 0, 0, 0.25);
+} */
+.login-card {
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(10px);
+
+  border: 1px solid rgba(255, 255, 255, 0.2);
+
+  border-radius: 20px;
+  padding: 40px 48px;
+
+  width: 100%;
+  max-width: 420px;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+
+  box-shadow: 0 12px 50px rgba(0, 0, 0, 0.35);
 }
 
 /* ── Logo ── */
@@ -33,9 +53,10 @@
 
 /* ── Title ── */
 .login-card__title {
-  font-size: 36px;
-  font-weight: 400;
+  font-size: 34px;
+  font-weight: 600;
   color: #111;
+
   margin: 0 0 28px 0;
   letter-spacing: -0.5px;
 }
@@ -52,7 +73,7 @@
   box-sizing: border-box;
   outline: none;
   margin-bottom: 14px;
-  transition: border-color 0.2s ease;
+  transition: all 0.2s ease;
 }
 
 .login-card__input::placeholder {
@@ -60,14 +81,15 @@
 }
 
 .login-card__input:focus {
-  border-color: #044FA3;
+  border-color: #044fa3;
+  box-shadow: 0 0 0 3px rgba(4, 79, 163, 0.15);
 }
 
 /* ── Login button ── */
 .login-card__btn-login {
   width: 100%;
   padding: 15px;
-  background: #044FA3;
+  background: #044fa3;
   color: #fff;
   font-size: 16px;
   font-weight: 500;
@@ -86,7 +108,7 @@
 /* ── Create account link ── */
 .login-card__create-link {
   font-size: 14px;
-  color: #044FA3;
+  color: #044fa3;
   background: none;
   border: none;
   cursor: pointer;
@@ -102,12 +124,13 @@
 .login-page__guest-btn {
   margin-top: 24px;
   padding: 16px 40px;
-  background: #D94256;
+  background: #d94256;
   color: #fff;
   font-size: 16px;
   font-weight: 700;
   border: none;
   border-radius: 50px;
+  box-shadow: 0 10px 25px rgba(217, 66, 86, 0.25);
   cursor: pointer;
   width: 100%;
   max-width: 420px;
