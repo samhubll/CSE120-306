@@ -2,8 +2,8 @@ flask
 flask_login 
 opencv-python 
 opencv-python-headless 
---break-system-packages 
 flask_sqlalchemy 
-flask_cors dotenv 
+flask_cors 
+dotenv 
 pillow 
 inference
