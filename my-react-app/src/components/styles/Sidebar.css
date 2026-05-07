@@ -19,6 +19,7 @@
 
   z-index: 1000;
 
+  background: #f0f2f5;
   border-right: 1px solid #d1d9e6;
 
   /* Mobile slide animation */
@@ -43,9 +44,6 @@
   display: flex;
   flex-direction: column;
   min-height: 100%;
-
-  /* Inherit theme background */
-  background: inherit;
 }
 
 .sidebar__bottom {
