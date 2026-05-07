@@ -25,7 +25,7 @@ echo "  Activating virtual environment..."
 source "$VENV_DIR/bin/activate"
 
 echo "  Installing Python dependencies..."
-pip install -r requirements.txt --silent
+pip install -r requirements.txt
 
 echo "  Installing system dependencies..."
 sudo apt update -qq
@@ -55,7 +55,7 @@ echo "Starting React frontend..."
 cd "$FRONTEND_DIR" || { echo "ERROR: Could not find frontend directory '$FRONTEND_DIR'"; exit 1; }
 
 echo "  Installing npm packages..."
-npm install --silent
+npm install
 
 echo "  Launching Vite..."
 npm run dev &
