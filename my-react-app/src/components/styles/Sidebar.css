@@ -1,40 +1,116 @@
+/* =========================================================
+   SIDEBAR LAYOUT
+========================================================= */
+
 .sidebar {
   position: fixed;
   top: 0;
+  bottom: 0;
   left: 0;
+
   width: 260px;
   min-height: 100vh;
-  background: #f0f2f5;
-  border-right: 1px solid #d1d9e6;
+
   display: flex;
   flex-direction: column;
+
   box-sizing: border-box;
   padding: 0;
-  z-index: 100;
-  transition: background 0.2s, border-color 0.2s;
+
+  z-index: 1000;
+
+  border-right: 1px solid #d1d9e6;
+
+  /* Mobile slide animation */
+  transform: translateX(-100%);
+  transition:
+    background 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease,
+    transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-/* ── Dark Mode ── */
+/* Sidebar opens on mobile */
+.sidebar.is-open {
+  transform: translateX(0);
+}
+
+/* =========================================================
+   SIDEBAR INNER CONTAINER
+========================================================= */
+
+.sidebar__inner {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+
+  /* Inherit theme background */
+  background: inherit;
+}
+
+.sidebar__bottom {
+  margin-top: auto;
+}
+
+/* =========================================================
+   LIGHT THEME
+========================================================= */
+
+.light .sidebar {
+  background: #f0f2f5;
+  border-right: 1px solid #d1d9e6;
+}
+
+.light .sidebar__divider {
+  background: rgba(0, 0, 0, 0.08);
+}
+
+.light .nav-btn,
+.light .sidebar__user {
+  color: #1a1a1a;
+}
+
+.light .nav-btn__icon,
+.light .sidebar__user svg {
+  color: #044FA3;
+}
+
+/* DEFAULT = LIGHT MODE */
+.nav-btn:hover:not(.active) {
+  background: #c4c4c4;
+  color: #044FA3;
+}
+
+.light .nav-btn.active {
+  background: #044FA3;
+  color: #ffffff;
+}
+
+.light .nav-btn.active .nav-btn__icon {
+  color: #ffffff;
+}
+
+/* =========================================================
+   DARK THEME
+========================================================= */
+
 .dark .sidebar {
-  background: #161b22 !important; /* Your Dark Mode background */
-  border-right: 1px solid #30363d;
-}
-
-.dark .sidebar__inner {
   background: #161b22;
+  border-right: 1px solid #30363d;
 }
 
 .dark .sidebar__divider {
   background: #30363d;
 }
 
-.dark .nav-btn {
+.dark .nav-btn,
+.dark .sidebar__user {
   color: #c9d1d9;
 }
 
-.dark .nav-btn:hover {
-  background: #21262d;
-  color: #e6edf3;
+.dark .nav-btn__icon,
+.dark .sidebar__user svg {
+  color: #58a6ff;
 }
 
 .dark .nav-btn:hover:not(.active) {
@@ -47,26 +123,11 @@
   color: #ffffff;
 }
 
-.dark .nav-btn__icon {
-  color: #58a6ff;
-}
-
 .dark .nav-btn.active .nav-btn__icon {
   color: #ffffff;
 }
 
-.dark .sidebar__user {
-  color: #c9d1d9;
-}
-
-.dark .sidebar__user svg {
-  color: #58a6ff;
-}
-
-.dark .logout-btn {
-  color: #f85149;
-}
-
+.dark .logout-btn,
 .dark .logout-btn svg {
   color: #f85149;
 }
@@ -75,46 +136,16 @@
   background: rgba(248, 81, 73, 0.1);
 }
 
-/* ── Light Mode Override ── */
-.light .sidebar {
-  background: #f0f2f5 !important; /* Your Blue/Purple choice */
-  border-right: 1px solid #d1d9e6;
-}
+/* =========================================================
+   LOGO
+========================================================= */
 
-.light .nav-btn, 
-.light .sidebar__user {
-  color: #1a1a1a;
-}
-
-.light .nav-btn__icon,
-.light .sidebar__user svg {
-  color: #044FA3;
-}
-
-.light .nav-btn:hover:not(.active) {
-  background: #d6dbe3;
-  color: #044FA3;
-}
-
-.light .sidebar__inner {
-  background: #f0f2f5;
-}
-
-.light .nav-btn.active {
-  background: rgba(255, 255, 255, 0.3);
-  color: #ffffff;
-}
-
-.light .sidebar__divider {
-  background: rgba(255, 255, 255, 0.2);
-}
-
-/* ── Logo ── */
 .sidebar__logo-container {
-  padding: 32px 24px 20px; /* Increased top padding to give the logo room */
+  padding: 32px 24px 20px;
+
   display: flex;
   align-items: center;
-  justify-content: center; /* Center the logo instead of flex-start */
+  justify-content: center;
 }
 
 .sidebar__logo {
@@ -124,70 +155,99 @@
 
 .sidebar__logo-fallback {
   display: none;
+
   color: #044FA3;
   font-weight: 700;
   font-size: 18px;
 }
 
-/* ── Divider ── */
+/* =========================================================
+   DIVIDER
+========================================================= */
+
 .sidebar__divider {
   height: 1px;
-  background: #b0b0b0;
   margin: 0 0 8px 0;
-  transition: background 0.2s;
+
+  background: #b0b0b0;
+
+  transition: background 0.2s ease;
 }
 
-/* ── Nav ── */
+/* =========================================================
+   NAVIGATION
+========================================================= */
 
 .sidebar__nav {
   display: flex;
   flex-direction: column;
+
   gap: 2px;
   padding: 8px 10px 0;
-  flex-grow: 1; /* This ensures it fills the middle space */
+
+  flex-grow: 1;
 }
 
 .sidebar__spacer {
   flex: 1;
 }
 
-/* ── Nav Button ── */
+/* =========================================================
+   NAV BUTTON
+========================================================= */
+
 .nav-btn {
   display: flex;
   align-items: center;
+  position: relative;
+  z-index: 1;
+
   gap: 14px;
+
   width: 100%;
   padding: 11px 16px;
+
   background: transparent;
   border: none;
   border-radius: 10px;
-  color: #1a1a1a;
+
+  cursor: pointer;
+
+  text-align: left;
+
+  font-family: "Segoe UI", sans-serif;
   font-size: 15px;
   font-weight: 400;
-  cursor: pointer;
-  text-align: left;
-  transition: background 0.15s ease, color 0.15s ease;
-  font-family: 'Segoe UI', sans-serif;
+
   box-sizing: border-box;
+
+  transition:
+    background 0.15s ease,
+    color 0.15s ease,
+    box-shadow 0.15s ease;
 }
 
-.nav-btn:hover {
-  background: #c4c4c4;
-}
-
+/* Active button */
 .nav-btn.active {
-  background: #044FA3; /* Your brand blue */
+  background: #044FA3;
   color: #ffffff;
+
   font-weight: 600;
-  box-shadow: 0 4px 12px rgba(4, 79, 163, 0.2); /* Glow effect to make it pop */
+
+  box-shadow: 0 4px 12px rgba(4, 79, 163, 0.2);
 }
 
-/* ── Nav Icon ── */
+/* =========================================================
+   NAV ICON
+========================================================= */
+
 .nav-btn__icon {
   display: flex;
   align-items: center;
-  color: #044FA3;
+
   flex-shrink: 0;
+
+  color: #044FA3;
 }
 
 .nav-btn.active .nav-btn__icon {
@@ -198,49 +258,71 @@
   display: none;
 }
 
-/* ── Auth Section ── */
+/* =========================================================
+   AUTH SECTION
+========================================================= */
+
 .sidebar__auth {
-  padding: 0 10px;
   display: flex;
   flex-direction: column;
+
   gap: 2px;
+  padding: 0 10px;
 }
 
-/* ── Guest / User row ── */
+/* =========================================================
+   USER ROW
+========================================================= */
+
 .sidebar__user {
   display: flex;
   align-items: center;
+
   gap: 14px;
   padding: 11px 16px;
-  color: #1a1a1a;
+
   font-size: 15px;
-  font-family: 'Segoe UI', sans-serif;
-  transition: color 0.2s;
+  font-family: "Segoe UI", sans-serif;
+
+  transition: color 0.2s ease;
 }
 
 .sidebar__user svg {
-  color: #044FA3;
   flex-shrink: 0;
 }
 
-/* ── Logout Button ── */
+/* =========================================================
+   LOGOUT BUTTON
+========================================================= */
+
 .logout-btn {
   display: flex;
   align-items: center;
+
   gap: 14px;
+
   width: 100%;
   padding: 11px 16px;
+
   background: transparent;
+
   border: none;
   border-radius: 10px;
+
   color: #D94256;
-  font-size: 15px;
-  font-weight: 500;
+
   cursor: pointer;
   text-align: left;
-  transition: background 0.15s ease, color 0.15s ease;
-  font-family: 'Segoe UI', sans-serif;
+
+  font-size: 15px;
+  font-weight: 500;
+  font-family: "Segoe UI", sans-serif;
+
   box-sizing: border-box;
+
+  transition:
+    background 0.15s ease,
+    color 0.15s ease;
 }
 
 .logout-btn svg {
@@ -252,99 +334,63 @@
   background: #f0d0d4;
 }
 
-/* --- Mobile Toggle Button (Visible only on small screens) --- */
+/* =========================================================
+   MOBILE TOGGLE BUTTON
+========================================================= */
+
 .mobile-toggle {
-  display: flex;
   position: fixed;
-  top: 1rem;
-  left: 1rem;
-  z-index: 1001; /* Above the sidebar */
+
+  top: 15px;
+  left: 15px;
+
+  z-index: 1100;
+
+  display: flex;
+
   background: #1a1a1a;
-  color: #fff;
-  border: 1px solid #333;
+  color: white;
+
   padding: 8px;
+
   border-radius: 6px;
+  border: 1px solid #333;
+
   cursor: pointer;
 }
 
-/* --- The Overlay (Darkens background when menu is open) --- */
+/* =========================================================
+   SIDEBAR OVERLAY
+========================================================= */
+
 .sidebar-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.6);
-  backdrop-filter: blur(2px);
+
   z-index: 999;
+
+  background: rgba(0, 0, 0, 0.6);
+
+  backdrop-filter: blur(2px);
 }
 
-/* --- Sidebar Base Mobile Styles --- */
-.sidebar {
-  position: fixed;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  width: 260px;
-  z-index: 1000;
-  display: flex;
-  flex-direction: column;
-  
-  /* The Magic: Hide it to the left */
-  transform: translateX(-100%);
-  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-}
+/* =========================================================
+   DESKTOP STYLES
+========================================================= */
 
-/* Slide in when active */
-.sidebar.is-open {
-  transform: translateX(0);
-}
-
-/* --- Desktop Styles (Screen widths above 1024px) --- */
 @media (min-width: 1024px) {
-  .mobile-toggle, 
+
+  .mobile-toggle,
   .sidebar-overlay {
-    display: none; /* Hide toggle and overlay on desktop */
+    display: none;
   }
 
   .sidebar {
-    position: relative; /* Put it back in the document flow */
-    transform: translateX(0); /* Always visible */
+    position: relative;
+
     width: 260px;
     height: 100vh;
+
+    transform: translateX(0);
   }
-}
-
-.mobile-toggle {
-  /* This removes it from the Flexbox calculation */
-  position: absolute; 
-  top: 15px;
-  left: 15px;
-  
-  /* Ensure it stays on top */
-  z-index: 1100; 
-  
-  /* Standard styling */
-  display: flex;
-  background: #1a1a1a;
-  color: white;
-  padding: 8px;
-  border-radius: 4px;
-  border: 1px solid #333;
-  cursor: pointer;
-}
-
-@media (min-width: 1024px) {
-  .mobile-toggle {
-    display: none; /* Hide on desktop */
-  }
-}
-
-
-.sidebar__inner {
-  display: flex;
-  flex-direction: column;
-  min-height: 100%;
-  background-color: #f0f2f5; /* Inherit background from .sidebar */
-}
-
-.sidebar__bottom {
-  margin-top: auto;
 }
