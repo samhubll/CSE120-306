@@ -3,13 +3,13 @@
   top: 0;
   left: 0;
   width: 260px;
-  height: 100vh;
-  background: #f8f9fc;
-  border-right: 1px solid #e2e8f0;
+  min-height: 100vh;
+  background: #f0f2f5;
+  border-right: 1px solid #d1d9e6;
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
-  padding: 0 0 24px 0;
+  padding: 0;
   z-index: 100;
   transition: background 0.2s, border-color 0.2s;
 }
@@ -73,18 +73,18 @@
 
 /* ── Light Mode Override ── */
 .light .sidebar {
-  background: #4A5CBF; /* Your Blue/Purple choice */
-  border-right: none;
+  background: #f0f2f5 !important; /* Your Blue/Purple choice */
+  border-right: 1px solid #d1d9e6;
 }
 
 .light .nav-btn, 
 .light .sidebar__user {
-  color: #ffffff;
+  color: #1a1a1a;
 }
 
 .light .nav-btn__icon,
 .light .sidebar__user svg {
-  color: #ffffff;
+  color: #044FA3;
 }
 
 .light .nav-btn:hover {
@@ -165,12 +165,6 @@
 .nav-btn:hover {
   background: #c4c4c4;
 }
-
-/* .nav-btn.active {
-  background: #044FA3;
-  color: #ffffff;
-  font-weight: 600;
-} */
 
 .nav-btn.active {
   background: #044FA3; /* Your brand blue */
@@ -339,7 +333,8 @@
 .sidebar__inner {
   display: flex;
   flex-direction: column;
-  height: 100%;
+  min-height: 100%;
+  background-color: #f0f2f5; /* Inherit background from .sidebar */
 }
 
 .sidebar__bottom {
