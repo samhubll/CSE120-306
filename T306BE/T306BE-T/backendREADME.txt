@@ -4,7 +4,8 @@ Backend README instructions
 
 python3 -m venv venv
 source venv/bin/activate
-pip install -r requirements.txt
+
+pip install flask flask_login opencv-python opencv-python-headless --break-system-packages flask_sqlalchemy flask_cors dotenv pillow inference
 
 #update bash files
 
