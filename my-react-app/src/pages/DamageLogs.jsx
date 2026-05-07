@@ -212,6 +212,10 @@ export default function DamageLogPage({ darkMode }) {
     e.preventDefault();
     const fd = new FormData(e.target);
 
+    console.log('trailer_number:', fd.get('trailer_number'));
+    console.log('damage_type:', fd.get('damage_type'));
+    console.log('damaged:', fd.get('damaged'));
+
     const payload = {
       trailer_number: fd.get('trailer_number'),
       damage_type:    fd.get('damage_type'),
@@ -223,8 +227,9 @@ export default function DamageLogPage({ darkMode }) {
       const res = await fetch('/api/damage-logs', {
         method:      'POST',
         credentials: 'include',
-        headers:     { 'Content-Type': 'application/json' },
-        body:        JSON.stringify(payload),
+        // headers:     { 'Content-Type': 'application/json' },
+        // body:        JSON.stringify(payload),
+        body: fd,
       });
 
       if (!res.ok) {
@@ -470,14 +475,14 @@ export default function DamageLogPage({ darkMode }) {
                 />
               </div>
 
-            <div
+            {/* <div
           className="history-grid"
                 style={{
                   gridTemplateColumns: expanded ? "repeat(4, 1fr)" : "1fr 1fr",
                   gridAutoRows: expanded ? "180px" : "120px",
                       }}
             >
-            </div>
+            </div> */}
 
 
               <div className="modal-actions">
