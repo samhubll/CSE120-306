@@ -377,3 +377,80 @@
   padding-top: 8px;
   line-height: 1.5;
 }
+
+/* ── COLLAPSIBLE METRICS ── */
+
+.metrics-wrapper {
+  margin-top: 14px;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  overflow: hidden;
+  background-color: var(--panel-alt-bg);
+}
+
+/* clickable top bar */
+.metrics-toggle {
+  width: 100%;
+  background: transparent;
+  border: none;
+  outline: none;
+  padding: 12px 14px;
+  cursor: pointer;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  color: var(--metric-accent);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+
+  transition: background-color 0.2s ease;
+}
+
+.metrics-toggle:hover {
+  background-color: rgba(255,255,255,0.03);
+}
+
+.metrics-toggle__icon {
+  font-size: 14px;
+  transition: transform 0.25s ease;
+}
+
+/* rotate arrow when open */
+.metrics-toggle__icon.open {
+  transform: rotate(90deg);
+}
+
+/* expandable area */
+.metrics-content {
+  max-height: 0;
+  overflow: hidden;
+  opacity: 0;
+
+  transition:
+    max-height 0.35s ease,
+    opacity 0.25s ease,
+    padding 0.25s ease;
+
+  padding: 0 15px;
+}
+
+/* active/open state */
+.metrics-content.open {
+  max-height: 400px;
+  opacity: 1;
+  padding: 0 15px 15px 15px;
+}
+
+/* optional smoother table spacing */
+.metrics-table tbody tr {
+  transition: background-color 0.15s ease;
+}
+
+.metrics-table tbody tr:hover {
+  background-color: rgba(255,255,255,0.025);
+}

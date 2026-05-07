@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
-import './styles/DamageMonitor.css';
-
+import "./styles/DamageMonitor.css";
 
 // --- Sub-component: HistorySection ---
 // Updated to handle 'expanded' prop for displaying more than 4 items
@@ -131,6 +130,7 @@ export default function DamageMonitor({
 }) {
   const [refreshHistory, setRefreshHistory] = useState(0);
   const [historyExpanded, setHistoryExpanded] = useState(false); // NEW STATE
+  const [showMetrics, setShowMetrics] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [jobId, setJobId] = useState(null);
@@ -241,20 +241,20 @@ export default function DamageMonitor({
     console.log("[FRONTEND] handleAnalyzeVideo called");
     console.log("[FRONTEND] mode =", mode);
     console.log("[FRONTEND] videoFile =", videoFile);
-  
+
     if (!videoFile) {
       console.log("[FRONTEND] no video file");
       setError("No video uploaded");
       return;
     }
-  
+
     setLoading(true);
     setError("");
     setVideoResult(null);
-  
+
     const formData = new FormData();
     formData.append("video", videoFile);
-  
+
     try {
       console.log("[FRONTEND] sending /api/analyze-video request");
       const response = await fetch("/api/analyze-video", {
@@ -262,12 +262,12 @@ export default function DamageMonitor({
         credentials: "include",
         body: formData,
       });
-  
+
       console.log("[FRONTEND] response status =", response.status);
-  
+
       const data = await response.json();
       console.log("[FRONTEND] response data =", data);
-  
+
       if (response.ok && data.success) {
         setJobId(data.job_id);
         setLiveUrl(data.live_url);
@@ -347,8 +347,7 @@ export default function DamageMonitor({
         flexDirection: "column",
       }}
     >
-      <style>{
-`
+      <style>{`
 
   .main-layout { 
     display: grid; 
@@ -453,8 +452,7 @@ export default function DamageMonitor({
   .preview-content { flex: 1; background: #000; border-radius: 8px; position: relative; overflow: hidden; border: 1px solid ${colors.grid}; min-height: 0; display: flex; align-items: center; justify-content: center; }
   .json-display { flex: 1; background: #000; color: ${colors.success}; padding: 20px; border-radius: 8px; font-family: var(--font-mono); font-size: 11px; overflow-y: auto; overflow-x: hidden; white-space: pre-wrap; word-break: break-all; border: 1px solid ${colors.grid}; }
   .run-btn { width: 100%; background: ${colors.accent}; color: white; border: none; padding: 16px; border-radius: 10px; font-weight: 800; cursor: pointer; margin-top: 1vh; transition: 0.2s; }
-`
-      }</style>
+`}</style>
 
       <header style={{ marginBottom: "20px" }}>
         <h1
@@ -466,8 +464,7 @@ export default function DamageMonitor({
             letterSpacing: "normal",
           }}
         >
-          System Monitor{" "}
-          <span style={{ color: colors.accent }}> </span>
+          System Monitor <span style={{ color: colors.accent }}> </span>
         </h1>
       </header>
 
@@ -618,11 +615,15 @@ export default function DamageMonitor({
                   onClick={() => {
                     console.log("[FRONTEND] execute button clicked");
                     console.log("[FRONTEND] mode at click =", mode);
-                  mode === "image" ? handleAnalyzeImage() : handleAnalyzeVideo();
-                }}
-                disabled={loading || (mode === "image" ? !imageFile : !videoFile)}
-              >
-                {loading ? "PROCESSING..." : "EXECUTE INFERENCE"}
+                    mode === "image"
+                      ? handleAnalyzeImage()
+                      : handleAnalyzeVideo();
+                  }}
+                  disabled={
+                    loading || (mode === "image" ? !imageFile : !videoFile)
+                  }
+                >
+                  {loading ? "PROCESSING..." : "EXECUTE INFERENCE"}
                 </button>
               </div>
             </div>
@@ -741,63 +742,54 @@ export default function DamageMonitor({
                 return "// Initialize inference to stream data...";
               })()}
             </pre>
-           <div
-              className="metrics-panel"
-              style={{
-                backgroundColor: colors.cardBg,
-                padding: "15px",
-                borderRadius: "8px",
-                color: colors.text,
-                border: `1px solid ${colors.grid}`,
-                fontFamily: "var(--font-mono)",
-              }}
-            >
-              <h3
-                style={{
-                  margin: "0 0 10px 0",
-                  fontSize: "14px",
-                  color: colors.metricAccent,
-                }}
+            <div className="metrics-wrapper">
+              <button
+                className="metrics-toggle"
+                onClick={() => setShowMetrics(!showMetrics)}
               >
-                METRICS
-              </h3>
-              <table
-                style={{
-                  width: "100%",
-                  borderCollapse: "collapse",
-                  textAlign: "left",
-                }}
-              >
-                <thead>
-                  <tr>
-                    <th>Metric</th>
-                    <th>Score</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {[
-                    { label: "mAP@50", value: "75.2%" },
-                    { label: "Precision", value: "81.0%" },
-                    { label: "Recall", value: "67.9%" },
-                    { label: "F1 Score", value: "73.9%" },
-                  ].map((row) => (
-                    <tr key={row.label}>
-                      <td className="metrics-table__label">{row.label}</td>
-                      <td className="metrics-table__value">{row.value}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              <div
-                style={{
-                  fontSize: "10px",
-                  marginTop: "15px",
-                  color: "#666",
-                  borderTop: "1px solid #333",
-                  paddingTop: "8px",
-                }}
-              >
-                ENGINE_INFO: RF-DETR Multi-Class v4.2 [28 Classes]
+                <span>Performance Metrics</span>
+
+                <span
+                  className={`metrics-toggle__icon ${
+                    showMetrics ? "open" : ""
+                  }`}
+                >
+                  ▶
+                </span>
+              </button>
+
+              <div className={`metrics-content ${showMetrics ? "open" : ""}`}>
+                <div className="metrics-panel">
+                  <h3 className="metrics-panel__title">Detection Statistics</h3>
+
+                  <table className="metrics-table">
+                    <thead>
+                      <tr>
+                        <th>Metric</th>
+                        <th>Score</th>
+                      </tr>
+                    </thead>
+
+                    <tbody>
+                      {[
+                        { label: "mAP@50", value: "75.2%" },
+                        { label: "Precision", value: "81.0%" },
+                        { label: "Recall", value: "67.9%" },
+                        { label: "F1 Score", value: "73.9%" },
+                      ].map((row) => (
+                        <tr key={row.label}>
+                          <td className="metrics-table__label">{row.label}</td>
+
+                          <td className="metrics-table__value">{row.value}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+
+                  <div className="metrics-panel__footer">
+                    ENGINE_INFO: RF-DETR Multi-Class v4.2 [28 Classes]
+                  </div>
+                </div>
               </div>
             </div>
           </div>
