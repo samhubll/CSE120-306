@@ -6,4 +6,4 @@ flask_sqlalchemy
 flask_cors 
 dotenv 
 pillow 
-inference
+inference-sdk
