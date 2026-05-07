@@ -32,12 +32,21 @@
 /* ── Base ── */
 *, *::before, *::after { box-sizing: border-box; }
 
+:root {
+  --bg-color: #f8fafc;
+  --text-color: #1e293b;
+  /* ... your existing vars ... */
+
+  --font-primary: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'Monaco', 'Courier New', monospace;
+}
+
 body {
   margin: 0;
   background-color: var(--bg-color);
   color: var(--text-color);
+  font-family: var(--font-primary);  /* add this */
   transition: background-color 0.3s ease, color 0.3s ease;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
 
 /* ── Shared Page Wrapper ── */
@@ -56,6 +65,14 @@ body {
   flex-direction: column;
   padding: 20px;
 }
+
+body, #root {
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    height: 100vh;
+    width: 100vw;
+  }
 
 /* ── Shared Card ── */
 .card {
