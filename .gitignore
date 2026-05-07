@@ -12,6 +12,7 @@ venv312/
 **/.venv/
 **/instance/
 *.db
+*app.db
 
 # --- Frontend ---
 node_modules/

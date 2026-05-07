@@ -10,7 +10,7 @@ import React, { useState, useRef, useEffect } from 'react';
 //   { id: 5, label: "Camera 6", stream: "/api/camera/5/live-processed" },
 // ];
 const CAMERAS = [
-  // { id: 0, label: "Mac Webcam", stream: "/api/camera/0/live-processed" },
+  { id: 0, label: "Mac Webcam", stream: "/api/camera/0/live-processed" },
   { id: 1, label: "Camera 02",  stream: "/api/camera/1/live-processed"},
 ];
 
@@ -133,7 +133,7 @@ export default function LiveFootage({ darkMode }) {
 
   return (
     <div className="page" style={{ 
-      padding: "20px", 
+      padding: "20px 40px 40px 40px", 
       minHeight: "100vh", 
       backgroundColor: colors.pageBg,
       transition: "background-color 0.3s ease",

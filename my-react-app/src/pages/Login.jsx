@@ -1,57 +1,74 @@
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import "./styles/Login.css";
-
-
+import AuthLayout from "../layouts/AuthLayout";
 
 export default function Login({ onLogin }) {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const navigate = useNavigate();
+  const [loading, setLoading] = useState(false);
+  const [success, setSuccess] = useState("");
+
+  const usernameRef = useRef(null);
+
+  useEffect(() => {
+    usernameRef.current?.focus();
+  }, []);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
 
+    // ✅ INPUT VALIDATION (MUST BE FIRST THING)
+    if (!username || !password) {
+      setError("Please enter both username and password");
+      return;
+    }
+
+    setLoading(true);
+
     try {
       const response = await fetch("/api/login", {
         method: "POST",
         headers: {
-          "Content-Type": "application/json"
+          "Content-Type": "application/json",
         },
         credentials: "include",
-        body: JSON.stringify({
-          username,
-          password
-        })
+        body: JSON.stringify({ username, password }),
       });
 
       const data = await response.json();
 
       if (response.ok && data.success) {
-        onLogin(data.user);
-        navigate("/damage-monitor");
+        setSuccess("Login successful!");
+
+        setTimeout(() => {
+          onLogin(data.user);
+          navigate("/damage-monitor");
+        }, 500);
       } else {
         setError(data.message || "Login failed");
       }
     } catch (err) {
       setError("Could not connect to server");
+    } finally {
+      setLoading(false);
     }
   };
 
-
   const handleGuest = () => {
-  onLogin({
-    username: "Guest",
-    isGuest: true,
-  });
+    onLogin({
+      username: "Guest",
+      isGuest: true,
+    });
 
-  navigate("/live-footage");
-};
+    navigate("/live-footage");
+  };
 
   return (
-    <div className="login-page">
+    <AuthLayout>
       <div className="login-card">
         <img
           src="/src/assets/USCS_Logo_Large.png"
@@ -61,42 +78,60 @@ export default function Login({ onLogin }) {
 
         <h1 className="login-card__title">User Login</h1>
 
-        <input
-          className="login-card__input"
-          type="text"
-          value={username}
-          onChange={(e) => setUsername(e.target.value)}
-          placeholder="Username"
-        />
+        <div className="form-message-slot">
+          <p
+            className={`form-message ${error ? "error" : success ? "success" : ""}`}
+          >
+            {error || success || " "}
+          </p>
+        </div>
 
-        <input
-          className="login-card__input"
-          type="password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          placeholder="Password"
-        />
+        <form onSubmit={handleSubmit}>
+          <input
+            ref={usernameRef}
+            className="login-card__input"
+            type="text"
+            value={username}
+            onChange={(e) => {
+              setUsername(e.target.value);
+              setError("");
+              setSuccess("");
+            }}
+            placeholder="Username"
+          />
 
-        <button
-          className="login-card__btn-login"
-          type="button"
-          onClick={handleSubmit}
-        >
-          Login
+          <input
+            className="login-card__input"
+            type="password"
+            value={password}
+            onChange={(e) => {
+              setPassword(e.target.value);
+              setError("");
+              setSuccess("");
+            }}
+            placeholder="Password"
+          />
+
+          <button
+            className="login-card__btn-login"
+            type="submit"
+            disabled={loading}
+          >
+            {loading ? "Logging in..." : "Login"}
+          </button>
+        </form>
+
+        <button className="login-page__guest-btn" onClick={handleGuest}>
+          Continue Without Account →
         </button>
 
-        {error && <p style={{ color: "red" }}>{error}</p>}
-
-        <a className="login-card__create-link" 
+        <a
+          className="login-card__create-link"
           onClick={() => navigate("/register")}
-          style={{ cursor: "pointer" }}>
+        >
           Create New Account
         </a>
       </div>
-
-      <button className="login-page__guest-btn" onClick={handleGuest}>
-        Continue Without Account →
-      </button>
-    </div>
+    </AuthLayout>
   );
 }

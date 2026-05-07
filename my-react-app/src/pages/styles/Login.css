@@ -1,27 +1,40 @@
-.login-page {
+.auth-page {
   position: fixed;
   inset: 0;
-  background-color: #044FA3;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
+
+  background: linear-gradient(135deg, #044fa3 0%, #062a5c 50%, #020617 100%);
+
   padding: 24px;
   box-sizing: border-box;
-  font-family: 'Segoe UI', sans-serif;
+  font-family: "Segoe UI", sans-serif;
+
+  user-select: none;
 }
 
 /* ── White card ── */
 .login-card {
-  background: #ffffff;
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(10px);
+
+  border: 1px solid rgba(255, 255, 255, 0.2);
+
   border-radius: 20px;
   padding: 40px 48px;
+
   width: 100%;
   max-width: 420px;
+
+  height: 90vh;
+
   display: flex;
   flex-direction: column;
   align-items: center;
-  box-shadow: 0 8px 40px rgba(0, 0, 0, 0.25);
+
+  box-shadow: 0 12px 50px rgba(0, 0, 0, 0.35);
 }
 
 /* ── Logo ── */
@@ -33,10 +46,11 @@
 
 /* ── Title ── */
 .login-card__title {
-  font-size: 36px;
-  font-weight: 400;
+  font-size: 34px;
+  font-weight: 600;
   color: #111;
-  margin: 0 0 28px 0;
+
+  margin: 5px;
   letter-spacing: -0.5px;
 }
 
@@ -52,7 +66,7 @@
   box-sizing: border-box;
   outline: none;
   margin-bottom: 14px;
-  transition: border-color 0.2s ease;
+  transition: all 0.2s ease;
 }
 
 .login-card__input::placeholder {
@@ -60,14 +74,15 @@
 }
 
 .login-card__input:focus {
-  border-color: #044FA3;
+  border-color: #044fa3;
+  box-shadow: 0 0 0 3px rgba(4, 79, 163, 0.15);
 }
 
 /* ── Login button ── */
 .login-card__btn-login {
   width: 100%;
   padding: 15px;
-  background: #044FA3;
+  background: #044fa3;
   color: #fff;
   font-size: 16px;
   font-weight: 500;
@@ -86,12 +101,13 @@
 /* ── Create account link ── */
 .login-card__create-link {
   font-size: 14px;
-  color: #044FA3;
+  color: #044fa3;
   background: none;
   border: none;
   cursor: pointer;
   text-decoration: none;
   padding: 0;
+  margin-top: 8px;
 }
 
 .login-card__create-link:hover {
@@ -100,21 +116,162 @@
 
 /* ── Continue without account button ── */
 .login-page__guest-btn {
-  margin-top: 24px;
+  margin-top: 3px;
   padding: 16px 40px;
-  background: #D94256;
+  background: #d94256;
   color: #fff;
   font-size: 16px;
   font-weight: 700;
   border: none;
   border-radius: 50px;
+  box-shadow: 0 10px 25px rgba(217, 66, 86, 0.25);
   cursor: pointer;
   width: 100%;
-  max-width: 420px;
   letter-spacing: 0.01em;
   transition: background 0.2s ease;
 }
 
 .login-page__guest-btn:hover {
   background: #c0334a;
+}
+
+/* ───────────────────────────── */
+/*         DARK MODE LOGIN       */
+/* ───────────────────────────── */
+
+.dark .auth-page {
+  background: linear-gradient(135deg, #020617 0%, #0f172a 50%, #161b22 100%);
+}
+
+.dark .login-card {
+  background: rgba(22, 27, 34, 0.85);
+  border: 1px solid #30363d;
+  backdrop-filter: blur(12px);
+  box-shadow: 0 12px 50px rgba(0, 0, 0, 0.6);
+}
+
+.dark .login-card__title {
+  color: #f8fafc;
+}
+
+.dark .login-card__input {
+  background: #0d1117;
+  border: 1px solid #30363d;
+  color: #f8fafc;
+}
+
+.dark .login-card__input:hover {
+  border-color: #58a6ff;
+}
+
+.dark .login-card__input::placeholder {
+  color: #8b949e;
+}
+
+.dark .login-card__input:focus {
+  border-color: #044fa3;
+  box-shadow: 0 0 0 3px rgba(4, 79, 163, 0.25);
+}
+
+.dark .login-card__btn-login {
+  background: #044fa3;
+}
+
+.dark .login-card__btn-login:hover {
+  background: #033d80;
+}
+
+.dark .login-card__create-link {
+  color: #58a6ff;
+}
+
+.dark .login-page__guest-btn {
+  background: #f85149;
+}
+
+.dark .login-page__guest-btn:hover {
+  background: #d73a49;
+}
+
+.auth-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.login-wrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+
+  gap: 16px;
+
+  width: 100%;
+  max-width: 420px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.login-page__guest-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.error-text {
+  font-size: 13px;
+  color: #ff4d4f;
+  text-align: center;
+
+  opacity: 0;
+  transform: translateY(-2px);
+  transition: all 0.2s ease;
+}
+
+.error-text.show {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.form-message-slot {
+  height: 20px; /* 🔥 THIS prevents shifting */
+  margin-bottom: 12px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.form-message {
+  font-size: 13px;
+  text-align: center;
+  transition: all 0.2s ease;
+  opacity: 0;
+  min-height: 18px;
+  line-height: 18px;
+}
+
+.form-message.error,
+.form-message.success {
+  opacity: 1;
+}
+
+.form-message:not(:empty) {
+  opacity: 1;
+}
+
+.form-message.error {
+  color: #ff4d4f;
+}
+
+.form-message.success {
+  color: #2ecc71;
 }

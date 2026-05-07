@@ -1,4 +1,4 @@
-container {
+.damage-page-container {
   --bg-color: #f8fafc;
   --text-color: #1e293b;
   --subtext-color: #64748b;
@@ -32,9 +32,10 @@ container {
   --warning: #f97316;
 }
 
+
 /* ── Header Area ── */
 .header-area {
-  padding: 20px 40px 0 40px;
+  padding: 0px 40px 0 40px;
   flex-shrink: 0;
 }
 
@@ -43,7 +44,8 @@ container {
   flex-direction: row;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 20px;
+  margin-bottom: 30px;
+  margin-top: 20px;
 }
 
 /* ── Stats Grid ── */
@@ -384,4 +386,11 @@ container {
   text-align: center;
   padding: 60px 0;
   color: var(--subtext-color);
+}
+
+
+.subtext {
+  margin: 5px 0 0 0;
+  color: var(--subtext-color);
+  font-size: 0.9rem;
 }

@@ -48,9 +48,11 @@ venv/
 ENV/
 instance/      # This prevents your local app.db from being uploaded
 
+
 # --- Databases ---
 *.db
 *.sqlite3
+app.dp
 
 # --- Testing / Coverage ---
 htmlcov/

@@ -21,7 +21,6 @@ python3 combineApp.py
 
 ## kill port ##
 
-lsof -i : [port]
-kill -9 [PID]
+lsof -ti :5000 | xargs kill -9
 
 

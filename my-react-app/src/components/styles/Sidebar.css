@@ -372,10 +372,7 @@
   backdrop-filter: blur(2px);
 }
 
-/* =========================================================
-   DESKTOP STYLES
-========================================================= */
-
+/* --- Desktop Styles (Screen widths above 1024px) --- */
 @media (min-width: 1024px) {
 
   .mobile-toggle,

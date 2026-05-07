@@ -107,7 +107,7 @@ export default function Users({ user, darkMode }) {
       className="page"
       style={{
         boxSizing: "border-box",
-        padding: "20px",
+        padding: "20px 40px",
         minHeight: "100vh",
         backgroundColor: colors.pageBg,
         transition: "background-color 0.3s ease",
@@ -181,17 +181,18 @@ export default function Users({ user, darkMode }) {
         }
 
         .page__title {
-          color: ${colors.text};
-          margin: 0 0 5px 0;
-          font-size: 2rem;
-          font-weight: 700;
-        }
+  color: ${colors.text};
+  margin: 0 0 0 0;
+  font-size: 2rem;
+  font-weight: 700;
+}
 
-        .page__subtitle {
-          color: ${colors.subText};
-          margin-bottom: 24px;
-          font-size: 0.9rem;
-        }
+.page__subtitle {
+  color: ${colors.subText};
+  margin: 5px 0 24px 0;
+  font-size: 0.9rem;
+}
+
       `}</style>
 
       <h1 className="page__title">Users</h1>
