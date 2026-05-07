@@ -50,7 +50,7 @@
   font-weight: 600;
   color: #111;
 
-  margin: 0 0 28px 0;
+  margin: 5px;
   letter-spacing: -0.5px;
 }
 
@@ -140,12 +140,7 @@
 /* ───────────────────────────── */
 
 .dark .auth-page {
-  background: linear-gradient(
-    135deg,
-    #020617 0%,
-    #0f172a 50%,
-    #161b22 100%
-  );
+  background: linear-gradient(135deg, #020617 0%, #0f172a 50%, #161b22 100%);
 }
 
 .dark .login-card {
@@ -222,7 +217,7 @@
   padding: 0;
   margin: -1px;
   overflow: hidden;
-  clip: rect(0,0,0,0);
+  clip: rect(0, 0, 0, 0);
   white-space: nowrap;
   border: 0;
 }
@@ -230,4 +225,53 @@
 .login-page__guest-btn:disabled {
   opacity: 0.6;
   cursor: not-allowed;
+}
+
+.error-text {
+  font-size: 13px;
+  color: #ff4d4f;
+  text-align: center;
+
+  opacity: 0;
+  transform: translateY(-2px);
+  transition: all 0.2s ease;
+}
+
+.error-text.show {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.form-message-slot {
+  height: 20px; /* 🔥 THIS prevents shifting */
+  margin-bottom: 12px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.form-message {
+  font-size: 13px;
+  text-align: center;
+  transition: all 0.2s ease;
+  opacity: 0;
+  min-height: 18px;
+  line-height: 18px;
+}
+
+.form-message.error,
+.form-message.success {
+  opacity: 1;
+}
+
+.form-message:not(:empty) {
+  opacity: 1;
+}
+
+.form-message.error {
+  color: #ff4d4f;
+}
+
+.form-message.success {
+  color: #2ecc71;
 }

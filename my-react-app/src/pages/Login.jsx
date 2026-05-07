@@ -9,6 +9,7 @@ export default function Login({ onLogin }) {
   const [error, setError] = useState("");
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
+  const [success, setSuccess] = useState("");
 
   const usernameRef = useRef(null);
 
@@ -19,12 +20,14 @@ export default function Login({ onLogin }) {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
-    setLoading(true);
+
+    // ✅ INPUT VALIDATION (MUST BE FIRST THING)
     if (!username || !password) {
-      setError("Please fill in all fields");
-      setLoading(false);
+      setError("Please enter both username and password");
       return;
     }
+
+    setLoading(true);
 
     try {
       const response = await fetch("/api/login", {
@@ -39,8 +42,12 @@ export default function Login({ onLogin }) {
       const data = await response.json();
 
       if (response.ok && data.success) {
-        onLogin(data.user);
-        navigate("/damage-monitor");
+        setSuccess("Login successful!");
+
+        setTimeout(() => {
+          onLogin(data.user);
+          navigate("/damage-monitor");
+        }, 500);
       } else {
         setError(data.message || "Login failed");
       }
@@ -71,12 +78,25 @@ export default function Login({ onLogin }) {
 
         <h1 className="login-card__title">User Login</h1>
 
+        <div className="form-message-slot">
+          <p
+            className={`form-message ${error ? "error" : success ? "success" : ""}`}
+          >
+            {error || success || " "}
+          </p>
+        </div>
+
         <form onSubmit={handleSubmit}>
           <input
+            ref={usernameRef}
             className="login-card__input"
             type="text"
             value={username}
-            onChange={(e) => setUsername(e.target.value)}
+            onChange={(e) => {
+              setUsername(e.target.value);
+              setError("");
+              setSuccess("");
+            }}
             placeholder="Username"
           />
 
@@ -84,7 +104,11 @@ export default function Login({ onLogin }) {
             className="login-card__input"
             type="password"
             value={password}
-            onChange={(e) => setPassword(e.target.value)}
+            onChange={(e) => {
+              setPassword(e.target.value);
+              setError("");
+              setSuccess("");
+            }}
             placeholder="Password"
           />
 
