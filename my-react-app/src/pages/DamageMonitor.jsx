@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import './styles/DamageMonitor.css';
+
 
 // --- Sub-component: HistorySection ---
 // Updated to handle 'expanded' prop for displaying more than 4 items
@@ -161,6 +163,11 @@ export default function DamageMonitor({
     accent: "#6366f1",
     danger: "#ef4444",
     success: "#10b981",
+
+    jsonText: darkMode ? "#10b981" : "#065f46",
+    metricText: darkMode ? "#e5e7eb" : "#111827",
+    metricAccent: darkMode ? "#4f6ef7" : "#2563eb",
+    panelAltBg: darkMode ? "rgba(20, 26, 40, 0.8)" : "#f3f4f6",
   };
 
   const handleSelectHistory = async (fileName) => {
@@ -734,13 +741,14 @@ export default function DamageMonitor({
                 return "// Initialize inference to stream data...";
               })()}
             </pre>
-            <div
+           <div
               className="metrics-panel"
               style={{
-                backgroundColor: "rgba(20, 26, 40, 0.8)",
+                backgroundColor: colors.cardBg,
                 padding: "15px",
                 borderRadius: "8px",
-                color: "#e0e0e0",
+                color: colors.text,
+                border: `1px solid ${colors.grid}`,
                 fontFamily: "var(--font-mono)",
               }}
             >
@@ -748,7 +756,7 @@ export default function DamageMonitor({
                 style={{
                   margin: "0 0 10px 0",
                   fontSize: "14px",
-                  color: "#4f6ef7",
+                  color: colors.metricAccent,
                 }}
               >
                 METRICS
