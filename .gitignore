@@ -24,6 +24,7 @@ build/
 .DS_Store
 Thumbs.db
 *.log
+instance/*.db
 
 # --- App-Generated Evidence & Logs ---
 # Using **/ ensures these are ignored even if they are inside T306BE/T306BE-T/
