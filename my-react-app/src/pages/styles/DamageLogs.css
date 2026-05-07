@@ -283,12 +283,35 @@
   padding: 10px 20px;
   border-radius: 10px;
   background-color: transparent;
-  color: var(--text-color);
+  color: var(--text-color); 
   border: 1px solid var(--border-color);
   cursor: pointer;
   font-weight: bold;
   font-size: 0.85rem;
   transition: 0.2s;
+}
+
+.action-btn-outline.danger {
+  color: #D94256; /* The same red used in your logout button */
+  border: 1px solid #D94256;
+}
+
+/* Hover effect */
+.action-btn-outline.danger:hover {
+  background: #D94256;
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(217, 66, 86, 0.2);
+}
+
+/* Dark Mode Support */
+.dark .action-btn-outline.danger {
+  color: #f85149; /* Slightly brighter red for dark backgrounds */
+  border-color: #f85149;
+}
+
+.dark .action-btn-outline.danger:hover {
+  background: #f85149;
+  color: #ffffff;
 }
 
 .action-btn-outline.archived {
