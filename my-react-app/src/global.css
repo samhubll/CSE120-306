@@ -1,65 +1,52 @@
-/* ── Dark Mode (Default — matches System Monitor UI) ── */
+/* ── Light Mode (Default) ── */
 :root {
-  --bg-color: #0f172a;
-  --card-bg: #1a2236;
-  --text-color: #e2e8f0;
-  --subtext-color: #64748b;
-  --border-color: #1e2d45;
-  --grid: #1e2d45;
-
-  --accent: #6366f1;
-  --danger: #ef4444;
-  --success: #10b981;
-  --warning: #f59e0b;
-
-  --json-bg: #0a0f1e;
-  --json-text: #10b981;
-  --metric-text: #e2e8f0;
-  --metric-accent: #6366f1;
-  --panel-alt-bg: #111827;
-
-  --font-primary: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-mono: 'Monaco', 'Courier New', monospace;
-}
-
-/* ── Light Mode (opt-in via .light class) ── */
-:root.light {
   --bg-color: #f8fafc;
-  --card-bg: #ffffff;
   --text-color: #1e293b;
   --subtext-color: #64748b;
+  --card-bg: #ffffff;
   --border-color: #e2e8f0;
-  --grid: #e2e8f0;
-
   --accent: #6366f1;
   --danger: #ef4444;
   --success: #10b981;
   --warning: #f59e0b;
+  --grid: rgba(0, 0, 0, 0.05);
+}
 
-  --json-bg: #f0fdf4;
-  --json-text: #065f46;
-  --metric-text: #111827;
-  --metric-accent: #2563eb;
-  --panel-alt-bg: #f3f4f6;
+/* text: darkMode ? '#f8fafc' : '#1e293b',
+    subText: darkMode ? '#94a3b8' : '#64748b',
+    cardBg: darkMode ? '#1e293b' : '#ffffff',
+    grid: darkMode ? '#334155' : '#e2e8f0',
+    tooltipBg: darkMode ? '#0f172a' : '#ffffff',
+    accent: '#6366f1' */
+
+/* ── Dark Mode ── */
+:root.dark {
+  --bg-color: #0f172a;
+  --text-color: #f8fafc;
+  --subtext-color: #94a3b8;
+  --card-bg: #1e293b;
+  --border-color: #334155;
+  --grid: rgba(255, 255, 255, 0.05);
 }
 
 /* ── Base ── */
 *, *::before, *::after { box-sizing: border-box; }
 
+:root {
+  --bg-color: #f8fafc;
+  --text-color: #1e293b;
+  /* ... your existing vars ... */
+
+  --font-primary: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'Monaco', 'Courier New', monospace;
+}
+
 body {
   margin: 0;
   background-color: var(--bg-color);
   color: var(--text-color);
-  font-family: var(--font-primary);
+  font-family: var(--font-primary);  /* add this */
   transition: background-color 0.3s ease, color 0.3s ease;
-}
-
-body, #root {
-  margin: 0;
-  padding: 0;
-  overflow: hidden;
-  height: 100vh;
-  width: 100vw;
 }
 
 /* ── Shared Page Wrapper ── */
@@ -79,13 +66,21 @@ body, #root {
   padding: 20px;
 }
 
+body, #root {
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    height: 100vh;
+    width: 100vw;
+  }
+
 /* ── Shared Card ── */
 .card {
   background-color: var(--card-bg);
   border: 1px solid var(--border-color);
   border-radius: 16px;
   padding: 24px;
-  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
   transition: background-color 0.3s ease;
 }
 
@@ -96,7 +91,7 @@ body, #root {
 .card--chart {
   border-radius: 20px;
   padding: 30px;
-  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.05);
 }
 
 /* ── Shared Page Header ── */
@@ -153,6 +148,7 @@ body, #root {
 
 .btn--outline-danger {
   background-color: transparent;
+  color: var(--danger);
   border: 1px solid var(--border-color);
   color: var(--subtext-color);
 }
@@ -174,31 +170,31 @@ body, #root {
 
 .tag--damaged {
   color: var(--danger);
-  background-color: rgba(239, 68, 68, 0.15);
+  background-color: rgba(239, 68, 68, 0.1);
   border: 1px solid var(--danger);
 }
 
 .tag--clear {
-  color: #34d399;
-  background-color: rgba(52, 211, 153, 0.15);
-  border: 1px solid #34d399;
+  color: darkgreen;
+  background-color: rgb(206, 255, 210);
+  border: 1px solid darkgreen;
 }
 
 .tag--critical {
   color: var(--danger);
-  background-color: rgba(239, 68, 68, 0.15);
+  background-color: rgba(239, 68, 68, 0.1);
   border: 1px solid var(--danger);
 }
 
 .tag--moderate {
   color: var(--warning);
-  background-color: rgba(245, 158, 11, 0.15);
+  background-color: rgba(245, 158, 11, 0.1);
   border: 1px solid var(--warning);
 }
 
 .tag--minor {
   color: var(--success);
-  background-color: rgba(16, 185, 129, 0.15);
+  background-color: rgba(16, 185, 129, 0.1);
   border: 1px solid var(--success);
 }
 

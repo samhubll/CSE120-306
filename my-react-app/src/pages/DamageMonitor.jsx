@@ -160,6 +160,7 @@ export default function DamageMonitor({
     text: darkMode ? "#f8fafc" : "#1e293b",
     subText: darkMode ? "#94a3b8" : "#64748b",
     grid: darkMode ? "#334155" : "#e2e8f0",
+    output: darkMode ? "#0d131c" : "#e0e4ea",
     accent: "#6366f1",
     danger: "#ef4444",
     success: "#10b981",
@@ -451,9 +452,11 @@ export default function DamageMonitor({
   
   .upload-zone { border: 2px dashed ${colors.grid}; border-radius: 12px; padding: 20px; margin-bottom: 7px; text-align: center; cursor: pointer; transition: 0.3s; background: ${colors.pageBg}50; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; }
   .preview-content { flex: 1; background: #000; border-radius: 8px; position: relative; overflow: hidden; border: 1px solid ${colors.grid}; min-height: 0; display: flex; align-items: center; justify-content: center; }
-  .json-display { flex: 1; background: #000; color: ${colors.success}; padding: 20px; border-radius: 8px; font-family: var(--font-mono); font-size: 11px; overflow-y: auto; overflow-x: hidden; white-space: pre-wrap; word-break: break-all; border: 1px solid ${colors.grid}; }
+  .json-display { flex: 1; background: ${colors.output}; color: ${colors.success}; padding: 20px; border-radius: 8px; font-weight: bold; font-family: var(--font-mono); font-size: 11px; overflow-y: auto; overflow-x: hidden; white-space: pre-wrap; word-break: break-all; border: 1px solid ${colors.grid}; }
   .run-btn { width: 100%; background: ${colors.accent}; color: white; border: none; padding: 16px; border-radius: 10px; font-weight: 800; cursor: pointer; margin-top: 1vh; transition: 0.2s; }
-`
+  .metrics-table__label{ font-weight: bold}
+  .metrics-table__value{ font-weight: bold}
+  `
       }</style>
 
       <header style={{ marginBottom: "20px" }}>
@@ -744,7 +747,7 @@ export default function DamageMonitor({
            <div
               className="metrics-panel"
               style={{
-                backgroundColor: colors.cardBg,
+                backgroundColor: colors.output,
                 padding: "15px",
                 borderRadius: "8px",
                 color: colors.text,
