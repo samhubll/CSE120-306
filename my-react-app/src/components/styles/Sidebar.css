@@ -66,11 +66,12 @@
 }
 
 /* ── Logo ── */
+
 .sidebar__logo-container {
-  padding: 24px 24px 20px;
+  padding: 32px 24px 20px; /* Increased top padding to give the logo room */
   display: flex;
   align-items: center;
-  justify-content: flex-start;
+  justify-content: center; /* Center the logo instead of flex-start */
 }
 
 .sidebar__logo {
@@ -94,11 +95,13 @@
 }
 
 /* ── Nav ── */
+
 .sidebar__nav {
   display: flex;
   flex-direction: column;
   gap: 2px;
   padding: 8px 10px 0;
+  flex-grow: 1; /* This ensures it fills the middle space */
 }
 
 .sidebar__spacer {
