@@ -181,7 +181,7 @@ export default function ReportsPage({ darkMode }) {
           location: incoming.damage_type || "Unknown",
           type: incoming.damaged ? "Critical" : "Minor",
           date: incoming.timestamp
-            ? new Date(incoming.timestamp).toLocaleDateString()
+            ? new Date(incoming.timestamp + "Z").toLocaleDateString()
             : new Date().toLocaleDateString(),
           img: incoming.image_filename
             ? `/api/uploads/${incoming.image_filename}`
@@ -294,8 +294,10 @@ export default function ReportsPage({ darkMode }) {
   const handleDelete = async (id) => {
     if (!window.confirm("Are you sure you want to delete this report?")) return;
 
+    const numericId = id.replace("log-", "");
+
     try {
-      const res = await fetch(`/api/reports/${id}`, {
+      const res = await fetch(`/api/damage-logs/${numericId}`, {
         method: "DELETE",
         credentials: "include",
       });

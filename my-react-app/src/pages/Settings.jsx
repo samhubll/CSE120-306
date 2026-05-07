@@ -51,7 +51,7 @@ export default function Settings({ darkMode, setDarkMode, user }) {
 
   return (
     <div className="page" style={{ 
-      padding: "20px", 
+      padding: "0px 40px", 
       minHeight: "100vh", 
       backgroundColor: colors.pageBg,
       transition: "background-color 0.3s ease",
@@ -89,7 +89,7 @@ export default function Settings({ darkMode, setDarkMode, user }) {
 
         .settings-input {
           width: 100%;
-          padding: 10px;
+          padding: 15px;
           margin-top: 10px;
           border-radius: 10px;
           border: 1px solid ${colors.grid};
@@ -140,15 +140,16 @@ export default function Settings({ darkMode, setDarkMode, user }) {
         }
 
         .page__title {
-          color: ${colors.text};
-          font-size: 2rem;
-          font-weight: 700;
-        }
+  color: ${colors.text};
+  font-size: 2rem;
+  font-weight: 700;
+  margin: 20px 0 0 0;
+}
 
-        .page__subtitle {
-          color: ${colors.subText};
-          margin-bottom: 30px;
-        }
+.page__subtitle {
+  color: ${colors.subText};
+  margin: 5px 0 30px 0;
+}
       `}</style>
 
       <h1 className="page__title">Settings</h1>

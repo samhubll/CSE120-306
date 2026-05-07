@@ -332,23 +332,16 @@ export default function DamageMonitor({
       style={{
         backgroundColor: colors.pageBg,
         color: colors.text,
+        fontFamily: "var(--font-primary)",
         height: "100vh",
-        padding: "20px",
+        padding: "20px 40px 40px 40px",
         boxSizing: "border-box",
         display: "flex",
         flexDirection: "column",
       }}
     >
       <style>{
-        /* css */ `
-  /* 1. Reset & Global - Prevents the outer scrollbar */
-  body, #root {
-    margin: 0;
-    padding: 0;
-    overflow: hidden;
-    height: 100vh;
-    width: 100vw;
-  }
+`
 
   .main-layout { 
     display: grid; 
@@ -446,12 +439,12 @@ export default function DamageMonitor({
   }
 
   .mode-toggle { display: flex; background: ${colors.pageBg}; padding: 4px; border-radius: 10px; margin-bottom: 20px; border: 1px solid ${colors.grid}; }
-  .mode-btn { flex: 1; border: none; padding: 10px; border-radius: 7px; cursor: pointer; font-weight: 700; font-size: 11px; color: ${colors.subText}; background: transparent; transition: 0.2s; }
+  .mode-btn { flex: 1; border: none; padding: 10px; border-radius: 7px; cursor: pointer; font-weight: 800; font-size: 11px; color: ${colors.subText}; background: transparent; transition: 0.2s; }
   .mode-btn.active { background: ${colors.cardBg}; color: ${colors.accent}; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
   
   .upload-zone { border: 2px dashed ${colors.grid}; border-radius: 12px; padding: 20px; margin-bottom: 7px; text-align: center; cursor: pointer; transition: 0.3s; background: ${colors.pageBg}50; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; }
   .preview-content { flex: 1; background: #000; border-radius: 8px; position: relative; overflow: hidden; border: 1px solid ${colors.grid}; min-height: 0; display: flex; align-items: center; justify-content: center; }
-  .json-display { flex: 1; background: #000; color: ${colors.success}; padding: 20px; border-radius: 8px; font-family: 'Monaco', monospace; font-size: 11px; overflow-y: auto; overflow-x: hidden; white-space: pre-wrap; word-break: break-all; border: 1px solid ${colors.grid}; }
+  .json-display { flex: 1; background: #000; color: ${colors.success}; padding: 20px; border-radius: 8px; font-family: var(--font-mono); font-size: 11px; overflow-y: auto; overflow-x: hidden; white-space: pre-wrap; word-break: break-all; border: 1px solid ${colors.grid}; }
   .run-btn { width: 100%; background: ${colors.accent}; color: white; border: none; padding: 16px; border-radius: 10px; font-weight: 800; cursor: pointer; margin-top: 1vh; transition: 0.2s; }
 `
       }</style>
@@ -460,13 +453,14 @@ export default function DamageMonitor({
         <h1
           style={{
             margin: 0,
-            fontSize: "1.5rem",
-            fontWeight: 900,
-            letterSpacing: "-0.5px",
+            fontSize: "2rem",
+            fontWeight: 700,
+            fontFamily: "var(--font-primary)",
+            letterSpacing: "normal",
           }}
         >
-          SYSTEM MONITOR{" "}
-          <span style={{ color: colors.accent }}>/ DAMAGE_DETECTOR</span>
+          System Monitor{" "}
+          <span style={{ color: colors.accent }}> </span>
         </h1>
       </header>
 
@@ -747,7 +741,7 @@ export default function DamageMonitor({
                 padding: "15px",
                 borderRadius: "8px",
                 color: "#e0e0e0",
-                fontFamily: "monospace",
+                fontFamily: "var(--font-mono)",
               }}
             >
               <h3

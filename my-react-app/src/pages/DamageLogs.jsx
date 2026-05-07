@@ -250,8 +250,9 @@ export default function DamageLogPage({ darkMode }) {
       <div className="header-area">
         <div className="title-section">
           <div>
-            <h1>Damage Evidence Log</h1>
-            <p className="subtext">
+            <h1 style={{ margin: 0 }}>Damage Evidence Log</h1>
+            <p className="subtext" style={{ margin: '5px 0 0 0' }}>
+
               Visual record of all structural anomalies detected
             </p>
           </div>

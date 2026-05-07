@@ -196,7 +196,7 @@
   color: var(--success);
   padding: 20px;
   border-radius: 8px;
-  font-family: 'Monaco', monospace;
+  font-family: var(--font-mono);
   font-size: 11px;
   overflow-y: auto;
   overflow-x: hidden;
@@ -211,7 +211,7 @@
   padding: 15px;
   border-radius: 8px;
   color: #e0e0e0;
-  font-family: monospace;
+  font-family: var(--font-mono);
 }
 
 .metrics-panel__title { margin: 0 0 10px 0; font-size: 14px; color: #4f6ef7; }
