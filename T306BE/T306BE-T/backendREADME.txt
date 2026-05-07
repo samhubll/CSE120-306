@@ -4,8 +4,7 @@ Backend README instructions
 
 python3 -m venv venv
 source venv/bin/activate
-
-pip install flask flask_login opencv-python opencv-python-headless --break-system-packages flask_sqlalchemy flask_cors dotenv pillow inference
+pip install -r requirements.txt
 
 #update bash files
 
@@ -22,7 +21,6 @@ python3 combineApp.py
 
 ## kill port ##
 
-lsof -i : [port]
-kill -9 [PID]
+lsof -ti :5000 | xargs kill -9
 
 
