@@ -128,12 +128,13 @@ export default function DamageMonitor({
   setMode,
 }) {
   const [refreshHistory, setRefreshHistory] = useState(0);
-  const [historyExpanded, setHistoryExpanded] = useState(false); // NEW STATE
+  const [historyExpanded, setHistoryExpanded] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [jobId, setJobId] = useState(null);
   const [liveUrl, setLiveUrl] = useState("");
   const [status, setStatus] = useState(null);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
 
   const MAX_FILE_SIZE = 50 * 1024 * 1024;
 
@@ -327,6 +328,10 @@ export default function DamageMonitor({
     videoResult?.summary?.max_severity ||
     "None";
 
+  const lightboxSrc = imageResult?.result?.annotated_image_name
+    ? `/history_images/${imageResult.result.annotated_image_name}`
+    : previewUrl;
+
   return (
     <div
       style={{
@@ -472,8 +477,8 @@ export default function DamageMonitor({
           gap: historyExpanded ? "0px" : "20px",
           flex: 1,
           minHeight: 0,
-          height: "calc(100vh - 100px)", // Forces layout to stay within screen bounds
-          overflow: "hidden", // Prevents the outer scrollbar
+          height: "calc(100vh - 100px)",
+          overflow: "hidden",
           transition: "grid-template-columns 0.4s cubic-bezier(0.4, 0, 0.2, 1)",
         }}
       >
@@ -492,6 +497,7 @@ export default function DamageMonitor({
             style={{
               flex: historyExpanded ? 1 : "unset",
               height: historyExpanded ? "100%" : "300px",
+              overflow: "hidden",
               transition: "all 0.4s",
             }}
           >
@@ -528,7 +534,7 @@ export default function DamageMonitor({
               refreshTrigger={refreshHistory}
               onSelect={(fileName) => {
                 handleSelectHistory(fileName);
-                setHistoryExpanded(false); // Auto-close on selection
+                setHistoryExpanded(false);
               }}
               expanded={historyExpanded}
             />
@@ -611,11 +617,11 @@ export default function DamageMonitor({
                   onClick={() => {
                     console.log("[FRONTEND] execute button clicked");
                     console.log("[FRONTEND] mode at click =", mode);
-                  mode === "image" ? handleAnalyzeImage() : handleAnalyzeVideo();
-                }}
-                disabled={loading || (mode === "image" ? !imageFile : !videoFile)}
-              >
-                {loading ? "PROCESSING..." : "EXECUTE INFERENCE"}
+                    mode === "image" ? handleAnalyzeImage() : handleAnalyzeVideo();
+                  }}
+                  disabled={loading || (mode === "image" ? !imageFile : !videoFile)}
+                >
+                  {loading ? "PROCESSING..." : "EXECUTE INFERENCE"}
                 </button>
               </div>
             </div>
@@ -655,18 +661,16 @@ export default function DamageMonitor({
               )}
               {mode === "image" && imageFile && (
                 <img
-                  src={
-                    imageResult?.result?.annotated_image_name
-                      ? `/history_images/${imageResult.result.annotated_image_name}`
-                      : previewUrl
-                  }
+                  src={lightboxSrc}
                   alt="Preview"
                   style={{
                     width: "100%",
                     height: "100%",
                     objectFit: "cover",
                     backgroundColor: "black",
+                    cursor: imageResult ? "zoom-in" : "default",
                   }}
+                  onClick={() => { if (imageResult) setLightboxOpen(true); }}
                 />
               )}
               {mode === "video" && liveUrl && (
@@ -795,6 +799,67 @@ export default function DamageMonitor({
           </div>
         </div>
       </div>
+
+      {/* --- LIGHTBOX MODAL --- */}
+      {lightboxOpen && (
+        <div
+          onClick={() => setLightboxOpen(false)}
+          style={{
+            position: "fixed",
+            inset: 0,
+            backgroundColor: "rgba(0,0,0,0.75)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            zIndex: 1000,
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              position: "relative",
+              border: "3px solid white",
+              borderRadius: "8px",
+              maxWidth: "90vw",
+              maxHeight: "90vh",
+            }}
+          >
+            <img
+              src={lightboxSrc}
+              alt="Expanded view"
+              style={{
+                maxWidth: "90vw",
+                maxHeight: "85vh",
+                objectFit: "contain",
+                display: "block",
+                borderRadius: "6px",
+              }}
+            />
+            <button
+              onClick={() => setLightboxOpen(false)}
+              style={{
+                position: "absolute",
+                top: "10px",
+                right: "10px",
+                background: "#555",
+                color: "white",
+                border: "none",
+                borderRadius: "50%",
+                width: "32px",
+                height: "32px",
+                fontSize: "16px",
+                cursor: "pointer",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              ✕
+            </button>
+          </div>
+        </div>
+      )}
+
     </div>
   );
 }
