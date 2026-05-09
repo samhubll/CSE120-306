@@ -388,7 +388,7 @@ export default function DamageLogPage({ darkMode }) {
                     <p>Inspector ID: {log.uploaded_by}</p>
                     {log.image_filename && (
   <img 
-    src={`/history_images/${log.image_filename}`}
+    src={`/uploads/${log.image_filename}`}
     style={{
       width: "100%",
       maxWidth: "100%",
