@@ -391,13 +391,12 @@ export default function DamageMonitor({
   transition: all 0.4s ease;
 }
 
-  .history-grid { 
+.history-grid { 
   display: grid; 
-  /* 4 columns if expanded, 2 columns if in the sidebar */
   grid-template-columns: ${historyExpanded ? "repeat(4, 1fr)" : "1fr 1fr"}; 
   gap: 15px; 
-  /* Prevent padding from pushing the container out */
   padding: 2px; 
+  overflow: hidden;
 }
 
 .history-item {
@@ -407,7 +406,8 @@ export default function DamageMonitor({
   overflow: hidden;
   border: 1px solid ${colors.grid};
   flex-shrink: 0;
-  box-sizing: border-box;
+  box-sizing: border-box;  
+  display: block;  
 }
 
   .history-item:hover { 
@@ -419,7 +419,8 @@ export default function DamageMonitor({
   width: 100%;
   height: 100%;       /* fills the parent box */
   object-fit: cover;  
-  display: block;     
+  display: block;
+  min-height: 0;     
 }
 
   /* 3. UI Elements */
@@ -449,8 +450,8 @@ export default function DamageMonitor({
   .mode-btn { flex: 1; border: none; padding: 10px; border-radius: 7px; cursor: pointer; font-weight: 800; font-size: 11px; color: ${colors.subText}; background: transparent; transition: 0.2s; }
   .mode-btn.active { background: ${colors.cardBg}; color: ${colors.accent}; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
   
-  .upload-zone { border: 2px dashed ${colors.grid}; border-radius: 12px; padding: 20px; margin-bottom: 7px; text-align: center; cursor: pointer; transition: 0.3s; background: ${colors.pageBg}50; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; }
-  .preview-content { flex: 1; background: #000; border-radius: 8px; position: relative; overflow: hidden; border: 1px solid ${colors.grid}; min-height: 0; display: flex; align-items: center; justify-content: center; }
+  .upload-zone { border: 2px dashed ${colors.grid}; border-radius: 12px; padding: 20px; margin-bottom: 7px; text-align: center; cursor: pointer; transition: 0.3s; background: ${colors.output}; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .preview-content { flex: 1; background: ${colors.output}; border-radius: 8px; position: relative; overflow: hidden; border: 1px solid ${colors.grid}; min-height: 0; display: flex; align-items: center; justify-content: center; }
   .json-display { flex: 1; background: ${colors.output}; color: ${colors.success}; padding: 20px; border-radius: 8px; font-weight: bold; font-family: var(--font-mono); font-size: 11px; overflow-y: auto; overflow-x: hidden; white-space: pre-wrap; word-break: break-all; border: 1px solid ${colors.grid}; }
   .run-btn { width: 100%; background: ${colors.accent}; color: white; border: none; padding: 16px; border-radius: 10px; font-weight: 800; cursor: pointer; margin-top: 1vh; transition: 0.2s; }
   .metrics-table__label{ font-weight: bold}
@@ -501,6 +502,8 @@ export default function DamageMonitor({
               flex: historyExpanded ? 1 : "unset",
               height: historyExpanded ? "100%" : "300px",
               transition: "all 0.4s",
+              minHeight: "350px",
+              overflow: "hidden",
             }}
           >
             <div
