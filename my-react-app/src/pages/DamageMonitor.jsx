@@ -48,6 +48,7 @@ function HistorySection({ colors, onSelect, expanded, refreshTrigger }) {
                 cursor: "pointer",
                 height: expanded ? "180px" : "120px",
                 transition: "0.2s ease-in-out",
+                
               }}
               onClick={() => onSelect(fileName)}
             >
@@ -396,7 +397,7 @@ export default function DamageMonitor({
   grid-template-columns: ${historyExpanded ? "repeat(4, 1fr)" : "1fr 1fr"}; 
   gap: 15px; 
   padding: 2px; 
-  overflow: hidden;
+  // overflow: hidden;
 }
 
 .history-item {
@@ -500,9 +501,8 @@ export default function DamageMonitor({
             className={`panel ${historyExpanded ? "panel-history" : ""}`}
             style={{
               flex: historyExpanded ? 1 : "unset",
-              height: historyExpanded ? "100%" : "300px",
+              height: historyExpanded ? "100%" : "350px",
               transition: "all 0.4s",
-              minHeight: "350px",
               overflow: "hidden",
             }}
           >
