@@ -387,8 +387,18 @@ export default function DamageLogPage({ darkMode }) {
                     </p>
                     <p>Inspector ID: {log.uploaded_by}</p>
                     {log.image_filename && (
-                      <img src={`/uploads/${log.image_filename}`} />
-                    )}
+  <img 
+    src={`/history_images/${log.image_filename}`}
+    style={{
+      width: "100%",
+      maxWidth: "100%",
+      height: "auto",
+      borderRadius: "8px",
+      marginTop: "10px",
+      display: "block",
+    }}
+  />
+)}
                   </div>
 
                   <div className="btn-group">
