@@ -41,21 +41,52 @@ function HistorySection({ colors, onSelect, expanded, refreshTrigger }) {
       {safeHistory.length > 0
         ? displayedHistory.map((fileName, index) => (
             <div
-              key={`${fileName}-${index}`}
-              className="history-item"
-              style={{
-                cursor: "pointer",
-                height: expanded ? "180px" : "120px",
-                transition: "0.2s ease-in-out",
-              }}
-              onClick={() => onSelect(fileName)}
-            >
-              <img
-                src={`/history_images/${fileName}`}
-                alt={`Detection ${index}`}
-                loading="lazy"
-              />
-            </div>
+  key={`${fileName}-${index}`}
+  className="history-item"
+  style={{
+    cursor: "pointer",
+    height: expanded ? "180px" : "120px",
+    transition: "0.2s ease-in-out",
+    position: "relative",
+  }}
+  onClick={() => onSelect(fileName)}
+>
+  <img
+    src={`/history_images/${fileName}`}
+    alt={`Detection ${index}`}
+    loading="lazy"
+  />
+  <button
+    onClick={async (e) => {
+      e.stopPropagation();
+      if (!window.confirm("Delete this detection?")) return;
+      await fetch(`/api/history/${fileName}`, {
+        method: "DELETE",
+        credentials: "include",
+      });
+      setHistory((prev) => prev.filter((f) => f !== fileName));
+    }}
+    style={{
+      position: "absolute",
+      top: "6px",
+      right: "6px",
+      background: "rgba(80,80,80,0.85)",
+      color: "white",
+      border: "none",
+      borderRadius: "50%",
+      width: "22px",
+      height: "22px",
+      fontSize: "12px",
+      cursor: "pointer",
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "center",
+      lineHeight: 1,
+    }}
+  >
+    ✕
+  </button>
+</div>
           ))
         : // Placeholder boxes if no history exists yet
           Array.from({ length: 4 }, (_, i) => (
