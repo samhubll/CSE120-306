@@ -45,14 +45,15 @@ export default function App() {
   }, [darkMode]);
 
   const handleLogin = (userData) => setUser(userData);
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    await fetch("/api/logout", { method: "POST" });
     // Clear persistent monitor state on logout for security/privacy
     setMonitorImageFile(null);
     setMonitorVideoFile(null);
     setMonitorImageResult(null);
     setMonitorVideoResult(null);
     setUser(null);
-  };
+};
 
   const isLoggedIn = user !== null;
 

@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import "./styles/Login.css";
 import AuthLayout from "../layouts/AuthLayout";
+import logo from "../assets/USCS_Logo_Large.png";
 
 export default function Login({ onLogin }) {
   const [username, setUsername] = useState("");
@@ -71,7 +72,7 @@ export default function Login({ onLogin }) {
     <AuthLayout>
       <div className="login-card">
         <img
-          src="/src/assets/USCS_Logo_Large.png"
+          src={logo}
           alt="USCS Logo"
           className="login-card__logo"
         />

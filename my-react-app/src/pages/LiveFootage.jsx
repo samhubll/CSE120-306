@@ -10,8 +10,7 @@ import React, { useState, useRef, useEffect } from 'react';
 //   { id: 5, label: "Camera 6", stream: "/api/camera/5/live-processed" },
 // ];
 const CAMERAS = [
-  { id: 0, label: "Mac Webcam", stream: "/api/camera/0/live-processed" },
-  { id: 1, label: "Camera 02",  stream: "/api/camera/1/live-processed"},
+  { id: 0, label: "Primary Footage", stream: "/api/camera/0/live-processed" },
 ];
 
 function CameraFeed({ label, stream, colors, onStatusChange }) {

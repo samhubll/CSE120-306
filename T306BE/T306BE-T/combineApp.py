@@ -695,6 +695,28 @@ def get_history_item(filename):
 
     return jsonify({"success": True, "result": data})
 
+@app.route("/api/history/<filename>", methods=["DELETE"])
+@login_required
+def delete_history_item(filename):
+    try:
+        # Sanitize filename to prevent path traversal
+        filename = os.path.basename(filename)
+        img_path = os.path.join(RECENT_IMAGES_DIR, filename)
+        json_path = os.path.join(HISTORY_JSON_DIR, f"{filename}.json")
+
+        if not os.path.exists(img_path):
+            return jsonify({"success": False, "message": "File not found"}), 404
+
+        os.remove(img_path)
+
+        # Also delete the JSON if it exists
+        if os.path.exists(json_path):
+            os.remove(json_path)
+
+        return jsonify({"success": True, "message": "Deleted successfully"})
+    except Exception as e:
+        return jsonify({"success": False, "message": str(e)}), 500
+
 
 @app.route("/history_images/<filename>")
 def serve_history(filename):
