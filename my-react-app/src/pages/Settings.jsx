@@ -6,6 +6,9 @@ export default function Settings({ darkMode, setDarkMode, user }) {
   const [newPassword, setNewPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [message, setMessage] = useState("");
+  const isGuest = user?.isGuest === true;
+
+  
 
   const handleUpdate = async () => {
     setMessage("");
@@ -173,7 +176,8 @@ export default function Settings({ darkMode, setDarkMode, user }) {
       </div>
 
       {/* 👤 Profile Settings */}
-      <div className="settings-card">
+      {!isGuest && (
+        <div className="settings-card">
         <span className="settings-row__label">Profile Settings</span>
 
         <input
@@ -212,8 +216,10 @@ export default function Settings({ darkMode, setDarkMode, user }) {
           Save Changes
         </button>
 
-        {message && <p className="settings-message">{message}</p>}
-      </div>
+                {message && <p className="settings-message">{message}</p>}
+        </div>
+      )}
+
     </div>
   );
 }
