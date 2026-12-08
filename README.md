@@ -1,98 +1,52 @@
-<div align="center">
+# Trailer Entry & Exit Damage Detection
 
-# USCS TRAILER DAMAGE IDENTIFICATION Program
+Industry-sponsored capstone (UC Merced CSE 120, Spring 2026) built for **United States Cold Storage, Turlock**.
 
-Project Description:
+Cold-storage facilities often can't prove whether trailer damage happened before arrival, on site, or after departure. This system captures each trailer at the gate, runs computer-vision damage detection, and keeps a searchable, time-stamped record of every IN and OUT event so disputes and claims can be resolved from evidence instead of ad-hoc photos and notes.
 
-The project aims to successfully develop a program that will automatically detect damage to any ingoing/outgoing trailers from the USCS Turlock location. Propectively, we would like to implement features that categorize the trailer based on length, license plate, and trailer ID number, as well as displaying the location of supposed damage. 
+## Results
+- Estimated to save **~6 minutes per truck** at check-in.
+- Cross-checks for rapid repeat scans cut duplicate and erroneous records by **~8%** during peak hours.
+- Data handling stays usable through power or network loss.
 
-</div>
+## Features
+- Image and video upload with damage detection (Roboflow-hosted model via `inference`), with annotated results and live job status.
+- Damage log and incident workflow: flag, report, complete and reopen damage reports.
+- Entry/exit history with searchable logs and analytics dashboard.
+- Role-based access: login, registration, admin user management.
 
-  
-### Goals
+## Tech stack
+| Layer | Tools |
+|---|---|
+| Backend | Python, Flask, Flask-Login, Flask-SQLAlchemy (SQLite), OpenCV, Pillow |
+| Computer vision | Roboflow inference |
+| Frontend | React (Vite), custom dashboard components |
+| Process | GitHub Issues/PRs, CI workflow, pytest tests |
 
-Objective: This project will design and prototype a fixed camera system at facility entry/exit lanes that automatically creates an “IN event” and “OUT event” per trailer. Triggers can come from gate open/close signals, vehicle detection (loop/radar), or video analytics. Each event stores a consistent image set (and optional short video clip) covering trailer condition, rear doors/seal area, and other useful operational details. Records can optionally be tagged with appointment/carrier/trailer # and exported as a tamper-evident evidence package to support claims and internal investigations.
+## Repository layout
+```
+T306BE/T306BE-T/   Flask backend (combineApp.py, roboflow_services.py, tests/)
+my-react-app/      React frontend (pages: Live Footage, Damage Monitor, Damage Logs, Reports, Analytics, Users, Settings)
+Roboflow_Docker/   Standalone detection script and Docker notes (in history)
+```
 
-Potential Problems: A common root cause of trailer damage/seal/cleanliness disputes is lack of consistent, time-stamped evidence at the moment a trailer arrives and leaves. When something is discovered later (damage, seal mismatch, contamination, missing placards, etc.), we often can’t prove whether it occurred before arrival, on-site, or after departure. This project replaces ad-hoc photos and manual notes with an automated gate capture process that produces a standardized “before/after” record for every trailer movement.
+## Running locally
+Backend:
+```
+cd T306BE/T306BE-T
+python3 -m venv venv && source venv/bin/activate
+pip install -r requirements.txt
+echo "ROBOFLOW_API_KEY=your-key-here" > .env
+echo "ADMIN_PASSWORD=choose-a-password" >> .env
+python3 combineApp.py
+```
+Frontend:
+```
+cd my-react-app
+npm install
+npm run dev
+```
 
-### Primary Design Constraints.
-
-• Must be reliable in cold-storage environments (low light, fog/condensation, rain, dust, vibration) with heated housings/IR as needed. <br/>
-
-• Must capture readable evidence: door/seal close-ups, rear impact bar/bumper, side panel condition, and overall  
-wide shots (day/night).  
-<br/>  
-• Must be workflow-friendly: automatic capture with minimal operator steps; no bottleneck added to gate  
-throughput.  
-<br/>  
-• Must support privacy + governance: clear signage, restricted access (RBAC), audit logs, and defined retention  
-(e.g., 30–90 days; longer for incidents).  
-<br/>  
-• Must support search + retrieval quickly (by date/time, lane, carrier, trailer ID if available) and easy export for  
-claims.  
-<br/>  
-• Must provide resiliency (local buffering/NVR failover if network drops; time sync; health monitoring).  
-<br/>  
-<br/>  
-Primary Deliverables  
-<br/>  
-• Camera coverage spec: lane layout, mounting plan, camera types (wide + close-up), lighting/IR/heated enclosure  
-requirements.  
-<br/>  
-• Trigger + event logic: definition of “IN/OUT event,” trigger sources, minimum clip length, and required image  
-angles.  
-<br/>  
-• Evidence package format: standardized export (entry + exit paired), watermark/timestamp, chain-of-custody  
-metadata, and audit log.  
-<br/>  
-• Optional ID capture module: trailer number OCR and/or license plate recognition (configurable by policy/site  
-needs).  
-<br/>  
-• Exception workflow: quick “flag incident” process (damage/seal/cleanliness) with notes and attachments.  
-<br/>  
-• Dashboard + reporting: searchable event log, dwell/queue metrics, peak arrival windows, and incident trends by carrier/lane/time.  
-<br/>  
-• Validation plan: demonstrate reduced dispute time, improved claim defensibility, and improved consistency of  
-trailer condition documentation.
-
-  
-
-### Features
-
-- [ ] Trailer Entry/Exit Log Database System  
-- [ ] Damage Display and Detection  
-- [ ] License and trailer ID Number Recognition
-
-### Software Stack / Technologies Used
-
-- Language: Python  
-- Framework: ...  
-- Database: ...  
-- etc...
-
-## Quickstart
-
-Summary for developers with links to setup, build, test instructions in wiki or docs.
-
-### Instructions
-
-1. Click "Use this template" on GitHub to create your private repository.  
-2. Clone your repo locally.  
-3. Fill in the metadata table above.  
-4. Create an initial branch (e.g., `setup`), never commit directly to `main` (unless instructed).  
-5. Open an Issue for each lab / feature before starting work.  
-6. Use Pull Requests to merge changes (each PR should reference at least one Issue).
-
-## Structure
-
-Include: what constitutes passing (e.g., all tests green, coverage threshold).
-
-## Coding & Collaboration Conventions
-
-- Use semantic commit messages (see `CONTRIBUTING.md` for full details).  
-- Open an Issue for every distinct unit of work (lab task, feature, bug, refactor, research).  
-- Create branches from `main` named after the Issue: `<type>/short-kebab` (e.g., `feat/scheduler-phase1`).  
-- Commit changes incrementally with semantic commit messages.  
-- Open a Pull Request early (draft) and link the Issue.  
-- Request peer review (if required) before merging.  
-- Squash merge or rebase to keep `main` linear (unless told otherwise).
+## Notes
+- Client camera footage, site photos, training images and databases have been removed from this public copy. API keys were redacted from the history.
+- Built by a five-person team at UC Merced.

@@ -86,3 +86,16 @@ Aaron.py
 *.json
 *.mp4
 recent_images/
+# Keep secrets, data and environments out of the repo
+.env
+venv/
+**/source/lib/
+instance/
+**/instance/
+*.db
+videos/
+videoset/
+recent_images/
+datasetv1/
+node_modules/
+.vite/
