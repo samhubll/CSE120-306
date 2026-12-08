@@ -36,7 +36,6 @@ cd T306BE/T306BE-T
 python3 -m venv venv && source venv/bin/activate
 pip install -r requirements.txt supervision easyocr
 echo "ROBOFLOW_API_KEY=your-key-here" > .env
-echo "ADMIN_PASSWORD=choose-a-password" >> .env
 python3 combineApp.py        # http://127.0.0.1:5000
 ```
 Frontend:
@@ -49,4 +48,5 @@ Tests: `cd T306BE/T306BE-T && pytest`
 
 ## Notes
 - Client camera footage, site photos, training images and databases have been removed from this public copy. API keys were redacted from the history.
+- On first run the backend seeds a demo admin account (`admin` / `admin123`); change it before any real use.
 - Built by a five-person team at UC Merced.
