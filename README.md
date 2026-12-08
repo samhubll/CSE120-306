@@ -10,24 +10,23 @@ Cold-storage facilities often can't prove whether trailer damage happened before
 - Data handling stays usable through power or network loss.
 
 ## Features
-- Image and video upload with damage detection (YOLO models served through Roboflow `inference`) and OCR of trailer IDs and license plates, with annotated results and live job status.
-- Damage log and incident workflow: flag, report, complete and reopen damage reports.
-- Entry/exit history with searchable logs and analytics dashboard.
-- Role-based access: login, registration, admin user management.
+- Image and video analysis: two YOLO object-detection models (trailer damage and license plates) served through Roboflow `inference`, annotated with `supervision`, with optional EasyOCR text reading of plates and trailer numbers. Video jobs run in the background with live status and a live annotated preview.
+- Damage log and incident workflow: log damage, flag it for reporting, and complete or reopen reports.
+- Detection history, activity logs and an analytics/reports dashboard.
+- Accounts and access control: login, registration, admin-only user management (Flask-Login, hashed passwords).
 
 ## Tech stack
 | Layer | Tools |
 |---|---|
 | Backend | Python, Flask, Flask-Login, Flask-SQLAlchemy (SQLite), OpenCV, Pillow |
-| Computer vision | YOLO object detection models (Roboflow), EasyOCR for trailer IDs and license plates |
+| Computer vision | YOLO object-detection models hosted on Roboflow, `supervision`, EasyOCR (optional) |
 | Frontend | React (Vite), custom dashboard components |
-| Process | GitHub Issues/PRs, CI workflow, pytest tests |
+| Process | GitHub Issues and PRs, GitHub Actions CI (builds the React app), pytest route and logic tests |
 
 ## Repository layout
 ```
 T306BE/T306BE-T/   Flask backend (combineApp.py, roboflow_services.py, tests/)
 my-react-app/      React frontend (pages: Live Footage, Damage Monitor, Damage Logs, Reports, Analytics, Users, Settings)
-Roboflow_Docker/   Standalone detection script and Docker notes (in history)
 ```
 
 ## Running locally
@@ -35,17 +34,18 @@ Backend:
 ```
 cd T306BE/T306BE-T
 python3 -m venv venv && source venv/bin/activate
-pip install -r requirements.txt
+pip install -r requirements.txt supervision easyocr
 echo "ROBOFLOW_API_KEY=your-key-here" > .env
 echo "ADMIN_PASSWORD=choose-a-password" >> .env
-python3 combineApp.py
+python3 combineApp.py        # http://127.0.0.1:5000
 ```
 Frontend:
 ```
 cd my-react-app
 npm install
-npm run dev
+npm run dev                  # http://localhost:5173
 ```
+Tests: `cd T306BE/T306BE-T && pytest`
 
 ## Notes
 - Client camera footage, site photos, training images and databases have been removed from this public copy. API keys were redacted from the history.
