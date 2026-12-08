@@ -10,7 +10,7 @@ Cold-storage facilities often can't prove whether trailer damage happened before
 - Data handling stays usable through power or network loss.
 
 ## Features
-- Image and video upload with damage detection (Roboflow-hosted model via `inference`), with annotated results and live job status.
+- Image and video upload with damage detection (YOLO models served through Roboflow `inference`) and OCR of trailer IDs and license plates, with annotated results and live job status.
 - Damage log and incident workflow: flag, report, complete and reopen damage reports.
 - Entry/exit history with searchable logs and analytics dashboard.
 - Role-based access: login, registration, admin user management.
@@ -19,7 +19,7 @@ Cold-storage facilities often can't prove whether trailer damage happened before
 | Layer | Tools |
 |---|---|
 | Backend | Python, Flask, Flask-Login, Flask-SQLAlchemy (SQLite), OpenCV, Pillow |
-| Computer vision | Roboflow inference |
+| Computer vision | YOLO object detection models (Roboflow), EasyOCR for trailer IDs and license plates |
 | Frontend | React (Vite), custom dashboard components |
 | Process | GitHub Issues/PRs, CI workflow, pytest tests |
 
